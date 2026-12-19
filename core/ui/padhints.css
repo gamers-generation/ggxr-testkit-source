@@ -1,0 +1,31 @@
+/* Controller hints and the hold-to-close ring. Shared by the panel (docked footer) and the test window (floating strip). */
+.pad-hints { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 11; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; max-width: 92vw;
+             padding: 6px 12px; border-radius: 10px; background: rgba(0, 0, 0, .72); color: #e8eaf0; font: 500 13px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+             pointer-events: none; transition: opacity 240ms ease; }
+.pad-hints[hidden] { display: none; }
+.pad-hints.idle { opacity: 0; }
+.pad-hints.dock { position: static; transform: none; max-width: none; flex: none; justify-content: flex-start; border-radius: 0; padding: 6px 16px; background: var(--surface-1, #16171a);
+                  border-top: 1px solid var(--hairline, rgba(236, 238, 242, .08)); color: var(--text-2, #a9adb6); pointer-events: auto; }
+.pad-hints .ph { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pad-hints .ph em { font-style: normal; font-size: 11px; opacity: .7; margin-right: 2px; }
+.pad-hints .ph-lab { margin-left: 3px; }
+.ph-key { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 10px;
+          font: 700 11px/1 "Segoe UI", system-ui, sans-serif; color: #fff; background: #3a3e47; border: 1px solid rgba(255, 255, 255, .22); }
+.ph-key.wide { border-radius: 6px; font-weight: 600; }
+.l-xbox .ph-key.g-a { background: #107c10; border-color: #3fa23f; }
+.l-xbox .ph-key.g-b { background: #c4262e; border-color: #e0555c; }
+.l-xbox .ph-key.g-x { background: #0f5fd0; border-color: #4a8fe8; }
+.l-xbox .ph-key.g-y { background: #b8920a; border-color: #e0bb3a; color: #111; }
+.l-playstation .ph-key.g-a { background: #2c4fb0; border-color: #6d8be0; }
+.l-playstation .ph-key.g-b { background: #b8323b; border-color: #e06a72; }
+.l-playstation .ph-key.g-x { background: #a64a8a; border-color: #d98cc0; }
+.l-playstation .ph-key.g-y { background: #1f8a62; border-color: #5cc79a; }
+.l-nintendo .ph-key { background: #2b2b2e; border-color: #8a8a90; }
+
+.pad-ring { position: fixed; right: 28px; bottom: 28px; z-index: 60; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; border-radius: 14px;
+            background: rgba(0, 0, 0, .75); color: #fff; font: 500 12px/16px "Segoe UI", system-ui, sans-serif; pointer-events: none; }
+.pad-ring[hidden] { display: none; }
+.pad-ring svg { width: 56px; height: 56px; }
+.pad-ring circle { fill: none; stroke-width: 5; }
+.pad-ring .track { stroke: rgba(255, 255, 255, .18); }
+.pad-ring .arc { stroke: #ff6b6b; stroke-linecap: round; }

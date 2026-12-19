@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Estimated power section (core/ui/power-ui.ts), on the desktop scorecard and the Android Scorecard tab. */
+.pw { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
+.pw-toggle { display: inline-flex; align-items: center; gap: 8px; }
+.pw-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid var(--hairline); max-width: 860px; }
+#launcher .pw-h, .pw-h { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text); }
+.pw-btns { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.pw-status { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.pw-result { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pw-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 18px; line-height: 24px; color: var(--text); }
+.pw-gpu { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 32px; }
+.pw-name { min-width: 240px; color: var(--text-2); }
+.pw .warn { color: var(--warn); }
+.pw-saved { display: grid; grid-template-columns: 300px minmax(140px, auto) 90px 1fr; gap: 16px; align-items: center; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--hairline); }
+.pw-saved .val-class { margin: 0; justify-self: start; }

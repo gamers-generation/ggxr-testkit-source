@@ -1,0 +1,21 @@
+{
+  "id": "sbs-3d",
+  "title": "3D side-by-side (SBS)",
+  "category": "optics",
+  "flavor": "both",
+  "description": "A static 3D side-by-side pattern for glasses in SBS 3D mode. Each eye image is exactly half the device width: ew = floor(W/2); left half = x 0..ew-1, right half = x W-ew..W-1; for odd W the centre column x = ew is a #000000 seam that belongs to neither half. Mode 'full' = each half is an undistorted full-resolution eye image (e.g. 3840x1080 -> 1920x1080 per eye); mode 'half' = half-SBS, each eye image is squeezed 2:1 horizontally (shape widths and the reference circle's width are halved, so the circle is an ellipse in the raw frame and round after the display un-squeezes; labels stay unsqueezed). Content per half on #000000: 1 px frame outline #808080; big block letter L in #ff8000 (255,128,0) in the left half and R in #00a0ff (0,160,255) in the right half (S swaps the images to check eye order); reference circle ring #808080; convergence cross #ffffff at zero disparity (arm 7% of height, line round(H/360) px, min 1); five #ffffff depth squares with disparity d = xR - xL = (k-2) x step px (default step 6 -> -12,-6,0,+6,+12; negative = in front of the screen, positive = behind; measured in stored frame px, so after un-squeeze half-SBS disparity appears doubled). Labels are drawn under each square. Space / Right / swipe left / tap switch full <-> half, Left / swipe right the same, +/- change the step, S swaps eyes. There is no flashing.",
+  "params": [
+    { "key": "mode", "label": "SBS mode", "type": "select", "default": "full", "options": [
+      { "value": "full", "label": "Full SBS (each eye full width)" },
+      { "value": "half", "label": "Half SBS (squeezed 2:1)" }
+    ] },
+    { "key": "disparity", "label": "Disparity step per layer (px)", "type": "number", "default": 6, "min": 1, "max": 40, "step": 1 }
+  ],
+  "hotkeys": {
+    "Space": "Toggle full or half SBS",
+    "ArrowRight": "Next mode",
+    "ArrowLeft": "Previous mode",
+    "S": "Swap left and right eye images",
+    "+ / -": "Disparity step +1 / -1 px"
+  }
+}

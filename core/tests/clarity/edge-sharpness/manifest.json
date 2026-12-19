@@ -1,0 +1,23 @@
+{
+  "id": "edge-sharpness",
+  "title": "Edge-to-edge sharpness",
+  "category": "clarity",
+  "flavor": "both",
+  "description": "Compares sharpness across the picture to find edge blur in XR optics. Nine zones (3x3: corners, edges, centre) each hold identical content so blur toward the edges of birdbath or prism optics is directly comparable: 1, 2 and 3 px line pairs (horizontal and vertical; bars of k px alternate foreground/background, exact tiles, no antialiasing), small text at 9/12/16 px (grayscale antialiasing), a 24-spoke Siemens star (r=40 px) and a zone label. Zone box outline is (128,128,128). Light theme: background #ffffff, foreground #000000. Dark theme: background #000000, foreground #ffffff. Outer zones touch an inset line at the chosen percentage of the shorter screen side (default 2%, 0% = the physical screen edge). Zones are up to 640x360 device px.",
+  "params": [
+    { "key": "inset", "label": "Zone inset (% of shorter side)", "type": "number", "default": 2, "min": 0, "max": 20, "step": 0.5 },
+    {
+      "key": "theme",
+      "label": "Background",
+      "type": "select",
+      "default": "light",
+      "options": [
+        { "value": "light", "label": "Light (black on white)" },
+        { "value": "dark", "label": "Dark (white on black)" }
+      ]
+    }
+  ],
+  "hotkeys": {
+    "D": "Toggle light or dark"
+  }
+}

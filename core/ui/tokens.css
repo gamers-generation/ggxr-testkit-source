@@ -1,0 +1,36 @@
+/* Design tokens: the single source for the panel, the test-window chrome, the browser pages and the report. */
+:root {
+  color-scheme: dark;
+  --bg: #111214;
+  --surface-1: #16171a;
+  --surface-2: #1c1e22;
+  --surface-3: #23262b;
+  --input: #0e0f11;
+  --hairline: rgba(236, 238, 242, .08);
+  --hairline-strong: rgba(236, 238, 242, .14);
+
+  --text: #eceef2;
+  --text-2: #a9adb6;
+  --text-3: #6f747e;
+
+  --gg: #283e98;
+  --gg-hover: #314aac;
+  --gg-ink: #8a9cf0;
+  --on-gg: #ffffff;
+
+  --ok: #5cbf8a;
+  --warn: #d9a441;
+  --bad: #e06c6c;
+  --warn-bg: rgba(217, 164, 65, .08);
+
+  --selected: #1f2430;
+  --selected-ring: rgba(138, 156, 240, .28);
+  --scrim: rgba(0, 0, 0, .6);
+
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  --t: 120ms;
+  --t-pop: 160ms;
+}

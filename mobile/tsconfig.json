@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["src/**/*.ts", "../core/env.d.ts", "../app/shared.ts", "vite.config.ts", "vitest.config.ts"],
+  "exclude": ["www", "android", "node_modules"]
+}

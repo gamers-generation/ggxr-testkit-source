@@ -1,0 +1,27 @@
+{
+  "id": "apl-windows",
+  "title": "APL / ABL windows",
+  "category": "pixel",
+  "flavor": "both",
+  "description": "Centred white window (255,255,255) on a black (0,0,0) surround for average-picture-level and auto-brightness-limiter checks (measure peak white vs window size). Sizes are percent of screen AREA: 1, 2, 5, 10, 25, 50, 100. The window keeps the display aspect: width = round(W*sqrt(a)), height = round(a*W*H/width), position floor((W-width)/2), floor((H-height)/2); pixel count is within half a column (+-1 row/col) of a*W*H, and 100% is exactly W x H. Optional grey surround variant: surround code 64 (64,64,64) instead of 0. The percentage is shown in the HUD only; the optional label param draws it on the pattern (code 160 on the surround, 0 inside the window). Touch: swipe left or tap = next size, swipe right = previous, swipe up or down = toggle grey surround.",
+  "params": [
+    { "key": "size", "label": "Window area (%)", "type": "select", "default": "10", "options": [
+      { "value": "1", "label": "1%" }, { "value": "2", "label": "2%" }, { "value": "5", "label": "5%" },
+      { "value": "10", "label": "10%" }, { "value": "25", "label": "25%" }, { "value": "50", "label": "50%" }, { "value": "100", "label": "100%" } ] },
+    { "key": "surround", "label": "Surround", "type": "select", "default": "black", "options": [
+      { "value": "black", "label": "Black (0)" }, { "value": "grey", "label": "Grey (64)" } ] },
+    { "key": "label", "label": "Show % label on pattern", "type": "boolean", "default": false }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next window size",
+    "Space": "Next window size",
+    "ArrowLeft": "Previous window size",
+    "G": "Toggle grey surround",
+    "L": "Toggle on-pattern label",
+    "gesture:swipe-left": "Next size",
+    "gesture:swipe-right": "Previous size",
+    "gesture:tap": "Next size",
+    "gesture:swipe-up": "Toggle grey surround",
+    "gesture:swipe-down": "Toggle grey surround"
+  }
+}

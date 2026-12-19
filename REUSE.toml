@@ -1,0 +1,67 @@
+version = 1
+SPDX-PackageName = "GGXR Test Kit"
+SPDX-PackageSupplier = "Gamers' Generation"
+SPDX-PackageDownloadLocation = "https://github.com/gamers-generation/ggxr-testkit-source"
+
+# Media bundled in the Android app. Per-file table: ASSETS-LICENSE.md. Ledger with hashes: media/apk/LICENSES.json.
+# Code carries SPDX headers in its own files; the logo/brand assets are reserved by TRADEMARKS.md.
+
+[[annotations]]
+path = [
+  "media/apk/music/music-checkpoint-rain.opus",
+  "media/apk/music/music-mossy-save-point.opus",
+  "media/apk/music/music-rain-over-mars.opus",
+  "media/apk/music/music-ayo-gg.opus",
+  "media/apk/music/music-ayo-gg-restyle-inst.opus",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Gamers' Generation"
+SPDX-License-Identifier = "LicenseRef-GGXR-Music"
+
+[[annotations]]
+path = [
+  "media/apk/video/public/cosmos-laundromat-hdr-02.av1.mp4",
+  "media/apk/video/public/cosmos-laundromat-hdr-03.av1.mp4",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Blender Foundation | gooseberry.blender.org; HDR grade by Netflix / Fotokem Keep Me Posted"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+[[annotations]]
+path = [
+  "media/apk/video/hdr-patterns/pat-hdr-pq-ramp.hevc.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-pq-ramp.av1.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-clip-steps.hevc.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-clip-steps.av1.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-001.hevc.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-001.av1.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-010.hevc.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-010.av1.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-025.hevc.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-025.av1.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-050.hevc.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-050.av1.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-100.hevc.mp4",
+  "media/apk/video/hdr-patterns/pat-hdr-window-100.av1.mp4",
+  "media/apk/video/cadence/pat-cadence-24p.h264.mp4",
+  "media/apk/video/cadence/pat-cadence-25p.h264.mp4",
+  "media/apk/video/cadence/pat-cadence-30p.h264.mp4",
+  "media/apk/audio/signals/sig-lr-center-id.opus",
+  "media/apk/audio/signals/sig-sweep-20-20k.opus",
+  "media/apk/audio/signals/sig-pink-noise.opus",
+  "media/apk/audio/signals/sig-phase-polarity.opus",
+  "media/apk/audio/signals/sig-rattle-sweep-20-200.opus",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Gamers' Generation"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = [
+  "media/apk/manifest.json",
+  "media/apk/LICENSES.json",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Gamers' Generation"
+SPDX-License-Identifier = "GPL-3.0-only"
+

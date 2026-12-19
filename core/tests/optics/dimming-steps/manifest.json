@@ -1,0 +1,18 @@
+{
+  "id": "dimming-steps",
+  "title": "Electrochromic dimming steps",
+  "category": "optics",
+  "flavor": "both",
+  "description": "A guided walk-through for electrochromic (dimmable) glasses. It shows a fixed, low-key reference scene on #000000 (0,0,0): 11 greyscale bars spanning 80% of the width, grey codes round(255*i/10) = 0,26,51,77,102,128,153,179,204,230,255 (#000000 #1a1a1a #333333 #4d4d4d #666666 #808080 #999999 #b3b3b3 #cccccc #e6e6e6 #ffffff); a #ffffff (255,255,255) bright patch; white text. A label reads 'Dimming level k / N' (levels 0..N, N = steps param, default 9) with a row of N+1 tick squares (current = #ffffff, others #333333). Change the glasses' dimming to the matching level, then advance with Right / Space / swipe left / tap (previous: Left / swipe right; digits 0-9 jump; Home/End). Each step is logged with ctx.log('dimming-step'). Nothing animates or flashes.",
+  "params": [
+    { "key": "steps", "label": "Highest dimming level N", "type": "number", "default": 9, "min": 1, "max": 20, "step": 1 },
+    { "key": "start", "label": "Start level", "type": "number", "default": 0, "min": 0, "max": 20, "step": 1 }
+  ],
+  "hotkeys": {
+    "Space": "Next dimming level",
+    "ArrowRight": "Next dimming level",
+    "ArrowLeft": "Previous dimming level",
+    "0-9": "Jump to level",
+    "Home / End": "Level 0 / level N"
+  }
+}

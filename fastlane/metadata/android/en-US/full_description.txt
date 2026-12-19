@@ -1,0 +1,30 @@
+GGXR Test Kit shows test patterns and timing tests on your phone's screen, or on USB-C XR glasses plugged into it. It is the Android version of the desktop kit that Gamers' Generation uses for filmed comparisons of monitors, handhelds and XR glasses.
+
+Tests:
+- Static patterns: solid colours, stuck-pixel fixer, uniformity, black and white clipping, gradients, gamma, image retention.
+- Clarity: a native-resolution chart, edge-to-edge sharpness, chromatic aberration, line pairs, text, geometry.
+- Motion and timing: pursuit and ghosting, refresh-rate meter, frame-skip grid, 24p cadence, VRR sweep, latency flash.
+- Colour bars, HDR pattern videos, audio test signals, 3D side-by-side.
+- Suites that run several tests in a row.
+
+Display tab: shows the current display mode and the modes the screen offers. You can ask Android for another mode (for example 60, 90 or 120 Hz) while the app is open. A 15 second countdown puts the old mode back unless you tap Keep. The request only lasts while the app is in front. Some phones ignore or replace the requested mode; the app shows the mode the screen actually reports.
+
+External display tab: modes, HDR support and the maker and model a display reports, plus colour calibration for the test image. An optional helper, paired through Wireless debugging, can change a few system display settings. Each change is undone after 15 seconds unless you keep it, and Reset display undoes them all.
+
+Controllers: built-in handheld controls and Bluetooth gamepads, with a remap screen.
+
+Estimated power: off by default. On battery it estimates the device's power draw and how much plugging in glasses adds. These are estimates from the phone's own sensors, not meter readings.
+
+Scorecard: results from the tests are kept on the device. Copy them as JSON, which the desktop app can import, or as CSV.
+
+Media: the app includes about 46 MB of test media (HDR pattern videos, 24/25/30p cadence clips, audio signals and two short open-movie clips), each with its licence and attribution in the Media tab. You can also play your own video and audio files. They are played in place, not copied.
+
+The app has no ads, no analytics and no accounts.
+
+Some tests flash. Tests that flash faster than 3 times a second show a photosensitivity warning first.
+
+Connect to PC: opens the test screen of a desktop kit on the same network.
+
+Not on Android yet: the full media packs, and the scorecard's history and comparison screens.
+
+Source code: GPL-3.0-only. The names "GGXR" and "GGXR Test Kit", the GG logo and the crown are trademarks of Gamers' Generation and are not covered by the GPL (see TRADEMARKS.md in the source).

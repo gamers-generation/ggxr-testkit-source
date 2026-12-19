@@ -1,0 +1,25 @@
+{
+  "id": "near-black-white",
+  "title": "Near-black and white clipping",
+  "category": "pixel",
+  "flavor": "both",
+  "description": "Checks shadow detail, black crush and white clipping with exact sRGB 8-bit grey codes (R=G=B=code). View 1 near-black: 21 vertical bars with codes 0,1,2,...,20, each bar floor(i*W/21)..floor((i+1)*W/21) wide, labelled with the code on a code-0 strip along the bottom (12% of height, label text code 128). View 2 white clipping: 26 bars with codes 230,231,...,255 (equal-width partition of W, labels in a code-255 strip, label text code 0). View 3 PLUGE on code 0: background (0,0,0), centred bars with codes 0, 2, 4 (the 0 bar must be invisible, the 2 bar should be barely visible or invisible depending on the display). View 4 PLUGE on code 16 (video black): background (16,16,16), bars with codes 12, 14, 16, 18, 20 (bars 12 and 14 sit below video black, 18 and 20 above it). Bars cover 20%-70% of the height; labels use code 64. Touch: swipe left or tap = next view, swipe right = previous.",
+  "params": [
+    { "key": "view", "label": "View", "type": "select", "default": "near-black", "options": [
+      { "value": "near-black", "label": "Near-black 0 to 20" },
+      { "value": "near-white", "label": "White clipping 230 to 255" },
+      { "value": "pluge-0", "label": "PLUGE on 0 (0,2,4)" },
+      { "value": "pluge-16", "label": "PLUGE on 16 (12 to 20)" } ] }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next view",
+    "Space": "Next view",
+    "ArrowLeft": "Previous view",
+    "B": "Near-black steps",
+    "W": "White clipping steps",
+    "P": "PLUGE on 0",
+    "gesture:swipe-left": "Next view",
+    "gesture:swipe-right": "Previous view",
+    "gesture:tap": "Next view"
+  }
+}

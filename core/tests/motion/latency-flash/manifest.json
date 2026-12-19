@@ -1,0 +1,40 @@
+{
+  "id": "latency-flash",
+  "title": "Latency flash",
+  "category": "motion",
+  "needs": ["flash", "motion"],
+  "flavor": "both",
+  "description": "A full-screen black and white flash (or a small corner patch for a photodiode) for timing display latency with a high-speed camera or photodiode. WARNING: flashing content. Trigger with Space / Enter / tap, or run a schedule. Flashes are limited to 2 per second (minimum 500 ms between flashes, also for the schedule interval); the 'rapid' option allows up to 10 per second (100 ms minimum). The white hold is also capped at half the allowed gap. The flash is painted inside the requestAnimationFrame callback, and ctx.log('flash', {t, frame}) records the rAF timestamp of the first white frame. Compare that timestamp with the camera or photodiode trace to find the latency. Corner patch mode draws a white square on black in one corner (size and corner are parameters). Touch: tap = flash, swipe left or right = switch between full-screen and corner patch.",
+  "params": [
+    {
+      "key": "mode", "label": "Mode", "type": "select", "default": "full",
+      "options": [
+        { "value": "full", "label": "Full-screen flash" },
+        { "value": "corner", "label": "Corner patch (photodiode)" }
+      ]
+    },
+    {
+      "key": "corner", "label": "Patch corner", "type": "select", "default": "br",
+      "options": [
+        { "value": "tl", "label": "Top left" },
+        { "value": "tr", "label": "Top right" },
+        { "value": "bl", "label": "Bottom left" },
+        { "value": "br", "label": "Bottom right" }
+      ]
+    },
+    { "key": "patchPx", "label": "Patch size (px)", "type": "number", "default": 120, "min": 8, "max": 1000, "step": 8 },
+    { "key": "holdMs", "label": "White hold (ms)", "type": "number", "default": 100, "min": 10, "max": 1000, "step": 10 },
+    { "key": "schedule", "label": "Run on a schedule", "type": "boolean", "default": false },
+    { "key": "intervalMs", "label": "Schedule interval (ms, min 500)", "type": "number", "default": 1000, "min": 100, "max": 60000, "step": 100 },
+    { "key": "rapid", "label": "Rapid (allow up to 10 flashes/s)", "type": "boolean", "default": false }
+  ],
+  "hotkeys": {
+    "Space": "Flash now",
+    "Enter": "Flash now",
+    "ArrowRight": "Next mode (full or corner)",
+    "ArrowLeft": "Previous mode",
+    "gesture:tap": "Flash now",
+    "gesture:swipe-left": "Next mode",
+    "gesture:swipe-right": "Previous mode"
+  }
+}

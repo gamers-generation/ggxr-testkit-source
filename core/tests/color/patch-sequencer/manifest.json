@@ -1,0 +1,71 @@
+{
+  "id": "patch-sequencer",
+  "title": "Patch sequencer",
+  "category": "color",
+  "flavor": "both",
+  "description": "Steps through exact sRGB 8-bit patches for a spectrophotometer or colorimeter, or as a manual patch generator (HCFR, DisplayCAL). It shows a full field or a centred window of 10/18/25% of screen area (screen aspect ratio) on a black (0,0,0) or 50% grey (128,128,128) surround. Patches are rendered at device pixels with no smoothing or scaling. Code values: greyscale p% = round(p*255/100) for R=G=B (0%=0, 5%=13, 10%=26, 15%=38, 20%=51, 25%=64, 30%=77, 35%=89, 40%=102, 45%=115, 50%=128, 55%=140, 60%=153, 65%=166, 70%=179, 75%=191, 80%=204, 85%=217, 90%=230, 95%=242, 100%=255). Primaries/secondaries R,G,B,C,M,Y at 100% (255 on the lit channels) and 75% (191 on the lit channels). ColorChecker 24 uses commonly published sRGB 8-bit approximations (BabelColor / X-Rite chart tables, D65): 1 Dark skin 115,82,68; 2 Light skin 194,150,130; 3 Blue sky 98,122,157; 4 Foliage 87,108,67; 5 Blue flower 133,128,177; 6 Bluish green 103,189,170; 7 Orange 214,126,44; 8 Purplish blue 80,91,166; 9 Moderate red 193,90,99; 10 Purple 94,60,108; 11 Yellow green 157,188,64; 12 Orange yellow 224,163,46; 13 Blue 56,61,150; 14 Green 70,148,73; 15 Red 175,54,60; 16 Yellow 231,199,31; 17 Magenta 187,86,149; 18 Cyan 8,133,161; 19 White 243,243,242; 20 Neutral 8 200,200,200; 21 Neutral 6.5 160,160,160; 22 Neutral 5 122,122,121; 23 Neutral 3.5 85,85,85; 24 Black 52,52,52 (approximations, not a calibrated chart). Saturation sweeps (R,G,B,C,M,Y at 25/50/75/100%) use plain linear interpolation in gamma-encoded sRGB codes from 75% grey (191,191,191) to the 75% primary/secondary: c = round(191 + s*(primary - 191)); this is NOT luminance-matched, so 100% equals the 75% primaries. Dwell is at least 1 s per patch (clamped), with an optional black sync frame of 0 to 500 ms between patches (clamped), so the output never changes faster than 1 Hz and cannot exceed the 3 Hz flash limit. Press E to download the active patch list as CSV (index,name,r,g,b,hex; index is 1-based). Custom list: one 'name,#rrggbb' per line (use ';' between entries in a single-line box; lines starting '//' are ignored; invalid lines are skipped and logged); up to 1000 patches.",
+  "params": [
+    {
+      "key": "set",
+      "label": "Patch set",
+      "type": "select",
+      "default": "grey10",
+      "options": [
+        { "value": "grey10", "label": "Greyscale 0 to 100% (10% steps, 11)" },
+        { "value": "grey5", "label": "Greyscale 0 to 100% (5% steps, 21)" },
+        { "value": "primsec100", "label": "Primaries + secondaries 100% (6)" },
+        { "value": "primsec75", "label": "Primaries + secondaries 75% (6)" },
+        { "value": "primsec-both", "label": "Primaries + secondaries 100% and 75% (12)" },
+        { "value": "colorchecker", "label": "ColorChecker 24 (approx. sRGB)" },
+        { "value": "saturation", "label": "Saturation sweeps 25/50/75/100% (24)" },
+        { "value": "custom", "label": "Custom list (see Custom list field)" }
+      ]
+    },
+    {
+      "key": "mode",
+      "label": "Display mode",
+      "type": "select",
+      "default": "full",
+      "options": [
+        { "value": "full", "label": "Full field" },
+        { "value": "window", "label": "Centred window" }
+      ]
+    },
+    {
+      "key": "windowArea",
+      "label": "Window area (% of screen)",
+      "type": "select",
+      "default": "18",
+      "options": [
+        { "value": "10", "label": "10%" },
+        { "value": "18", "label": "18%" },
+        { "value": "25", "label": "25%" }
+      ]
+    },
+    {
+      "key": "surround",
+      "label": "Window surround",
+      "type": "select",
+      "default": "black",
+      "options": [
+        { "value": "black", "label": "Black (0,0,0)" },
+        { "value": "grey50", "label": "50% grey (128,128,128)" }
+      ]
+    },
+    { "key": "dwell", "label": "Dwell per patch (s, min 1)", "type": "number", "default": 3, "min": 1, "max": 3600, "step": 0.5 },
+    { "key": "auto", "label": "Auto-advance", "type": "boolean", "default": false },
+    { "key": "loop", "label": "Loop", "type": "boolean", "default": true },
+    { "key": "syncMs", "label": "Black sync frame between patches (ms, 0-500)", "type": "number", "default": 0, "min": 0, "max": 500, "step": 10 },
+    { "key": "custom", "label": "Custom list (name,#rrggbb; separate with ;)", "type": "text", "default": "" }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next patch",
+    "Space": "Next patch",
+    "ArrowLeft": "Previous patch",
+    "P": "Pause or resume auto-advance",
+    "E": "Export active patch list as CSV (index,name,r,g,b,hex)",
+    "Swipe left": "Next patch",
+    "Swipe right": "Previous patch",
+    "Tap": "Pause or resume auto-advance"
+  }
+}

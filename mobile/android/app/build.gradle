@@ -1,0 +1,72 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+// GGXR: the version comes from the repo's package.json (one version for desktop and Android).
+def ggxrPkg = new groovy.json.JsonSlurper().parse(file('../../../package.json'))
+def ggxrVer = (ggxrPkg.version as String).tokenize('.-').take(3).collect { it.isInteger() ? it.toInteger() : 0 }
+// GGXR: release signing only when mobile/android/keystore.properties exists. It and the keystore are git-ignored and
+// stay on Kenzo's PC. Debug builds use the Android debug key (ANDROID_USER_HOME, set by scripts/android-build.mjs).
+def ggxrKeystore = rootProject.file('keystore.properties')
+
+android {
+    namespace = "com.gamersgeneration.ggxr"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.gamersgeneration.ggxr"
+        minSdkVersion rootProject.ext.minSdkVersion
+        // Literal so F-Droid's update checker can read it; scripts/android-build.mjs fails if it does not match package.json
+        versionCode 103
+        versionName ggxrPkg.version as String
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // F-Droid: no Google-encrypted dependency metadata block in the APK/AAB
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+    signingConfigs {
+        if (ggxrKeystore.exists()) {
+            release {
+                def p = new Properties()
+                ggxrKeystore.withInputStream { p.load(it) }
+                storeFile rootProject.file(p.getProperty('storeFile'))
+                storePassword p.getProperty('storePassword')
+                keyAlias p.getProperty('keyAlias')
+                keyPassword p.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            vcsInfo { include = false }
+            if (ggxrKeystore.exists()) signingConfig signingConfigs.release
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    // JVM unit tests of the pure Kotlin (SPAKE2, adb wire format, helper allowlist): ./gradlew testDebugUnitTest
+    // (node mobile/tools/android-unit-test.mjs). JUnit 4 is EPL-1.0 and test-only: it never goes into the APK.
+    testImplementation "junit:junit:$junitVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+

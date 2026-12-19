@@ -1,0 +1,27 @@
+{
+  "input": {
+    "display": {
+      "name": "VITURE Beast",
+      "pixels": { "width": 1920, "height": 1080 },
+      "refreshRate": 60,
+      "scaleFactor": 1.5,
+      "colorDepth": 24,
+      "primary": false,
+      "hdr": false,
+      "identity": {
+        "makerName": "VITURE", "makerCode": "VIT", "model": "Beast", "productCode": "VIT0120", "serialMasked": "***4821",
+        "reportedSizeCm": { "w": 34, "h": 19 },
+        "nativeMode": { "width": 1920, "height": 1080, "hz": 120 },
+        "modes": [{ "width": 1920, "height": 1080, "hz": 120 }, { "width": 1920, "height": 1080, "hz": 60 }]
+      }
+    },
+    "measured": { "hz": 119.99, "jitterMs": 0.3, "missed": 2, "seconds": 10, "pacingMismatch": { "measuredHz": 119.99, "displayHz": 60 } },
+    "answers": { "pixels": false, "uniformity": true, "motion": 2, "edges": false, "text": 4, "banding": false },
+    "completed": true
+  },
+  "saved": {
+    "dir": "C:/Users/you/Documents/GGXR Reports",
+    "htmlPath": "C:/Users/you/Documents/GGXR Reports/2026-11-21 1430 VITURE Beast.html",
+    "jsonPath": "C:/Users/you/Documents/GGXR Reports/2026-11-21 1430 VITURE Beast.json"
+  }
+}

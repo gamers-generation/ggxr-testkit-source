@@ -1,0 +1,36 @@
+{
+  "id": "dead-pixel-hunt",
+  "title": "Dead-pixel hunt",
+  "category": "pixel",
+  "flavor": "both",
+  "description": "Finds dead, stuck and hot pixels with a full-field colour and a magnifier loupe that follows the pointer. Field colours are the exact preset codes: 1 Red (255,0,0); 2 Green (0,255,0); 3 Blue (0,0,255); 4 Cyan (0,255,255); 5 Magenta (255,0,255); 6 Yellow (255,255,0); 7 White (255,255,255); 8 Black (0,0,0). The loupe is nearest-neighbour at an integer zoom of 4x (41x41 source pixels), 8x (21x21) or 16x (11x11); every source pixel is an exact NxN block, the centre pixel is outlined, and the HUD shows the pointer position in device pixels (x,y). Mark a pixel with M, Enter, a mouse click, or a touch long-press (marking a marked pixel again removes it); each mark is drawn as a 1 px ring of radius 8 device pixels (black on bright fields, white on dark ones; the centre stays clear), listed in the HUD, and stored in localStorage under ggxr.deadpixels.<productCode or unknown>.<width>x<height>. Backspace removes the last mark, Shift+C clears all, E (or the export param) copies a JSON list to the clipboard, falling back to showing it in the HUD. Shift+arrows nudge the cursor 1 device pixel. Touch: swipe left or tap = next colour, swipe right = previous, swipe up or down = zoom in or out.",
+  "params": [
+    { "key": "color", "label": "Field colour", "type": "select", "default": "#ffffff", "options": [
+      { "value": "#ff0000", "label": "Red" }, { "value": "#00ff00", "label": "Green" }, { "value": "#0000ff", "label": "Blue" },
+      { "value": "#00ffff", "label": "Cyan" }, { "value": "#ff00ff", "label": "Magenta" }, { "value": "#ffff00", "label": "Yellow" },
+      { "value": "#ffffff", "label": "White" }, { "value": "#000000", "label": "Black" } ] },
+    { "key": "zoom", "label": "Loupe zoom", "type": "select", "default": "8", "options": [
+      { "value": "4", "label": "4x" }, { "value": "8", "label": "8x" }, { "value": "16", "label": "16x" } ] },
+    { "key": "exportMarks", "label": "Copy marks as JSON (tick to run)", "type": "boolean", "default": false },
+    { "key": "clearMarks", "label": "Clear all marks (tick to run)", "type": "boolean", "default": false }
+  ],
+  "hotkeys": {
+    "1-8": "Field colour (Red, Green, Blue, Cyan, Magenta, Yellow, White, Black)",
+    "ArrowRight": "Next colour",
+    "Space": "Next colour",
+    "ArrowLeft": "Previous colour",
+    "Shift+Arrows": "Move the cursor 1 device pixel",
+    "M": "Mark or unmark the pixel under the cursor",
+    "Enter": "Mark or unmark the pixel under the cursor",
+    "Backspace": "Remove last mark",
+    "Shift+C": "Clear all marks",
+    "E": "Copy marks as JSON",
+    "Z": "Cycle loupe zoom 4x / 8x / 16x",
+    "gesture:swipe-left": "Next colour",
+    "gesture:swipe-right": "Previous colour",
+    "gesture:tap": "Next colour",
+    "gesture:swipe-up": "Loupe zoom in",
+    "gesture:swipe-down": "Loupe zoom out",
+    "gesture:long-press": "Mark pixel at last touch"
+  }
+}

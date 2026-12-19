@@ -1,0 +1,16 @@
+{
+  "id": "fov-camera",
+  "title": "FOV measurement (camera)",
+  "category": "optics",
+  "flavor": "both",
+  "description": "Measures the field of view with a camera (PLAN 4.9 method B). The glasses show four corner markers (one in each corner of the picture, with the marker's outer corner exactly on the screen corner) plus a centre marker. You put a camera lens where your eye goes, take one photo, and the app finds the marker corners. Because the app knows how many degrees each pixel of your camera covers (from a one-time calibration), it turns the four corner positions into angles: left, right, top and bottom half-angles from the camera axis, then H, V and D FOV, pixels per degree and the equivalent screen size. Views (select or T): 'Measure' = black background, five GGXR markers (7x7 cells, solid white border, 5x5 bit code, rotation-asymmetric; our own family, not ArUco) with cell size = marker size / 7 (default 6 percent of the shorter side), white #ffffff edge-midpoint ticks 2 cells long, a 1 px #505050 reference grid every N px (N = round(shorter side / 80) * 10, 140 px at 1080) centred on the middle pixel with #ffffff tick marks and pixel-number labels on the top and left edges, and a size caption; markers are the only content within 2 cells of their outline so they stay isolated blobs. 'Calibration board' = black/white checkerboard of cols x rows inner corners (default 9 x 6 = 10 x 7 squares; black #000000 on white #ffffff, top-left square black) centred with integer square size, with the square size in device px printed in the caption: show it on any monitor, measure one square with a ruler, enter that value and the camera-to-screen distance in the app, then photograph the board square-on. The calibration gives the camera's focal length in px (degrees per pixel) and its lens distortion k1, saved as a camera profile. For the photo, the screen should fill at least 60 percent of the photo width, camera in focus, board square-on to the lens (a 5° tilt costs about 0.4 percent of the focal length). There is no flashing. Pattern colours (markers, grid, ticks, board) are exact sRGB 8-bit codes: #000000, #ffffff, #505050; caption and label text is anti-aliased.",
+  "params": [
+    { "key": "view", "label": "View", "type": "select", "default": "measure", "options": [ { "value": "measure", "label": "Measure (corner markers)" }, { "value": "board", "label": "Calibration board" } ] },
+    { "key": "markerPct", "label": "Marker size (% of shorter side)", "type": "number", "default": 6, "min": 3, "max": 15, "step": 0.5 },
+    { "key": "cols", "label": "Board inner corners across", "type": "number", "default": 9, "min": 4, "max": 20, "step": 1 },
+    { "key": "rows", "label": "Board inner corners down", "type": "number", "default": 6, "min": 3, "max": 14, "step": 1 }
+  ],
+  "hotkeys": {
+    "T": "Switch view: Measure (corner markers) / Calibration board"
+  }
+}

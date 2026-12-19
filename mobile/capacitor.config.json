@@ -1,0 +1,14 @@
+{
+  "appId": "com.gamersgeneration.ggxr",
+  "appName": "GGXR Test Kit",
+  "webDir": "www",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#000000",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

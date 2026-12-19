@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>GGXR Test Kit output</title>
+  <link rel="stylesheet" href="./mobile.css" />
+</head>
+<body class="output">
+  <!-- Test output on an external display (USB-C glasses). Loaded by the SecondScreen plugin into a WebView inside an
+       Android Presentation; the phone's launcher drives it (output.ts). Same test host as the app and the browser client. -->
+  <div id="stage"></div>
+  <div id="hud"></div>
+  <div id="gate" hidden>
+    <h1>Photosensitivity warning</h1>
+    <p>This test contains rapid flashing and may trigger seizures in people with photosensitive epilepsy.</p>
+    <p>Stop immediately if you feel unwell. Do not run it if you or anyone nearby is at risk.</p>
+    <p>Answer on the phone.</p>
+    <div class="btns">
+      <button id="gate-continue" type="button">I understand, continue</button>
+      <button id="gate-cancel" type="button">Cancel</button>
+    </div>
+  </div>
+  <div id="idle">
+    <img id="idle-badge" alt="" />
+    <p>GGXR Test Kit</p>
+    <p class="m">Pick a test on the phone.</p>
+  </div>
+  <script type="module" src="./output.ts"></script>
+</body>
+</html>

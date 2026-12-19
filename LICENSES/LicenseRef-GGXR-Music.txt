@@ -1,0 +1,20 @@
+GGXR Test Kit music licence (LicenseRef-GGXR-Music)
+
+Copyright 2026 Gamers' Generation. All rights reserved.
+
+This licence covers the five music tracks listed in ASSETS-LICENSE.md (tracks made
+for Gamers' Generation on a paid Suno plan).
+It does not cover any code, and the GPL-3.0-only does not apply to these files.
+
+Permission is granted to copy and redistribute these files only as part of an
+unmodified GGXR Test Kit build or source tree published by Gamers' Generation, or
+a byte-for-byte rebuild of it from the published source (for example an F-Droid
+build). Every other use needs written permission from Gamers' Generation,
+including: using them on their own, in another app, video, stream or product,
+modifying, remixing, re-encoding, sampling, training models on them, or removing
+them from the build and redistributing them.
+
+If you distribute a modified version of the GGXR Test Kit, remove these five files
+(and the other assets reserved in TRADEMARKS.md) first.
+
+The files are provided as they are, without warranty of any kind.

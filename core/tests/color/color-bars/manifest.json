@@ -1,0 +1,33 @@
+{
+  "id": "color-bars",
+  "title": "Colour bars and skin tones",
+  "category": "color",
+  "flavor": "both",
+  "description": "Static colour bars at device pixels, with no scaling, smoothing or flashing. Top row (60% of height with both lower rows on): 100% bars White 255,255,255; Yellow 255,255,0; Cyan 0,255,255; Green 0,255,0; Magenta 255,0,255; Red 255,0,0; Blue 0,0,255; Black 0,0,0. 75% bars use 191 (round(0.75*255)) on every lit channel, including the white bar: 191,191,191; 191,191,0; 0,191,191; 0,191,0; 191,0,191; 191,0,0; 0,0,191; Black 0,0,0. Skin-tone row (20%), eight APPROXIMATE sRGB codes for eyeballing skin rendering, not a measured standard: 255,224,196; 241,194,160; 224,172,135; 198,134,98; 168,112,78; 141,85,54; 98,60,42; 60,38,30. Near-black / near-white row (20%), neutral greys R=G=B: left 8 cells 0,1,2,3,4,6,8,12; right 8 cells 235,240,245,248,250,252,254,255; use it to check shadow and highlight detail. Cell edges are integer device pixels (round(i*total/n)), so cells tile exactly.",
+  "params": [
+    {
+      "key": "variant",
+      "label": "Bars",
+      "type": "select",
+      "default": "bars75",
+      "options": [
+        { "value": "bars75", "label": "75% bars (191)" },
+        { "value": "bars100", "label": "100% bars (255)" }
+      ]
+    },
+    { "key": "skin", "label": "Skin-tone row", "type": "boolean", "default": true },
+    { "key": "near", "label": "Near-black / near-white row", "type": "boolean", "default": true }
+  ],
+  "hotkeys": {
+    "1": "75% bars",
+    "2": "100% bars",
+    "Space": "Toggle 75% or 100%",
+    "ArrowLeft": "Toggle 75% or 100%",
+    "ArrowRight": "Toggle 75% or 100%",
+    "S": "Show or hide skin-tone row",
+    "N": "Show or hide near-black / near-white row",
+    "Swipe left/right": "Toggle 75% or 100%",
+    "Swipe up": "Show or hide skin-tone row",
+    "Swipe down": "Show or hide near-black / near-white row"
+  }
+}

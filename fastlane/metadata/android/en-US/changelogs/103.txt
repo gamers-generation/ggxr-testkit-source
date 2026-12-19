@@ -1,0 +1,5 @@
+Version 0.1.3.
+
+- Estimated power in the scorecard, off by default: device power on battery, and a guided estimate of what plugging in glasses adds.
+- Optional field for a USB-C power meter reading, kept apart from the estimates.
+- One music track removed.

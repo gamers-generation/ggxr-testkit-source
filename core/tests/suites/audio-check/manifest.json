@@ -1,0 +1,11 @@
+{
+  "id": "audio-check",
+  "title": "Audio",
+  "category": "audio",
+  "flavor": "both",
+  "description": "Live test signals (L/R/C, sweep, pink noise, phase, rattle) and Kenzo's music for speaker listening. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "audio-signals",
+    "music-player"
+  ]
+}

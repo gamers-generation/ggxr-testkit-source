@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>GGXR Test Kit</title>
+  <link rel="stylesheet" href="./mobile.css" />
+</head>
+<body>
+  <!-- Test host (core/runner/host.ts) owns #stage, #hud and #gate, exactly as in the browser client. -->
+  <div id="stage"></div>
+  <div id="hud"></div>
+  <div id="gate" hidden>
+    <h1>Photosensitivity warning</h1>
+    <p>This test contains rapid flashing and may trigger seizures in people with photosensitive epilepsy.</p>
+    <p>Stop immediately if you feel unwell. Do not run it if you or anyone nearby is at risk.</p>
+    <div class="btns">
+      <button id="gate-continue" type="button">I understand, continue</button>
+      <button id="gate-cancel" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Launcher: covers the screen while no test runs on this screen. -->
+  <div id="launcher">
+    <header>
+      <h1>GGXR Test Kit</h1>
+      <nav id="tabs" role="tablist">
+        <button type="button" data-tab="tests" class="on">Tests</button>
+        <button type="button" data-tab="display">Display</button>
+        <button type="button" data-tab="extdisplay">External display</button>
+        <button type="button" data-tab="measure">Measure</button>
+        <button type="button" data-tab="scores">Scorecard</button>
+        <button type="button" data-tab="media">Media</button>
+        <button type="button" data-tab="controller">Controller</button>
+        <button type="button" data-tab="connect">Connect to PC</button>
+        <button type="button" data-tab="about">About</button>
+      </nav>
+      <span id="out-pill" hidden></span>
+    </header>
+    <main>
+      <section id="tab-tests"></section>
+      <section id="tab-display" hidden></section>
+      <section id="tab-extdisplay" hidden></section>
+      <section id="tab-measure" hidden></section>
+      <section id="tab-scores" hidden></section>
+      <section id="tab-media" hidden></section>
+      <section id="tab-controller" hidden></section>
+      <section id="tab-connect" hidden></section>
+      <section id="tab-about" hidden></section>
+    </main>
+  </div>
+
+  <!-- Control panel while a test runs on the external display. -->
+  <div id="control" hidden>
+    <header>
+      <div>
+        <h1 id="ctl-title"></h1>
+        <p id="ctl-sub" class="m"></p>
+      </div>
+      <button id="ctl-stop" type="button" class="btn">Stop</button>
+    </header>
+    <main>
+      <div class="row">
+        <button id="ctl-prev" type="button" class="btn alt">Previous</button>
+        <button id="ctl-next" type="button" class="btn alt">Next</button>
+        <button id="ctl-tap" type="button" class="btn alt">Tap</button>
+      </div>
+      <div id="ctl-views" class="row"></div>
+      <div id="ctl-params"></div>
+      <p class="m">Previous and Next step through the test (like a swipe). In a suite, the buttons above switch views. Back on this phone stops the test.</p>
+    </main>
+  </div>
+
+  <!-- The photosensitivity warning for a test on the external display: answered here, since the glasses have no touch. -->
+  <div id="pgate" hidden>
+    <h1>Photosensitivity warning</h1>
+    <p>The test on the external display contains rapid flashing and may trigger seizures in people with photosensitive epilepsy.</p>
+    <p>Stop immediately if you feel unwell. Do not run it if you or anyone nearby is at risk.</p>
+    <div class="btns">
+      <button id="pgate-continue" type="button">I understand, continue</button>
+      <button id="pgate-cancel" type="button" class="alt">Cancel</button>
+    </div>
+  </div>
+
+  <!-- FOV photo tool (core/ui/fovdialog.ts). -->
+  <div id="fovmodal" hidden>
+    <header>
+      <h1>FOV from a photo</h1>
+      <button id="fov-close" type="button" class="btn alt">Close</button>
+    </header>
+    <main id="fov-body"></main>
+  </div>
+
+  <!-- Keep-or-revert after a display mode change. -->
+  <div id="keep" hidden>
+    <h1 id="keep-title">Keep this display mode?</h1>
+    <p id="keep-mode"></p>
+    <p class="count"><span id="keep-left">15</span> s</p>
+    <p id="keep-note" class="m">No answer puts the old mode back.</p>
+    <div class="btns">
+      <button id="keep-yes" type="button">Keep</button>
+      <button id="keep-no" type="button" class="alt">Revert now</button>
+    </div>
+  </div>
+
+  <div id="pwpattern" hidden>
+    <p>Measuring power, about 2 minutes. Leave the brightness and the cables alone.</p>
+    <button id="pwpattern-stop" type="button">Stop</button>
+  </div>
+
+  <div id="toast" hidden></div>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

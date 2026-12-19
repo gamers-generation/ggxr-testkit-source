@@ -1,0 +1,21 @@
+/* Scorecard additions (P4): value-class tags, view tabs, history and compare. Uses tokens.css only. */
+.val-class { margin-left: 8px; padding: 0 6px; border: 1px solid var(--hairline-strong); border-radius: 4px; font-family: var(--font-ui); font-size: 11px; line-height: 16px; color: var(--text-3); white-space: nowrap; flex: none; }
+.val-class.measured { color: var(--gg-ink); border-color: var(--selected-ring); }
+.val-class.estimated { color: var(--warn); border-color: var(--warn); }
+.sc-views { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.sc-spacer { flex: 1; }
+.sc-tab.on { background: var(--selected); border-color: var(--selected-ring); color: var(--text); }
+.hist-day { margin-bottom: 16px; }
+.hist-head { display: flex; gap: 12px; align-items: center; min-height: 40px; border-bottom: 1px solid var(--hairline-strong); }
+.hist-date { color: var(--text); }
+.hist-tag { margin-left: auto; width: 240px; }
+.cmp-picks { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 8px; }
+.cmp-pick { display: flex; gap: 8px; align-items: center; }
+.cmp-pick .sc-l { width: 16px; }
+.cmp-table { display: flex; flex-direction: column; margin-bottom: 12px; }
+.cmp-row { display: grid; grid-template-columns: minmax(220px, 1fr) 140px 140px 120px 80px; gap: 16px; align-items: center; min-height: 36px; border-bottom: 1px solid var(--hairline); }
+.cmp-row.cmp-hd { min-height: 32px; color: var(--text-3); font-size: 12px; }
+.cmp-n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+.cmp-v { font-size: 13px; color: var(--text-3); }
+.cmp-v.better { color: var(--ok); }
+.cmp-v.worse { color: var(--bad); }

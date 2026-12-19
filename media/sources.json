@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "notes": [
+    "Edit in/out (seconds) of any segment to change the loop; delete 'auto' or leave it - 'propose' only overwrites segments with auto:true when run with --force.",
+    "Rebuild after edits: python media/tools/build-packs.py --flavor public (only changed outputs are re-encoded).",
+    "pack 'both' = Kenzo-owned (paid Suno plan), ships in both packs. A source whose licence is unknown is pack 'private' and lives in the overlay (private/media/sources.json), never here. Source paths are relative to the source root (env GGXR_SOURCE_ROOT, or media/source-root.local.json)."
+  ],
+  "sources": [
+    {
+      "id": "music-checkpoint-rain",
+      "path": "Checkpoint Rain.mp3",
+      "pack": "both",
+      "kind": "audio",
+      "mode": "music",
+      "group": "music",
+      "title": "Checkpoint Rain",
+      "purpose": "music",
+      "tags": [
+        "music",
+        "speaker-check"
+      ],
+      "license": "owned-by-Kenzo",
+      "attribution": "Gamers' Generation (Kenzo) - owned by Kenzo; generated on a paid Suno plan.",
+      "source": "owned-by-Kenzo"
+    },
+    {
+      "id": "music-mossy-save-point",
+      "path": "Mossy Save Point.mp3",
+      "pack": "both",
+      "kind": "audio",
+      "mode": "music",
+      "group": "music",
+      "title": "Mossy Save Point",
+      "purpose": "music",
+      "tags": [
+        "music",
+        "speaker-check"
+      ],
+      "license": "owned-by-Kenzo",
+      "attribution": "Gamers' Generation (Kenzo) - owned by Kenzo; generated on a paid Suno plan.",
+      "source": "owned-by-Kenzo"
+    },
+    {
+      "id": "music-rain-over-mars",
+      "path": "Rain Over Mars.mp3",
+      "pack": "both",
+      "kind": "audio",
+      "mode": "music",
+      "group": "music",
+      "title": "Rain Over Mars",
+      "purpose": "music",
+      "tags": [
+        "music",
+        "speaker-check"
+      ],
+      "license": "owned-by-Kenzo",
+      "attribution": "Gamers' Generation (Kenzo) - owned by Kenzo; generated on a paid Suno plan.",
+      "source": "owned-by-Kenzo"
+    },
+    {
+      "id": "music-ayo-gg",
+      "path": "AYO GG.mp3",
+      "pack": "both",
+      "kind": "audio",
+      "mode": "music",
+      "group": "music",
+      "title": "AYO GG",
+      "purpose": "jingle",
+      "tags": [
+        "music",
+        "speaker-check"
+      ],
+      "license": "owned-by-Kenzo",
+      "attribution": "Gamers' Generation (Kenzo) - owned by Kenzo; generated on a paid Suno plan.",
+      "source": "owned-by-Kenzo"
+    },
+    {
+      "id": "music-ayo-gg-restyle-inst",
+      "path": "AYO GG! The ReStyle (Instrumental).mp3",
+      "pack": "both",
+      "kind": "audio",
+      "mode": "music",
+      "group": "music",
+      "title": "AYO GG! The ReStyle (Instrumental)",
+      "purpose": "music",
+      "tags": [
+        "music",
+        "speaker-check"
+      ],
+      "license": "owned-by-Kenzo",
+      "attribution": "Gamers' Generation (Kenzo) - owned by Kenzo; generated on a paid Suno plan.",
+      "source": "owned-by-Kenzo"
+    }
+  ]
+}

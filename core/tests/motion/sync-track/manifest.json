@@ -1,0 +1,42 @@
+{
+  "id": "sync-track",
+  "title": "Pursuit-camera sync track",
+  "category": "motion",
+  "needs": ["motion"],
+  "flavor": "both",
+  "description": "A filmable track for checking that a pursuit camera is matched to the screen motion. Four rows, top to bottom: (1) equally spaced white vertical markers (default pitch 96 device px) moving at the locked speed; (2) moving 1 px white ticks every N px (every 5th tick tall); (3) a FIXED row of 1 px cyan (0,255,255) ticks at the same pitch N; (4) a FIXED 8 px checkerboard (0 / 255) as a static reference. Background is (0,0,0), markers and moving ticks (255,255,255). Motion is locked to refresh by default: exactly round(speed / measured Hz) device px per rAF frame (480, 960, 1920 or custom device px/s); with lock off it is time-based from rAF timestamps. With auto tick pitch (0), N is the smallest multiple of the per-frame step that is at least 32 px, so the moving ticks meet the fixed grid again every N / step frames (shown in the strip). To use it, (a) camera on a slider or motorised pan: move the camera in the direction of travel at the track's speed (device px/s x pixel pitch of the panel); when it matches, the markers and moving ticks look sharp and appear to stand still against the camera, while the fixed grid and checkerboard smear. (b) Free pursuit-camera method (no rig): shoot with a slow shutter and pan by hand, or let the camera or your eye follow the markers; adjust speed with Left/Right until the moving ticks look stationary against the fixed cyan grid at the camera's frame rate. Edge sharpness of the markers then shows persistence and blur. The strip shows px/frame, the measured Hz (2 decimals, warning if it differs from the reported Hz by more than 1%). Controls: Left or Right = slower or faster (swipe right or left), D = reverse direction (swipe up or down), L = lock to refresh, Space or tap = pause. Logs 'sync-track' once a second.",
+  "params": [
+    {
+      "key": "speed", "label": "Speed (device px/s)", "type": "select", "default": "960",
+      "options": [
+        { "value": "480", "label": "480 px/s" },
+        { "value": "960", "label": "960 px/s" },
+        { "value": "1920", "label": "1920 px/s" },
+        { "value": "custom", "label": "Custom (below)" }
+      ]
+    },
+    { "key": "customSpeed", "label": "Custom speed (device px/s)", "type": "number", "default": 720, "min": 1, "max": 20000, "step": 10 },
+    { "key": "lock", "label": "Lock to refresh (integer px/frame)", "type": "boolean", "default": true },
+    {
+      "key": "dir", "label": "Direction", "type": "select", "default": "right",
+      "options": [
+        { "value": "right", "label": "Left to right" },
+        { "value": "left", "label": "Right to left" }
+      ]
+    },
+    { "key": "markerPitch", "label": "Marker spacing (device px)", "type": "number", "default": 96, "min": 8, "max": 2000, "step": 8 },
+    { "key": "tickPitch", "label": "Tick spacing (device px, 0 = auto)", "type": "number", "default": 0, "min": 0, "max": 2000, "step": 1 }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Faster (480 / 960 / 1920)",
+    "ArrowLeft": "Slower",
+    "D": "Reverse direction",
+    "L": "Toggle lock to refresh",
+    "Space": "Pause / resume",
+    "gesture:swipe-left": "Faster",
+    "gesture:swipe-right": "Slower",
+    "gesture:swipe-up": "Reverse direction",
+    "gesture:swipe-down": "Reverse direction",
+    "gesture:tap": "Pause / resume"
+  }
+}

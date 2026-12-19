@@ -1,0 +1,23 @@
+{
+  "id": "fov-overlay",
+  "title": "FOV measurement (overlay)",
+  "category": "optics",
+  "flavor": "both",
+  "description": "Measures the field of view of see-through glasses against real-world marks (PLAN 4.9 method A). Stand distance d (cm) from a wall with two marks w cm apart (and optionally two marks h cm apart). A full-screen frame (white #ffffff lines 2 px, yellow #ffff00 handles, active handle #00ff00, background #000000) has draggable edges; put the left/right (and top/bottom) edges exactly on the marks. Arrow keys nudge the active edge 1 device px (Shift = 10 px); keys 1-4 / Tab pick left/right/top/bottom; swipe left/right also cycles the active edge (taps are not used; dragging a handle wins over swipes). Enter or the Take reading button stores a reading; 3 readings are averaged (mean frame px) and the result is saved to localStorage under ggxr.fov.<productCode|unknown>.<W>x<H> and logged. Formula (flat virtual screen, tangent-correct): H FOV = 2*atan( screenW * w / (2 * d * frameW) ) = 2*atan( (screenW/frameW) * tan(atan(w/2d)) ); V the same with h and frameH (if no marker height is given the same tangent-per-pixel is used, square pixels); D FOV = 2*atan( hypot(tanHalfH, tanHalfV) ). The naive angle-linear form 2*atan(w/2d)*screenPx/framePx over-estimates wide FOVs and is shown only for comparison in the data. PPD = screenW px / H FOV(°); the equivalent screen is the diagonal in inches (width = 2*D*tanHalfH, height = 2*D*tanHalfV at viewing distance D, default 4 m). The EDID value is shown labelled 'Reported size' (reported, not measured). Example: d=300 cm, w=200 cm, screen 1920 px, frame 1500 px -> tanHalf = 1.28*0.3333 = 0.4267, H FOV = 46.2°, PPD = 41.5. Close one eye, or measure each eye and average. There is no flashing.",
+  "params": [
+    { "key": "distanceCm", "label": "Distance d to the wall (cm)", "type": "number", "default": 300, "min": 10, "max": 2000, "step": 1 },
+    { "key": "markerWidthCm", "label": "Marker width w (cm)", "type": "number", "default": 100, "min": 1, "max": 2000, "step": 0.1 },
+    { "key": "markerHeightCm", "label": "Marker height h (cm, 0 = not used)", "type": "number", "default": 0, "min": 0, "max": 2000, "step": 0.1 },
+    { "key": "viewDistM", "label": "Equivalent-screen viewing distance (m)", "type": "number", "default": 4, "min": 0.5, "max": 50, "step": 0.5 }
+  ],
+  "hotkeys": {
+    "Enter": "Take reading (3 are averaged)",
+    "Backspace": "Undo last reading",
+    "1 / 2 / 3 / 4": "Select left / right / top / bottom edge",
+    "Tab": "Next edge (Shift = previous)",
+    "Arrow keys": "Nudge the active edge 1 device px (Shift = 10 px)",
+    "F": "Reset frame to full screen",
+    "N": "New set of readings",
+    "H": "Hide / show the panel"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "id": "persistence",
+  "title": "Ghosting and persistence",
+  "category": "motion",
+  "needs": ["motion", "flash"],
+  "flavor": "both",
+  "description": "A 5 x 3 matrix of 15 moving GG ships (an original chevron shape, filled with one exact grey and no outline) which shows transitions between many grey pairs at once: object greys 0, 64, 112, 176, 255 (left to right) over three full-width bands of background grey 32, 128, 224 (top to bottom). All 15 move together at one locked speed (exactly round(speed / measured Hz) device px per rAF frame; 480, 960, 1920 or custom device px/s). Trails brighter or darker than the background show smearing; a bright halo ahead of or behind a darker object shows overdrive overshoot (inverse ghosting). The bottom strip shows px/frame, the measured Hz (2 decimals, warning if it differs from the reported Hz by more than 1%) and the grey codes. BFI simulation (key B, or the Black frame insertion setting): off, 1 of 2 frames black (full-screen luminance alternation at Hz/2), or 1 of 4 frames black (Hz/4). The BFI views are full-screen flashes, so this test needs the flash gate. Controls: Left or Right = slower or faster (swipe right or left), B = cycle BFI mode (swipe up or down), Space or tap = pause. Logs 'persistence' once a second.",
+  "params": [
+    {
+      "key": "speed", "label": "Speed (device px/s)", "type": "select", "default": "960",
+      "options": [
+        { "value": "480", "label": "480 px/s" },
+        { "value": "960", "label": "960 px/s" },
+        { "value": "1920", "label": "1920 px/s" },
+        { "value": "custom", "label": "Custom (below)" }
+      ]
+    },
+    { "key": "customSpeed", "label": "Custom speed (device px/s)", "type": "number", "default": 720, "min": 1, "max": 20000, "step": 10 },
+    {
+      "key": "bfi", "label": "BFI simulation (flashes)", "type": "select", "default": "off",
+      "options": [
+        { "value": "off", "label": "Off" },
+        { "value": "half", "label": "1 of 2 frames black (Hz/2 flicker)" },
+        { "value": "quarter", "label": "1 of 4 frames black (Hz/4 flicker)" }
+      ]
+    },
+    { "key": "size", "label": "Ship size (device px, 0 = auto)", "type": "number", "default": 0, "min": 0, "max": 1000, "step": 8 }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Faster (480 / 960 / 1920)",
+    "ArrowLeft": "Slower",
+    "B": "Cycle BFI simulation (off, 1 of 2, 1 of 4)",
+    "Space": "Pause / resume",
+    "gesture:swipe-left": "Faster",
+    "gesture:swipe-right": "Slower",
+    "gesture:swipe-up": "Cycle BFI simulation",
+    "gesture:swipe-down": "Cycle BFI simulation",
+    "gesture:tap": "Pause / resume"
+  }
+}

@@ -1,0 +1,563 @@
+[
+  {
+    "id": "bbb-2160p60",
+    "title": "Big Buck Bunny (2160p 60fps, H.264)",
+    "host": "download.blender.org",
+    "url": "https://download.blender.org/demo/movies/BBB/bbb_sunflower_2160p_60fps_normal.mp4.zip",
+    "sha256": "35db9a007021f1b0066993e1d2c4448c83a8b279f799c97d33cbba73980a8a36",
+    "bytes": 673223862,
+    "archiveSha256": "8f1d53cf56a314be08206ae730546ef26db9fd0114b33ff2528f522bc3714d19",
+    "archiveBytes": 671868845,
+    "checksumVerified": "none published; zip size matches Content-Length",
+    "localPath": "downloads/bbb-2160p60/bbb_sunflower_2160p_60fps_normal.mp4",
+    "license": "CC-BY-3.0",
+    "licenseUrl": "https://peach.blender.org/about/",
+    "licenseNote": "media/licenses/bbb-2160p60.md",
+    "attribution": "(c) copyright 2008, Blender Foundation / www.bigbuckbunny.org",
+    "shipUnmodifiedOnly": false,
+    "hdr": false,
+    "codec": "h264 High yuv420p (untagged, BT.709 assumed)",
+    "width": 3840,
+    "height": 2160,
+    "fps": 60,
+    "durationSec": 634.57,
+    "status": "downloaded",
+    "reason": "Bright daylight scenes: fine fur/grass detail, saturated colour, 60 fps motion. No truly dark scene (darkest window is a shaded forest). Credits start about 535 s; excluded.",
+    "suggestedSegments": [
+      {
+        "in": 27,
+        "out": 57,
+        "purpose": "fine-detail",
+        "tags": [
+          "detail"
+        ],
+        "stats": {
+          "meanLuma8": 87.0,
+          "p99Luma8": 229.1,
+          "detailGradient": 17.07,
+          "skinFraction": 0.035
+        }
+      },
+      {
+        "in": 339,
+        "out": 369,
+        "purpose": "dark-scene",
+        "tags": [
+          "dark"
+        ],
+        "stats": {
+          "meanLuma8": 73.8,
+          "p99Luma8": 196.6,
+          "detailGradient": 14.22,
+          "skinFraction": 0.11
+        }
+      }
+    ]
+  },
+  {
+    "id": "sintel-1080p",
+    "title": "Sintel (1080p, H.264)",
+    "host": "download.blender.org",
+    "url": "https://download.blender.org/demo/movies/Sintel.2010.1080p.mkv",
+    "sha256": "fae11ed41b2c99dfbeabce7ea5458446e21e7b840a982f510f2341919c3d9920",
+    "md5": "377aa3357df96a9ae085169a74d2a3bf",
+    "bytes": 1172428172,
+    "checksumVerified": "published MD5 matches",
+    "localPath": "downloads/sintel-1080p/Sintel.2010.1080p.mkv",
+    "license": "CC-BY-3.0",
+    "licenseUrl": "https://durian.blender.org/sharing/",
+    "licenseNote": "media/licenses/sintel-1080p.md",
+    "attribution": "(c) copyright Blender Foundation | durian.blender.org",
+    "shipUnmodifiedOnly": false,
+    "hdr": false,
+    "codec": "h264 High yuv420p, bt709",
+    "width": 1920,
+    "height": 818,
+    "fps": 24,
+    "durationSec": 888.03,
+    "status": "downloaded",
+    "reason": "Best SDR dark-scene source (cave/night sequences), face/skin close-ups, sunset gradients (banding test). 2.39:1 letterbox is baked into the pixels (1920x818). Credits start about 745 s; excluded.",
+    "suggestedSegments": [
+      {
+        "in": 173,
+        "out": 203,
+        "purpose": "fine-detail",
+        "tags": [
+          "detail"
+        ],
+        "stats": {
+          "meanLuma8": 105.6,
+          "p99Luma8": 243.5,
+          "detailGradient": 18.69,
+          "skinFraction": 0.557
+        }
+      },
+      {
+        "in": 435,
+        "out": 465,
+        "purpose": "dark-scene",
+        "tags": [
+          "dark",
+          "near-black",
+          "gradients"
+        ],
+        "stats": {
+          "meanLuma8": 16.0,
+          "p99Luma8": 94.0,
+          "detailGradient": 2.85,
+          "skinFraction": 0.039
+        }
+      },
+      {
+        "in": 309,
+        "out": 339,
+        "purpose": "skin-tones",
+        "tags": [
+          "skin",
+          "faces",
+          "sunset-gradient"
+        ],
+        "stats": {
+          "meanLuma8": 149.2,
+          "p99Luma8": 234.1,
+          "detailGradient": 6.07,
+          "skinFraction": 0.792
+        }
+      }
+    ]
+  },
+  {
+    "id": "tos-1080p",
+    "title": "Tears of Steel (1080p, H.264)",
+    "host": "download.blender.org",
+    "url": "https://download.blender.org/demo/movies/ToS/tears_of_steel_1080p.mov.zip",
+    "sha256": "99486359be7e3681168a0fe94e1cbb0284c48b57b2a3ce7df4fa75e185987a15",
+    "bytes": 583774083,
+    "archiveSha256": "d87a41de040d3814dbde143e9ab85ef122caf22265f660b0bebf476cd8b357a5",
+    "archiveBytes": 583774281,
+    "checksumVerified": "none published; zip size matches Content-Length",
+    "localPath": "downloads/tos-1080p/tears_of_steel_1080p.mov",
+    "license": "CC-BY-3.0",
+    "licenseUrl": "https://mango.blender.org/sharing/",
+    "licenseNote": "media/licenses/tos-1080p.md",
+    "attribution": "(CC) Blender Foundation | mango.blender.org",
+    "shipUnmodifiedOnly": false,
+    "hdr": false,
+    "codec": "h264 Main yuv420p (untagged, BT.709 assumed)",
+    "width": 1920,
+    "height": 800,
+    "fps": 24,
+    "durationSec": 734.17,
+    "status": "downloaded",
+    "reason": "Live-action plates with CG: real faces/skin, wet streets and foliage (fine detail), dim interiors. 2.40:1 letterbox baked in (1920x800). The separate ToS soundtrack-only files are CC-BY-ND 3.0 (copyright.txt); the film itself is CC-BY 3.0. Credits start about 655 s; excluded.",
+    "suggestedSegments": [
+      {
+        "in": 589,
+        "out": 619,
+        "purpose": "fine-detail",
+        "tags": [
+          "detail"
+        ],
+        "stats": {
+          "meanLuma8": 56.2,
+          "p99Luma8": 237.4,
+          "detailGradient": 18.11,
+          "skinFraction": 0.015
+        }
+      },
+      {
+        "in": 143,
+        "out": 173,
+        "purpose": "dark-scene",
+        "tags": [
+          "dark"
+        ],
+        "stats": {
+          "meanLuma8": 61.4,
+          "p99Luma8": 173.6,
+          "detailGradient": 9.22,
+          "skinFraction": 0.02
+        }
+      },
+      {
+        "in": 193,
+        "out": 223,
+        "purpose": "skin-tones",
+        "tags": [
+          "skin",
+          "live-action",
+          "faces"
+        ],
+        "stats": {
+          "meanLuma8": 97.8,
+          "p99Luma8": 215.7,
+          "detailGradient": 11.77,
+          "skinFraction": 0.317
+        }
+      }
+    ]
+  },
+  {
+    "id": "cosmos-laundromat-hdr",
+    "title": "Cosmos Laundromat, HDR P3/PQ 2K (Netflix grade)",
+    "host": "opencontent.netflix.com (official bucket download.opencontent.netflix.com)",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/CosmosLaundromat/CosmosLaundromat_2k24p_HDR_P3PQ.mp4",
+    "sha256": "4762d0d77ce6c09371032e0c6b4dbda8ad781237b5264829857eefeed7a3b40a",
+    "bytes": 729482878,
+    "checksumVerified": "S3 multipart ETag recomputed (8 MiB parts) matches",
+    "localPath": "downloads/cosmos-laundromat-hdr/CosmosLaundromat_2k24p_HDR_P3PQ.mp4",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://opencontent.netflix.com/",
+    "licenseNote": "media/licenses/cosmos-laundromat-hdr.md",
+    "attribution": "Cosmos Laundromat (c) Blender Foundation | gooseberry.blender.org (CC BY). HDR grade by Netflix / Fotokem Keep Me Posted, CC BY 4.0, opencontent.netflix.com",
+    "shipUnmodifiedOnly": false,
+    "hdr": true,
+    "hdrTagged": false,
+    "codec": "h264 High 8-bit yuv420p, untagged (PQ/P3 signal, no HDR10 SEI)",
+    "width": 2048,
+    "height": 858,
+    "fps": 23.976,
+    "durationSec": 758.76,
+    "status": "downloaded",
+    "reason": "Only HDR-graded title under the size limits. CAVEAT: NOT real HDR10 as delivered: 8-bit AVC, no colour tags, no mastering-display/MaxCLL. The pipeline must re-encode to 10-bit and tag bt2020/smpte2084 (treating the signal as PQ), accepting 8-bit banding. For genuine HDR10 see sollevante-hdr10 (needs-approval).",
+    "suggestedSegments": [
+      {
+        "in": 526,
+        "out": 556,
+        "purpose": "fine-detail",
+        "tags": [
+          "detail",
+          "saturated-colour"
+        ],
+        "stats": {
+          "meanLuma8": 60.7,
+          "p99Luma8": 145.5,
+          "detailGradient": 10.77,
+          "skinFraction": 0.306
+        }
+      },
+      {
+        "in": 425,
+        "out": 455,
+        "purpose": "dark-scene",
+        "tags": [
+          "dark",
+          "night",
+          "pq-signal"
+        ],
+        "stats": {
+          "meanLuma8": 29.7,
+          "p99Luma8": 85.2,
+          "detailGradient": 3.93,
+          "skinFraction": 0.012
+        }
+      },
+      {
+        "in": 572,
+        "out": 602,
+        "purpose": "hdr-highlights",
+        "tags": [
+          "highlights",
+          "pq-8bit",
+          "bright-interior",
+          "pq-signal"
+        ],
+        "stats": {
+          "meanLuma8": 111.2,
+          "p99Luma8": 181.1,
+          "detailGradient": 10.02,
+          "skinFraction": 0.035
+        }
+      }
+    ]
+  },
+  {
+    "id": "sparks-sdr",
+    "title": "Sparks (SDR 4096x2160 59.94p sample encode)",
+    "host": "opencontent.netflix.com (official bucket download.opencontent.netflix.com)",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/TechblogAssets/Sparks/encodes/Sparks_4096x2160_5994fps_SDR.mp4",
+    "sha256": "bff39452485b23fa76b39fab18503151639c857d037396f5be14bd110d328d5c",
+    "bytes": 419744507,
+    "checksumVerified": "S3 multipart ETag recomputed (16 MiB parts) matches",
+    "localPath": "downloads/sparks-sdr/Sparks_4096x2160_5994fps_SDR.mp4",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://opencontent.netflix.com/",
+    "licenseNote": "media/licenses/sparks-sdr.md",
+    "attribution": "Sparks (c) Netflix, CC BY 4.0, opencontent.netflix.com",
+    "shipUnmodifiedOnly": false,
+    "hdr": false,
+    "codec": "h264 High yuv420p (untagged)",
+    "width": 4096,
+    "height": 2160,
+    "fps": 59.94,
+    "durationSec": 229.89,
+    "status": "downloaded",
+    "reason": "Real live-action 4K 60p: construction site, welding sparks (small bright highlights on dark), skin on workers. LICENCE FLAG: the per-title sparks_license.txt referenced by the README is missing (404); Meridian's equivalent file is CC BY-NC-ND, so Sparks terms are unconfirmed beyond the site-wide CC BY 4.0 statement and the CC BY 4.0 text in the title folder. Credits begin about 199 s; excluded. No truly dark scene in the body.",
+    "suggestedSegments": [
+      {
+        "in": 51,
+        "out": 81,
+        "purpose": "fine-detail",
+        "tags": [
+          "detail",
+          "4k60",
+          "sparks"
+        ],
+        "stats": {
+          "meanLuma8": 76.3,
+          "p99Luma8": 227.5,
+          "detailGradient": 13.83,
+          "skinFraction": 0.157
+        }
+      },
+      {
+        "in": 84,
+        "out": 114,
+        "purpose": "dark-scene",
+        "tags": [
+          "dark",
+          "high-contrast",
+          "shadows"
+        ],
+        "stats": {
+          "meanLuma8": 69.4,
+          "p99Luma8": 198.2,
+          "detailGradient": 10.28,
+          "skinFraction": 0.074
+        }
+      },
+      {
+        "in": 5,
+        "out": 35,
+        "purpose": "skin-tones",
+        "tags": [
+          "skin",
+          "live-action",
+          "workers"
+        ],
+        "stats": {
+          "meanLuma8": 79.7,
+          "p99Luma8": 218.6,
+          "detailGradient": 12.14,
+          "skinFraction": 0.128
+        }
+      }
+    ]
+  },
+  {
+    "id": "meridian-hdr",
+    "title": "Meridian, UHD 4K 59.94 HDR P3/PQ",
+    "host": "opencontent.netflix.com (official bucket download.opencontent.netflix.com)",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/Meridian/Meridian_UHD4k5994_HDR_P3PQ.mp4",
+    "sha256": "e14ff5ab8ce4cc90269e8ed45babcf6e25d7a073b71438b3e7ffee5901a7177e",
+    "bytes": 850587087,
+    "checksumVerified": "S3 multipart ETag recomputed (8 MiB parts) matches",
+    "localPath": "downloads/meridian-hdr/Meridian_UHD4k5994_HDR_P3PQ.mp4",
+    "license": "CC-BY-NC-ND-4.0",
+    "licenseUrl": "https://s3.amazonaws.com/download.opencontent.netflix.com/TechblogAssets/Meridian/meridian_license.txt",
+    "licenseNote": "media/licenses/meridian-hdr.md",
+    "attribution": "Meridian (c) Netflix Inc. 2016, CC BY-NC-ND 4.0, opencontent.netflix.com",
+    "shipUnmodifiedOnly": true,
+    "hdr": true,
+    "hdrTagged": false,
+    "codec": "h264 High 8-bit yuv420p, untagged (PQ/P3 signal)",
+    "width": 3840,
+    "height": 2160,
+    "fps": 59.94,
+    "durationSec": 718.93,
+    "status": "downloaded",
+    "reason": "Kept for evaluation only; NOT recommended for the public pack. (1) Meridian's own licence file says CC BY-NC-ND 4.0 (site says CC BY 4.0, conflict; stricter reading applied), so it can only ship whole and unmodified (850 MB), and NonCommercial is risky for a creator's app. (2) It is 8-bit untagged, so players show it as washed-out SDR when shipped unmodified. No suggested segments because it must never be trimmed.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "sollevante-hdr10",
+    "title": "Sol Levante HDR10 master (ProRes 4444 XQ 12-bit, BT.2020 PQ 1000-nit)",
+    "host": "opencontent.netflix.com (official bucket download.opencontent.netflix.com)",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/SolLevante/hdr10/SolLevante_HDR10_r2020_ST2084_UHD_24fps_1000nit.mov",
+    "sha256": null,
+    "bytes": 37392798951,
+    "localPath": null,
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://opencontent.netflix.com/",
+    "attribution": "Sol Levante (c) Netflix / Production I.G, CC BY 4.0, opencontent.netflix.com",
+    "shipUnmodifiedOnly": false,
+    "hdr": true,
+    "hdrTagged": true,
+    "codec": "prores XQ yuv444p12le, bt2020nc/smpte2084/bt2020 (ffprobed over HTTP)",
+    "width": 3840,
+    "height": 2160,
+    "fps": 24,
+    "durationSec": 263.08,
+    "status": "needs-approval",
+    "reason": "Only genuinely tagged HDR10 (12-bit PQ BT.2020) found. 37.4 GB, 18x over the per-file limit. Option: stream-trim 20-30 s with ffmpeg over HTTP straight to HEVC Main10 (no 37 GB file kept), but ProRes XQ is about 1.1 Gbit/s so 20-30 s still transfers roughly 2.8-4.2 GB, above 2 GB. Title folder ships only the generic CC BY 4.0 text (no NC/ND override found). Anime, so no live-action detail.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "sollevante-sdr",
+    "title": "Sol Levante SDR UHD 24 fps",
+    "host": "opencontent.netflix.com",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/SolLevante/sdr/SolLevante_SDR_UHD_24fps.mov",
+    "bytes": 16136968701,
+    "status": "needs-approval",
+    "reason": "16.1 GB. Not needed if the HDR10 master is approved.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "chimera-hdr-4k2398",
+    "title": "Chimera DCI 4K 23.98 HDR P3/PQ (mp4)",
+    "host": "opencontent.netflix.com",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/Chimera/Chimera_DCI4k2398p_HDR_P3PQ.mp4",
+    "bytes": 2533440911,
+    "hdr": true,
+    "hdrTagged": false,
+    "codec": "h264 High 8-bit yuv420p untagged (ffprobed over HTTP)",
+    "width": 4096,
+    "height": 2160,
+    "fps": 23.976,
+    "durationSec": 372.41,
+    "license": "CC-BY-4.0 per site; the Chimera AV1 encodes carry CC-BY-NC-ND 4.0 (AV1/Chimera/license.txt)",
+    "licenseUrl": "https://opencontent.netflix.com/",
+    "status": "needs-approval",
+    "reason": "2.53 GB, about 0.5 GB over the 2 GB limit. Same 8-bit untagged PQ AVC as Cosmos/Meridian (not real HDR10); live-action dinner scene (skin, fine detail). Licence ambiguity (AV1 encodes say NC-ND). Low priority.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "chimera-hdr-4k5994",
+    "title": "Chimera DCI 4K 59.94 HDR P3/PQ (mp4)",
+    "host": "opencontent.netflix.com",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/Chimera/Chimera_DCI4k5994p_HDR_P3PQ.mp4",
+    "bytes": 10913501217,
+    "status": "needs-approval",
+    "reason": "10.9 GB; the 23.98 version covers the same content.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "sparks-sdr-uhd-mov",
+    "title": "Sparks SDR UHD 4096x2160 59.94 (mov master)",
+    "host": "opencontent.netflix.com",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/sparks/sdr/Sparks_SDR_UHD_4096x2160_5994fps.mov",
+    "bytes": 45994570385,
+    "status": "needs-approval",
+    "reason": "46 GB master; the 420 MB SDR encode is already downloaded.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "sparks-imf-hdr",
+    "title": "Sparks 4K P3/PQ 4000-nit Dolby Vision IMF (zip)",
+    "host": "opencontent.netflix.com",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/sparks/20170215_1430_SPARKS_4K_P3_PQ_4000nits_DoVi_LtRt_IMF.zip",
+    "bytes": 46300254249,
+    "status": "needs-approval",
+    "reason": "46.3 GB IMF package (JPEG2000 MXF); needs an IMF toolchain. Real 4000-nit HDR but impractical.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "elfuente-y4m",
+    "title": "El Fuente (Boat 7.96 GB; FoodMarket 15.9 GB; 4096x2160 60fps 10-bit 4:2:0 y4m)",
+    "host": "opencontent.netflix.com",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/ElFuente/Netflix_Boat_4096x2160_60fps_10bit_420.y4m",
+    "bytes": 7962625844,
+    "status": "needs-approval",
+    "reason": "Uncompressed y4m, 8 to 16 GB, 10-bit SDR (not HDR). Fine detail already covered by Sparks.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "sintel-4k",
+    "title": "Sintel 4K (mkv.zip)",
+    "host": "download.blender.org",
+    "url": "https://download.blender.org/durian/movies/Sintel.2010.4k.mkv.zip",
+    "bytes": 4506488537,
+    "status": "needs-approval",
+    "reason": "4.5 GB, over 2 GB. Only needed if Kenzo wants 4K Sintel; 1080p is downloaded.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "tos-4k",
+    "title": "Tears of Steel 4K (mov.zip)",
+    "host": "download.blender.org",
+    "url": "https://download.blender.org/demo/movies/ToS/tearsofsteel_4k.mov.zip",
+    "bytes": 6737593114,
+    "status": "needs-approval",
+    "reason": "6.7 GB, over 2 GB; 1080p is downloaded.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "bbb-other-variants",
+    "title": "Other BBB variants (1080p60 355 MB, 2160p30 632 MB, 1080p30 276 MB)",
+    "host": "download.blender.org",
+    "url": "https://download.blender.org/demo/movies/BBB/",
+    "bytes": 355019001,
+    "status": "rejected",
+    "reason": "Redundant: 2160p60 already downloaded; the pipeline can derive 1080p.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "meridian-sdr-encode",
+    "title": "Meridian 3840x2160 59.94 SDR encode",
+    "host": "opencontent.netflix.com",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/TechblogAssets/Meridian/encodes/Meridian_3840x2160_5994fps_SDR.mp4",
+    "bytes": 1299914020,
+    "license": "CC-BY-NC-ND-4.0 (same meridian_license.txt)",
+    "status": "rejected",
+    "reason": "NC-ND (ship-unmodified only), redundant with Sparks/Sintel/ToS.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "cosmos-sdr-encode",
+    "title": "Cosmos Laundromat 2048x858 SDR encode",
+    "host": "opencontent.netflix.com",
+    "url": "https://s3.amazonaws.com/download.opencontent.netflix.com/TechblogAssets/CosmosLaundromat/encodes/CosmosLaundromat_2048x858_24fps_SDR.mp4",
+    "bytes": 491245034,
+    "status": "rejected",
+    "reason": "Redundant: the SDR fallback is derived by tonemapping and the Cosmos HDR file is already downloaded.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "spring",
+    "title": "Spring (Blender Studio)",
+    "host": "studio.blender.org",
+    "url": "https://studio.blender.org/films/spring/",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://studio.blender.org/projects/spring/pages/about/",
+    "attribution": "(c) Blender Foundation | cloud.blender.org/spring",
+    "status": "rejected",
+    "reason": "Licence confirmed CC BY 4.0, but no anonymous direct file URL: studio.blender.org film pages only expose a YouTube embed, and file downloads sit behind a Blender Studio login (/oauth/login). Login/browser automation is not allowed. The archive.org copies (springopenmovie, spring_blenderopenmovie, spring_202601) are personal uploads (one is a YouTube rip) with inconsistent licence labels (BY 4.0 / PD mark / BY-ND), so not official. Kenzo can download it from his free Blender Studio account and drop it in media/downloads/spring/.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "charge",
+    "title": "Charge (Blender Studio)",
+    "host": "studio.blender.org",
+    "url": "https://studio.blender.org/films/charge/",
+    "status": "rejected",
+    "reason": "Same as Spring: no anonymous direct download on the original host (login required). archive.org copies are personal uploads (charge-blender-open-movie-1608p, no licence metadata; charge_202601 labelled BY-ND). Licence not verifiable from the host without login.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "agent-327",
+    "title": "Agent 327: Operation Barbershop",
+    "host": "studio.blender.org",
+    "url": "https://studio.blender.org/projects/agent-327/",
+    "status": "rejected",
+    "reason": "Same host problem (login-gated). archive.org copies are personal uploads labelled CC BY-ND 4.0, not official; would be ship-unmodified-only anyway.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "cosmos-laundromat-blender-original",
+    "title": "Cosmos Laundromat (Blender Studio / archive.org copies)",
+    "host": "studio.blender.org / archive.org",
+    "url": "https://gooseberry.blender.org/",
+    "status": "rejected",
+    "reason": "Covered by the Netflix HDR grade (cosmos-laundromat-hdr). The Blender Studio 4K master is login-gated; archive.org copies (CosmosLaundromatFirstCycle, real-4-k-hdr-cosmos-laundromat-in-hdr) are personal uploads.",
+    "suggestedSegments": []
+  },
+  {
+    "id": "sol-levante-archive-org",
+    "title": "archive.org Sol Levante 4K HDR10 x265",
+    "host": "archive.org",
+    "url": "https://archive.org/details/Sol-Levante-Netflix-HDR10",
+    "status": "rejected",
+    "reason": "Third-party x265 re-encode of a Netflix title, not an official upload.",
+    "suggestedSegments": []
+  }
+]

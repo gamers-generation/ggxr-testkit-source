@@ -1,0 +1,11 @@
+{
+  "id": "glare-reflections",
+  "title": "Glare & reflections",
+  "category": "optics",
+  "flavor": "both",
+  "description": "Bright shapes for ghosts and reflections, and the stray-light / contrast-bloom box. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "reflections",
+    "stray-light"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "geometry",
+  "title": "Geometry and overscan",
+  "category": "clarity",
+  "flavor": "both",
+  "description": "A keystone and linearity grid, aspect-ratio circles, overscan markers and edge markers on black, all in exact device pixels. Background #000000. Grid: 1 px lines every N px (param, default 60) centred on the screen; minor lines #404040 (64,64,64), every 5th line #808080 (128,128,128), centre axes #ffffff. Circles: 1 px #ffff00 outline circles in true device pixels (one big circle of radius 0.4 x height, one of radius 2 cells, four small ones of radius 0.1 x height) with their #00ff00 inscribed squares; on a correct display the circles are round and the squares are square, and the square sides touch the circle at four points. Overscan markers: 1 px outlines at 1% #ff8000, 2% #00ffff and 5% #ff00ff, plus a 0% label for the screen edge; the percentage is the TOTAL overscan, so each side is inset by pct/200 of that dimension (a 5% outline sits 2.5% in from every edge). Any part of the outline you cannot see is cropped by the display. Edge markers: the very edge pixels, 1 px wide: top row #ff0000, bottom row #00ff00, left column #0000ff, right column #ffffff (corners belong to the top and bottom rows). If an edge line is missing, the display is cropping or scaling the picture.",
+  "params": [
+    { "key": "cell", "label": "Grid cell size (px)", "type": "number", "default": 60, "min": 8, "max": 400, "step": 2 }
+  ]
+}

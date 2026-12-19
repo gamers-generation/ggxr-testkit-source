@@ -1,0 +1,88 @@
+{
+  "_generated": {
+    "pat-hdr-pq-ramp": {
+      "maxCLL": 10000,
+      "maxFALL": 936,
+      "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(100000000,1)"
+    },
+    "pat-hdr-clip-steps": {
+      "maxCLL": 10000,
+      "maxFALL": 1964,
+      "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(100000000,1)"
+    },
+    "pat-hdr-window-001": {
+      "maxCLL": 1004,
+      "maxFALL": 10,
+      "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)"
+    },
+    "pat-hdr-window-010": {
+      "maxCLL": 1004,
+      "maxFALL": 101,
+      "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)"
+    },
+    "pat-hdr-window-025": {
+      "maxCLL": 1004,
+      "maxFALL": 251,
+      "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)"
+    },
+    "pat-hdr-window-050": {
+      "maxCLL": 1004,
+      "maxFALL": 502,
+      "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)"
+    },
+    "pat-hdr-window-100": {
+      "maxCLL": 1004,
+      "maxFALL": 1004,
+      "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)"
+    }
+  },
+  "cosmos-laundromat-hdr-01": {
+    "hdrMetadataSource": "measured-robust-peaks+default-display",
+    "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(40000000,1)",
+    "maxCLL": 4000,
+    "maxFALL": 468,
+    "absoluteMaxNits": 10000,
+    "maxCLLRule": "max over frames of the per-frame 99.9th percentile of luma nits, clamped to mastering max",
+    "snapped": true,
+    "source": [
+      524.3754,
+      555.293
+    ],
+    "note": "8-bit untagged PQ/P3 source: zscale pin=smpte432 tin=smpte2084 min=bt709 -> bt2020/smpte2084/bt2020nc 10-bit"
+  },
+  "cosmos-laundromat-hdr-02": {
+    "hdrMetadataSource": "measured-robust-peaks+default-display",
+    "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(40000000,1)",
+    "maxCLL": 3149,
+    "maxFALL": 14,
+    "absoluteMaxNits": 10000,
+    "maxCLLRule": "max over frames of the per-frame 99.9th percentile of luma nits, clamped to mastering max",
+    "snapped": false,
+    "source": [
+      425.0,
+      455.0
+    ],
+    "note": "8-bit untagged PQ/P3 source: zscale pin=smpte432 tin=smpte2084 min=bt709 -> bt2020/smpte2084/bt2020nc 10-bit"
+  },
+  "cosmos-laundromat-hdr-03": {
+    "hdrMetadataSource": "measured-robust-peaks+default-display",
+    "masterDisplay": "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(40000000,1)",
+    "maxCLL": 4000,
+    "maxFALL": 153,
+    "absoluteMaxNits": 10000,
+    "maxCLLRule": "max over frames of the per-frame 99.9th percentile of luma nits, clamped to mastering max",
+    "snapped": false,
+    "source": [
+      572.0,
+      602.0
+    ],
+    "note": "8-bit untagged PQ/P3 source: zscale pin=smpte432 tin=smpte2084 min=bt709 -> bt2020/smpte2084/bt2020nc 10-bit"
+  },
+  "_summary": {
+    "flavor": "public",
+    "files": 56,
+    "bytes": 1058689420,
+    "failures": [],
+    "seconds": 27
+  }
+}

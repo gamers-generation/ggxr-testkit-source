@@ -1,0 +1,22 @@
+{
+  "id": "chart-native",
+  "title": "Native chart (device pixels)",
+  "category": "clarity",
+  "flavor": "both",
+  "description": "Redraws Kenzo's GGXR chart procedurally at the display's real DEVICE resolution (1920x1080, 1920x1200, 3840x1080 SBS-wide, 3840x2160, any size). The layout scales by min(w/1920, h/1080) and is centred. Border stripes, registration marks, corner boxes and the centre cross are anchored to the real screen edges and centre. All lines, bars and stripes are exactly 1 device pixel (or the stated width) using integer fillRect with no antialiasing. Only the Siemens star, the slanted-edge polygon, text and the logo are antialiased. Elements: border stripes (fg/bg, 40x20 design units, first stripe fg at pixel 0,0); registration dots and ticks; 4 corner uniformity boxes (fill (128,128,128), 1 px outline, white disc); keystone grid (1 px lines every 50 units, red (255,0,0) diagonals); white (255,255,255) and black (0,0,0) patches with 2 px strokes; contrast bars (128,133,138,143,148,153,158,163,168,173); registration target (1 px rings r=20..100, 1 px cross); pixel-pattern box (1 px H lines, 1 px V lines, 1 px checker, 2 px H lines); square/circle/diagonals; USAF-1951-style bar groups with bar=gap=1,2,3,4,5,6,8,10 px (3 bars, horizontal and vertical); ISO-12233-style slanted edge (~5°), horizontal edge, vertical edge, grey ramp (255,224,192,160,128,96); grey patches (255,230,204,179,153,128,102,77,51,26,0); colour patches R (255,0,0) G (0,255,0) B (0,0,255) C (0,255,255) M (255,0,255) Y (255,255,0) W (255,255,255); Siemens star (36 spokes); text GAMERS' GENERATION at 36/24/12 px and Japanese/Korean samples at 10/8 px (font sizes are device px and are NOT scaled); centre cross (2 px bars, 2 px ring) at the exact screen centre; the real gg_badge.png logo (resampled, never redrawn). Light theme: background #ffffff, foreground #000000. Dark theme: background #000000, foreground #ffffff (patch/ramp/colour codes unchanged).",
+  "params": [
+    {
+      "key": "theme",
+      "label": "Background",
+      "type": "select",
+      "default": "light",
+      "options": [
+        { "value": "light", "label": "Light (white background)" },
+        { "value": "dark", "label": "Dark (black background)" }
+      ]
+    }
+  ],
+  "hotkeys": {
+    "D": "Toggle light or dark background"
+  }
+}

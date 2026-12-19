@@ -1,0 +1,17 @@
+{
+  "id": "music-player",
+  "title": "Music player",
+  "category": "audio",
+  "needs": ["audio", "pack"],
+  "flavor": "both",
+  "description": "Plays the pack's own music (tag 'music') for speaker listening, with a level meter (RMS and peak in dBFS). It starts with a 1 s fade-in at the volume parameter. If the pack has no music, the screen shows 'No media pack found'.",
+  "params": [
+    { "key": "volume", "label": "Volume", "type": "number", "default": 0.5, "min": 0, "max": 1, "step": 0.05 },
+    { "key": "loop", "label": "Loop track", "type": "boolean", "default": false }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next track", "ArrowLeft": "Previous track", "Space": "Pause or play",
+    "ArrowUp": "Volume up", "ArrowDown": "Volume down",
+    "gesture:swipe-left": "Next track", "gesture:swipe-right": "Previous track", "gesture:tap": "Pause or play"
+  }
+}

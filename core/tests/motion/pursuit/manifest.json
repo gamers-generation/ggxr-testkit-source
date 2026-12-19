@@ -1,0 +1,47 @@
+{
+  "id": "pursuit",
+  "title": "Pursuit (GG badge)",
+  "category": "motion",
+  "needs": ["motion"],
+  "flavor": "both",
+  "description": "One large GG badge (the real gg_badge.png, pre-rendered once and drawn at whole pixels) travels left to right across the full width and wraps, over a choice of backgrounds: black (0,0,0), mid-grey (128,128,128), checkerboard (0 and 255, 24 px cells), a detailed deterministic noise texture, and a text page, which makes ghosting, overdrive trails and smear easy to see. Speeds are in DEVICE pixels per second: 480, 960, 1920 or a custom value. Lock to refresh (default on) steps exactly round(speed / measured Hz) device px on every rAF frame so motion is uniform; the bottom strip shows the actual px/frame and the effective px/s. With lock off, position comes from rAF timestamps (speed x elapsed time) and is rounded to whole px when drawn. The strip also shows the measured refresh rate (median-based, 2 decimals) and a warning if it differs from the reported Hz by more than 1%. The optional tracking aid draws a thin vertical line pair above and below the object's path that moves with it, for eye tracking or pursuit-camera alignment. Controls: Left or Right = slower or faster (swipe right or left), Up or Down = previous or next background (swipe down or up), L = lock to refresh, T = tracking aid, Space or tap = pause. Logs 'pursuit' {pxPerFrame, hz, speed} once a second and 'missed' for frames longer than 1.5x the median interval.",
+  "params": [
+    {
+      "key": "speed", "label": "Speed (device px/s)", "type": "select", "default": "960",
+      "options": [
+        { "value": "480", "label": "480 px/s" },
+        { "value": "960", "label": "960 px/s" },
+        { "value": "1920", "label": "1920 px/s" },
+        { "value": "custom", "label": "Custom (below)" }
+      ]
+    },
+    { "key": "customSpeed", "label": "Custom speed (device px/s)", "type": "number", "default": 720, "min": 1, "max": 20000, "step": 10 },
+    { "key": "lock", "label": "Lock to refresh (integer px/frame)", "type": "boolean", "default": true },
+    {
+      "key": "bg", "label": "Background", "type": "select", "default": "checker",
+      "options": [
+        { "value": "black", "label": "Black (0,0,0)" },
+        { "value": "grey", "label": "Mid-grey (128,128,128)" },
+        { "value": "checker", "label": "Checkerboard" },
+        { "value": "photo", "label": "Detailed texture" },
+        { "value": "text", "label": "Text page" }
+      ]
+    },
+    { "key": "tracking", "label": "Tracking aid (line pair)", "type": "boolean", "default": false },
+    { "key": "size", "label": "Object size (device px)", "type": "number", "default": 192, "min": 16, "max": 1200, "step": 8 }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Faster (480 / 960 / 1920)",
+    "ArrowLeft": "Slower",
+    "ArrowDown": "Next background",
+    "ArrowUp": "Previous background",
+    "L": "Toggle lock to refresh",
+    "T": "Toggle tracking aid",
+    "Space": "Pause / resume",
+    "gesture:swipe-left": "Faster",
+    "gesture:swipe-right": "Slower",
+    "gesture:swipe-up": "Next background",
+    "gesture:swipe-down": "Previous background",
+    "gesture:tap": "Pause / resume"
+  }
+}

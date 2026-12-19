@@ -1,0 +1,11 @@
+{
+  "id": "gradients-gamma",
+  "title": "Gradients & gamma",
+  "category": "pixel",
+  "flavor": "both",
+  "description": "Banding ramps (8-bit stepped and dithered) and the gamma check. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "gradients",
+    "gamma-check"
+  ]
+}

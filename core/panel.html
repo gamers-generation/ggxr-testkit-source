@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>GGXR Test Kit</title>
+</head>
+<body>
+  <header id="topbar">
+    <div class="bar-main">
+      <div class="brand">
+        <img src="./assets/brand/gg_badge_small.png" width="24" height="24" alt="GG" />
+        <h1>GGXR Test Kit</h1>
+      </div>
+      <span id="flavor" class="flavor"></span>
+      <button id="home-btn" class="home-btn" type="button" title="Start screen"><span data-icon="house"></span>Home</button>
+      <button id="display-btn" class="readout" type="button" aria-expanded="false" aria-controls="display-pop" title="Target display details">
+        <span class="lbl">Target</span>
+        <span id="display-line" class="rd-line">No display</span>
+        <span id="measured-chip" class="rd-live" hidden></span>
+        <span class="caret ico" data-icon="chevron-down"></span>
+      </button>
+      <button id="media-btn" class="readout media-chip" type="button" aria-expanded="false" aria-controls="media-pop" title="Media pack, own media, credits">
+        <span class="lbl">Media</span>
+        <span id="media-line">none</span>
+        <span class="caret ico" data-icon="chevron-down"></span>
+      </button>
+      <button id="shootout-btn" class="bar-btn" type="button" aria-pressed="false" title="Playlist runner: filming sequence with a sync slate and a burned-in label">Shootout</button>
+      <button id="scorecard-btn" class="bar-btn" type="button" aria-pressed="false" title="Results per device: claimed and measured, export">Scorecard</button>
+      <button id="lan-btn" class="readout lan-chip" type="button" aria-expanded="false" aria-controls="lan-pop" title="LAN sync: start tests together on several devices">
+        <span class="lbl">LAN</span>
+        <span id="lan-line">off</span>
+        <span class="caret ico" data-icon="chevron-down"></span>
+      </button>
+      <span class="spacer"></span>
+      <button id="pad-chip" class="bar-btn pad-chip" type="button" title="Controller: layout, button remap, hints"><span data-icon="gamepad"></span><span id="pad-chip-text">Controller</span></button>
+    </div>
+    <div id="pacing-bar" class="pacing-warn" hidden></div>
+  </header>
+
+  <div id="display-pop" hidden>
+    <h2>Target display</h2>
+    <select id="display-select"></select>
+    <div id="display-info" class="info"></div>
+    <div id="link-box" class="info link-box"></div>
+    <div id="mode-box" class="mode-box"></div>
+    <div class="row">
+      <button id="btn-refresh" type="button">Refresh displays</button>
+    </div>
+    <details class="all-displays">
+      <summary>All displays</summary>
+      <div id="all-displays" class="info"></div>
+    </details>
+  </div>
+
+  <div id="media-pop" hidden>
+    <h2>Media</h2>
+    <div id="media-info" class="info"></div>
+    <div class="row">
+      <button id="btn-pack-folder" type="button">Media pack folder</button>
+      <button id="btn-pack-clear" type="button" hidden>Use default</button>
+    </div>
+    <h2 class="sub-h">Packs</h2>
+    <div id="packs-box" class="info"></div>
+    <h2 class="sub-h">Your own media</h2>
+    <div id="own-list" class="info"></div>
+    <div class="row">
+      <button id="btn-own-folder" type="button">Add a media folder</button>
+    </div>
+    <h2 class="sub-h">About and updates</h2>
+    <div id="about-box" class="info"></div>
+    <div class="row">
+      <button id="btn-credits" type="button">Credits and licences</button>
+    </div>
+  </div>
+
+  <div id="lan-pop" hidden></div>
+
+  <div id="quick-modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="quick-title">
+      <div class="modal-head">
+        <h2 id="quick-title">Quick check summary</h2>
+        <button id="quick-close" type="button">Close</button>
+      </div>
+      <div id="quick-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="media-prompt" class="modal" hidden>
+    <div class="modal-card narrow" role="dialog" aria-modal="true" aria-labelledby="media-prompt-title">
+      <div class="modal-head">
+        <h2 id="media-prompt-title">Download the test media?</h2>
+      </div>
+      <div id="media-prompt-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="mode-modal" class="modal" hidden>
+    <div class="modal-card narrow" role="alertdialog" aria-modal="true" aria-labelledby="mode-title">
+      <div class="modal-head">
+        <h2 id="mode-title">Keep this mode?</h2>
+      </div>
+      <div id="mode-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="pad-modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pad-title">
+      <div class="modal-head">
+        <h2 id="pad-title">Controller</h2>
+      </div>
+      <div id="pad-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="fov-modal" class="modal" hidden>
+    <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="fov-title">
+      <div class="modal-head">
+        <h2 id="fov-title">FOV from a photo (method B)</h2>
+        <button id="fov-close" type="button">Close</button>
+      </div>
+      <div id="fov-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="credits-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+      <div class="modal-head">
+        <h2 id="credits-title">Credits and licences</h2>
+        <button id="credits-close" type="button">Close</button>
+      </div>
+      <div id="credits-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <main>
+    <aside id="list-pane">
+      <div class="search">
+        <div class="search-box"><input id="search" type="text" placeholder="Search" autocomplete="off" spellcheck="false" /><span class="keys"><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
+      </div>
+      <div id="test-list"></div>
+    </aside>
+    <section id="detail">
+      <div id="start">
+        <h2 class="start-title">What do you want to check?</h2>
+        <div id="start-display" class="start-display muted"></div>
+        <div class="start-buttons">
+          <button id="start-quick" class="big primary" type="button"><span class="big-title">Quick check</span><small id="start-quick-sub"></small></button>
+          <button id="start-last" class="big" type="button"><span class="big-title">Last test</span><small id="start-last-sub"></small></button>
+          <button id="start-fav" class="big" type="button"><span class="big-title"><span data-icon="star"></span>Favourites</span><small id="start-fav-sub"></small></button>
+        </div>
+        <p class="muted small">Pick a test from the list, or search with <kbd>Ctrl</kbd> <kbd>K</kbd></p>
+      </div>
+      <div id="detail-body" hidden>
+        <div class="pane-head">
+        <div class="title-row">
+          <h2 id="test-title"></h2>
+          <button id="info-btn" class="icon-btn" type="button" aria-expanded="false" title="Full description, keys and controller hints" aria-label="Info"><span data-icon="info"></span></button>
+          <div class="title-actions">
+            <button id="remote-btn" class="toggle" type="button" aria-pressed="false" title="Show the on-screen touch pad">Remote</button>
+            <button id="btn-open" class="primary" type="button">Open test</button>
+            <button id="btn-close" type="button" disabled>Close test</button>
+          </div>
+        </div>
+        <p id="test-desc" class="desc"></p>
+        </div>
+        <div id="extra-actions" class="row"></div>
+        <div id="view-tabs" role="tablist" hidden></div>
+        <div id="status" class="muted small"></div>
+        <div id="param-form"></div>
+        <div id="info-panel" hidden></div>
+        <div id="touchpad-wrap" hidden>
+          <div id="touchpad" tabindex="0" aria-label="Touch pad">
+            <span>Swipe here to control the test</span>
+            <small>Swipe left for next, right for previous. Tap, or long-press with two fingers to close</small>
+          </div>
+          <div class="pad-buttons">
+            <button id="pad-prev" type="button"><span data-icon="chevron-left"></span>Prev</button>
+            <button id="pad-next" type="button">Next<span data-icon="chevron-right"></span></button>
+            <button id="pad-close" type="button">Close test</button>
+          </div>
+        </div>
+      </div>
+      <div id="screen-shootout" class="screen" hidden></div>
+      <div id="screen-scorecard" class="screen" hidden></div>
+      <div id="screen-quick" class="screen" hidden></div>
+    </section>
+  </main>
+  <script type="module" src="./ui/panel.ts"></script>
+</body>
+</html>

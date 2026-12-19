@@ -1,0 +1,11 @@
+{
+  "id": "frame-timing",
+  "title": "Frame timing",
+  "category": "motion",
+  "flavor": "both",
+  "description": "Measured refresh rate and missed frames, and the frame-skip grid for filming. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "refresh-meter",
+    "frame-skip-grid"
+  ]
+}

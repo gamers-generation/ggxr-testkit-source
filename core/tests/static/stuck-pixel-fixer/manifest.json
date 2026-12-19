@@ -1,0 +1,28 @@
+{
+  "id": "stuck-pixel-fixer",
+  "title": "Stuck-pixel fixer",
+  "category": "pixel",
+  "needs": ["flash"],
+  "flavor": "both",
+  "description": "FLASHING: cycles a patch rapidly through five exact sRGB 8-bit colours, in order: Red (255,0,0), Green (0,255,0), Blue (0,0,255), White (255,255,255), Black (0,0,0). The rest of the screen is Black (0,0,0). Rate = colour changes per second (default 30 Hz, capped at 60 Hz), so it flashes well above 3 Hz and is gated by the flash warning. Drag the patch over a stuck pixel and leave it running; the countdown timer (minutes, 0 = no limit) stops the cycling and leaves the patch black. Patch and screen are in device pixels (default patch 200x200 centred). Drag the patch to move it (clicking outside jumps it to the pointer), drag the small square outside its bottom-right corner to resize, or use the keys. It does not always work and only helps some stuck sub-pixels. Stop if any viewer feels unwell. Touch: swipe up = grow, swipe down = shrink, long-press = toggle full screen.",
+  "params": [
+    { "key": "rate", "label": "Colour changes per second (Hz, max 60)", "type": "number", "default": 30, "min": 1, "max": 60, "step": 1 },
+    { "key": "minutes", "label": "Timer (minutes, 0 = none)", "type": "number", "default": 10, "min": 0, "max": 720, "step": 1 },
+    { "key": "patchSize", "label": "Patch size (device px)", "type": "number", "default": 200, "min": 4, "max": 4000, "step": 4 },
+    { "key": "fullscreen", "label": "Full-screen mode", "type": "boolean", "default": false }
+  ],
+  "hotkeys": {
+    "ArrowLeft": "Nudge patch left 1 px (Shift: 10 px)",
+    "ArrowRight": "Nudge patch right 1 px (Shift: 10 px)",
+    "ArrowUp": "Nudge patch up 1 px (Shift: 10 px)",
+    "ArrowDown": "Nudge patch down 1 px (Shift: 10 px)",
+    "+": "Grow patch by 10 px",
+    "-": "Shrink patch by 10 px",
+    "F": "Toggle full-screen cycling",
+    "Space": "Pause / resume",
+    "R": "Restart timer",
+    "gesture:swipe-up": "Grow patch",
+    "gesture:swipe-down": "Shrink patch",
+    "gesture:long-press": "Toggle full-screen cycling"
+  }
+}

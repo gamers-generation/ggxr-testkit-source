@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GGXR Test Kit</string>
+    <string name="title_activity_main">GGXR Test Kit</string>
+    <string name="package_name">com.gamersgeneration.ggxr</string>
+    <string name="custom_url_scheme">com.gamersgeneration.ggxr</string>
+</resources>

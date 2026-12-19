@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#111214" />
+  <title>GGXR Test Kit: remote</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/24px var(--font-ui); overscroll-behavior: none; }
+    body { padding: 12px 16px 40px; max-width: 640px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 12px; padding: 8px 0 12px; position: sticky; top: 0; background: var(--bg); z-index: 2; }
+    #dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); flex: none; }
+    #dot.ok { background: var(--ok); }
+    #title { font-size: 16px; font-weight: 500; }
+    #status { color: var(--text-2); font-size: 13px; line-height: 16px; }
+    h2 { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--text-2); margin: 24px 0 8px; }
+    button { min-height: 56px; padding: 0 16px; border: 1px solid var(--hairline-strong); border-radius: 12px; background: var(--surface-2); color: var(--text); font: 500 16px/24px var(--font-ui); touch-action: manipulation; transition: background-color var(--t) var(--ease), color var(--t) var(--ease); }
+    button.pri { background: var(--gg); color: var(--on-gg); border-color: transparent; }
+    button.warn { color: var(--bad); }
+    button.on { background: var(--selected); box-shadow: inset 0 0 0 1px var(--selected-ring); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > button { flex: 1 1 0; min-width: 96px; }
+    .row.gap { margin-top: 8px; }
+    .tests button { display: block; width: 100%; text-align: left; margin: 8px 0; }
+    #pad { height: 224px; border-radius: 12px; background: var(--surface-1); border: 1px dashed var(--hairline-strong); display: flex; align-items: center; justify-content: center; color: var(--text-2); font-size: 14px; line-height: 20px; text-align: center; padding: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    input { width: 100%; height: 48px; padding: 0 16px; font: 400 16px/24px var(--font-ui); border-radius: 8px; border: 1px solid var(--hairline-strong); background: var(--input); color: var(--text); }
+    input::placeholder { color: var(--text-3); }
+    :focus-visible { outline: 2px solid var(--gg-ink); outline-offset: 2px; }
+    .grp { color: var(--text-3); font-size: 13px; line-height: 16px; margin: 16px 0 4px; }
+    .cur { font-size: 20px; line-height: 28px; font-weight: 500; margin: 4px 0 12px; }
+    .pl { color: var(--text-2); font: 400 13px/20px var(--font-mono); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+    .q { font-size: 20px; line-height: 28px; margin-bottom: 12px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <header><span id="dot"></span><div><div id="title">GGXR remote</div><div id="status">Connecting</div></div></header>
+
+  <section id="quick" hidden>
+    <h2>Quick check</h2>
+    <div class="q" id="q-text"></div>
+    <div class="row" id="q-opts"></div>
+  </section>
+
+  <section id="playlist" hidden>
+    <h2>Playlist</h2>
+    <div class="pl" id="pl-info"></div>
+    <div class="row">
+      <button class="pri" id="pl-start" type="button">Start</button>
+      <button id="pl-next" type="button">Next</button>
+      <button class="warn" id="pl-stop" type="button">Stop</button>
+    </div>
+  </section>
+
+  <section id="current" hidden>
+    <h2>Now showing</h2>
+    <div class="cur" id="cur-title"></div>
+    <div class="row" id="views"></div>
+    <div class="row gap">
+      <button id="prev" type="button">Previous test</button>
+      <button id="next" type="button">Next test</button>
+    </div>
+    <div class="row gap"><button class="warn" id="close" type="button">Close test</button></div>
+  </section>
+
+  <h2>Swipe pad</h2>
+  <div id="pad">Swipe left for next, right for previous.<br>Tap, long-press, up and down also work</div>
+
+  <h2>Tests</h2>
+  <input id="filter" type="search" placeholder="Filter tests" autocomplete="off" />
+  <div class="tests" id="tests"></div>
+
+  <script type="module" src="./remote.ts"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+Display test patterns, motion tests and a scorecard for screens and XR glasses

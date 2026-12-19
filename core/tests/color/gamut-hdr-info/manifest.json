@@ -1,0 +1,11 @@
+{
+  "id": "gamut-hdr-info",
+  "title": "Gamut and HDR indicator",
+  "category": "color",
+  "flavor": "both",
+  "description": "Shows what gamut and HDR support the system reports. It is a viewer and NOT a measurement. Large text lists what the browser and OS report via matchMedia (color-gamut: srgb / p3 / rec2020, dynamic-range: high, video-dynamic-range: high), CSS color() support, the app's display info, and when available the EDID identity (primaries xy, triangle area vs sRGB / P3 / Rec.2020 as an area ratio, HDR static metadata luminance). Three side-by-side red swatches show whether the display and pipeline can show a wider gamut: sRGB red #ff0000 (255,0,0), CSS color(display-p3 1 0 0), CSS color(rec2020 1 0 0). If the three look identical, the output is limited to sRGB or the OS is clamping. There is no flashing, only text and swatches.",
+  "hotkeys": {
+    "R": "Re-read the media queries",
+    "Tap": "Re-read the media queries"
+  }
+}

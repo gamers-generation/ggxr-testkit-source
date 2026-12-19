@@ -1,0 +1,50 @@
+{
+  "id": "cadence-24p",
+  "title": "Cadence and judder (24p)",
+  "category": "motion",
+  "needs": [
+    "flash",
+    "motion"
+  ],
+  "flavor": "both",
+  "description": "Shows film-rate judder with a horizontal pan of a high-detail original pattern (a fine-to-coarse stripe chirp plus grey square, circle, diamond and triangle shapes) that advances only on content-frame boundaries of a 24 fps (or 23.976 / 25 fps) clock derived from requestAnimationFrame timestamps, whatever the display rate is. Each content frame is held for a whole number of refreshes, so a 60 Hz display shows 3:2 pulldown judder, 120 Hz shows an even 5:5, 144 Hz 6:6, and 25 fps on 60 Hz shows 3:2:3:2:2. The screen shows the expected cadence (computed from the measured Hz after warm-up, or the reported Hz until then) and the cadence observed from the timestamps. It logs 'cadence' {pattern, hz, fps, observed}. The pan steps a whole number of device pixels per content frame. A fixed red mark helps the eye track. Content boundaries are placed half a refresh away from vsync so timestamp jitter does not turn 5:5 into 4:6. FLASH GATE: coarse high-contrast stripes scrolling at 24 Hz over a large area are a pattern-sensitivity risk, so this test needs the flash permission. The first second after start is ignored for the Hz statistics. Touch: tap = restart the observed cadence, swipe left or right = next or previous content rate.",
+  "params": [
+    {
+      "key": "fps",
+      "label": "Content frame rate",
+      "type": "select",
+      "default": "24",
+      "options": [
+        {
+          "value": "23.976",
+          "label": "23.976 fps"
+        },
+        {
+          "value": "24",
+          "label": "24 fps"
+        },
+        {
+          "value": "25",
+          "label": "25 fps"
+        }
+      ]
+    },
+    {
+      "key": "speed",
+      "label": "Pan speed (px/s)",
+      "type": "number",
+      "default": 480,
+      "min": 60,
+      "max": 3840,
+      "step": 60
+    }
+  ],
+  "hotkeys": {
+    "R": "Restart the observed cadence",
+    "ArrowRight": "Next content rate (23.976 / 24 / 25)",
+    "ArrowLeft": "Previous content rate",
+    "gesture:tap": "Restart the observed cadence",
+    "gesture:swipe-left": "Next content rate",
+    "gesture:swipe-right": "Previous content rate"
+  }
+}

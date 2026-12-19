@@ -1,0 +1,16 @@
+{
+  "id": "refresh-meter",
+  "title": "Refresh meter",
+  "category": "motion",
+  "needs": ["motion"],
+  "flavor": "both",
+  "description": "Measures the real refresh rate live from requestAnimationFrame timestamps (frameclock IntervalWindow over the last 600 intervals, outliers rejected, first 30 frames discarded as warm-up). Shows measured Hz to 2 decimals, the frame period, jitter (standard deviation of normal intervals), the missed-frame count since start, the Hz reported by the OS, the EDID native Hz when the display provides one, and the percent difference between measured and reported (a warning appears above 1%). A small bar graph scrolls the recent frame intervals (red bars are missed frames). The layout is static; only the numbers and the graph change. Logs 'hz' every second (cumulative estimate over all kept intervals: hz, periodMs, jitterMs, missed, samples, reportedHz, edidHz) and 'missed' for every missed-frame event (frame, dt, skipped). Touch: tap = reset, swipe left or right = switch between the live and cumulative big readout.",
+  "hotkeys": {
+    "R": "Reset the measurement",
+    "ArrowRight": "Next readout view (live or cumulative)",
+    "ArrowLeft": "Previous readout view",
+    "gesture:tap": "Reset the measurement",
+    "gesture:swipe-left": "Next readout view",
+    "gesture:swipe-right": "Previous readout view"
+  }
+}

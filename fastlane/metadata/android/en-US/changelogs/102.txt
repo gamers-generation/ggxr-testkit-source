@@ -1,0 +1,6 @@
+First Android release (0.1.2).
+
+- The public tests and suites from the desktop kit, run full screen in landscape.
+- Display tab: list the screen's modes and switch refresh rate for this app, with a 15 second keep-or-revert.
+- Scorecard kept on the device, copied out as JSON (imports into the desktop app) or CSV.
+- About 49 MB of built-in test media, plus your own video and audio files played in place.

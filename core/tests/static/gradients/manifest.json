@@ -1,0 +1,27 @@
+{
+  "id": "gradients",
+  "title": "Gradients and banding",
+  "category": "pixel",
+  "flavor": "both",
+  "description": "Full-screen ramps for checking banding: grey (R=G=B), pure red, pure green and pure blue, horizontal (left to right) or vertical (top to bottom), code 0 to code 255 (sRGB 8-bit; other channels 0). Mode 'stepped': 256 bands, one per 8-bit code, each exactly bw = floor(L/256) device pixels wide along the ramp axis L (W or H), centred, with the leftover (L - 256*bw)/2 pixels at each end holding code 0 and 255; e.g. L=1920 -> 7 px bands, 1080 -> 4, 1200 -> 4, 2160 -> 8, 3840 -> 15 (exact fit). Mode 'dither': a 10-bit-look ramp, 10-bit level v = floor(t*1024/L), output code = (v>>2) plus 1 when (v&3)*4 > Bayer4x4[y&3][x&3] (Bayer rows 0,8,2,10 / 12,4,14,6 / 3,11,1,9 / 15,7,13,5), capped at 255; deterministic, no random noise. Touch: swipe left or tap = next ramp, swipe right = previous, swipe up or down = switch direction.",
+  "params": [
+    { "key": "channel", "label": "Channel", "type": "select", "default": "grey", "options": [
+      { "value": "grey", "label": "Grey" }, { "value": "red", "label": "Red" }, { "value": "green", "label": "Green" }, { "value": "blue", "label": "Blue" } ] },
+    { "key": "mode", "label": "Mode", "type": "select", "default": "stepped", "options": [
+      { "value": "stepped", "label": "8-bit stepped" }, { "value": "dither", "label": "10-bit-look dither" } ] },
+    { "key": "direction", "label": "Direction", "type": "select", "default": "h", "options": [
+      { "value": "h", "label": "Horizontal" }, { "value": "v", "label": "Vertical" } ] }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next ramp (grey stepped, grey dither, red stepped, ...)",
+    "Space": "Next ramp",
+    "ArrowLeft": "Previous ramp",
+    "D": "Toggle horizontal or vertical",
+    "T": "Toggle stepped or dithered",
+    "gesture:swipe-left": "Next ramp",
+    "gesture:swipe-right": "Previous ramp",
+    "gesture:tap": "Next ramp",
+    "gesture:swipe-up": "Toggle direction",
+    "gesture:swipe-down": "Toggle direction"
+  }
+}

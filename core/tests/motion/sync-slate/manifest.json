@@ -1,0 +1,16 @@
+{
+  "id": "sync-slate",
+  "title": "Sync slate",
+  "category": "motion",
+  "needs": ["audio"],
+  "flavor": "both",
+  "description": "A film slate for lining up clips from several devices filmed together (for example in DaVinci Resolve). It starts with a black cover, then a 3-2-1 countdown with a sweeping ring, your device label and the measured refresh rate. At the end of the countdown the screen flashes full-screen white (#ffffff) for exactly 2 frames while a 1 kHz sine beep (100 ms, 2 ms fades) plays, timed so the beep starts when the flash frame is expected to reach the screen. Then a big frame counter (frames since the flash), a timecode in ms and a 10-bit binary bar code of the frame number (white = 1, most significant bit on the left) show for the hold time, and the screen goes black. In a synced run the countdown ends at the shared start time (ctx.startAtMs) on every device. Photosensitivity: this is ONE white flash of 2 frames per run, far below 3 flashes per second, so it has no flash gate. The flash can still be switched off. If the flash time has already passed by more than one frame when the test mounts, the flash is skipped and 'slate-missed' is logged. ctx.log('slate', {flashAtMs, frameMs, beepAtCtxTime}) records the rAF timestamp of the first flash frame, the measured frame period and the AudioContext time the beep was scheduled for. Label, durations and flash/beep options are read at mount.",
+  "params": [
+    { "key": "countdownSec", "label": "Countdown (s, 0 = none)", "type": "number", "default": 3, "min": 0, "max": 10, "step": 1 },
+    { "key": "label", "label": "Device / test label (blank = display model)", "type": "text", "default": "" },
+    { "key": "flash", "label": "White flash (2 frames)", "type": "boolean", "default": true },
+    { "key": "beep", "label": "1 kHz beep (100 ms)", "type": "boolean", "default": true },
+    { "key": "beepDb", "label": "Beep level (dBFS)", "type": "number", "default": -12, "min": -40, "max": -3, "step": 1 },
+    { "key": "holdSec", "label": "Counter hold (s, 0 = forever)", "type": "number", "default": 1, "min": 0, "max": 30, "step": 0.5 }
+  ]
+}

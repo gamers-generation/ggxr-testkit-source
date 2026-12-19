@@ -1,0 +1,34 @@
+{
+  "id": "image-retention",
+  "title": "Image retention",
+  "category": "pixel",
+  "flavor": "both",
+  "description": "Checks whether an OLED or micro-OLED display holds a faint ghost of what it showed before. Method: (1) Burn phase: a static black and white checkerboard (block size = 1/8 of the short side by default) stays on screen for the chosen time (1, 2, 5 or 10 minutes; default 2). The countdown is in the HUD, not on the pattern. Space or tap skips ahead. (2) Check phase: the screen turns flat grey (default code 128; 64 is a good second run) and a stopwatch starts in the HUD. Look for the ghost of the checkerboard. In the bottom-left corner is a row of six small reference checkers whose light squares are exactly +1, +2, +3, +4, +6 and +8 code values above the grey (swatches 1 to 6); the dark squares equal the grey. Press the number of the swatch whose contrast best matches the ghost. You can press again as it fades; each press is logged with the seconds since the check began. Press G when the ghost is gone. The test also ends after 10 minutes of checking, and then logs a 'retention' score with the burn time, block size, grey code, every match and the ghost-gone time. This is an observed result, judged by eye against the reference steps. It is not a light-meter measurement. Nothing flashes; everything is static. Exact sRGB 8-bit codes (R,G,B): burn pattern white (255,255,255) and black (0,0,0); check field grey (g,g,g) with g = 128 by default; swatch light squares (g+1..g+8 on all channels, e.g. (129,129,129) (130,130,130) (131,131,131) (132,132,132) (134,134,134) (136,136,136) at g = 128) beside dark squares (128,128,128). Touch: tap = next phase.",
+  "params": [
+    {
+      "key": "burnMin", "label": "Burn time", "type": "select", "default": "2",
+      "options": [
+        { "value": "1", "label": "1 minute" },
+        { "value": "2", "label": "2 minutes" },
+        { "value": "5", "label": "5 minutes" },
+        { "value": "10", "label": "10 minutes" }
+      ]
+    },
+    { "key": "blockPx", "label": "Block size in device px (0 = 1/8 of the short side)", "type": "number", "default": 0, "min": 0, "max": 2000, "step": 1 },
+    { "key": "greyCode", "label": "Check grey code (128 or 64)", "type": "number", "default": 128, "min": 0, "max": 247, "step": 1 },
+    {
+      "key": "startPhase", "label": "Start phase", "type": "select", "default": "burn",
+      "options": [
+        { "value": "burn", "label": "Burn" },
+        { "value": "check", "label": "Check" }
+      ]
+    }
+  ],
+  "hotkeys": {
+    "Space": "Next phase (skip burn, or end the check)",
+    "1-6": "Check phase: ghost matches swatch 1-6 (+1, +2, +3, +4, +6, +8 codes)",
+    "G": "Check phase: ghost is gone (records seconds and ends)",
+    "R": "Restart from the burn phase",
+    "gesture:tap": "Next phase"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "sharpness-geometry",
+  "title": "Sharpness & geometry",
+  "category": "clarity",
+  "flavor": "both",
+  "description": "1 px line pairs and chroma, keystone grid / circles / overscan, and the chromatic aberration grid. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "line-pairs",
+    "geometry",
+    "chromatic-aberration"
+  ]
+}

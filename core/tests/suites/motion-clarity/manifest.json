@@ -1,0 +1,12 @@
+{
+  "id": "motion-clarity",
+  "title": "Motion clarity",
+  "category": "motion",
+  "flavor": "both",
+  "description": "GG badge pursuit, the ghosting / persistence matrix (flash-gated view), and the pursuit-camera sync track. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "pursuit",
+    "persistence",
+    "sync-track"
+  ]
+}

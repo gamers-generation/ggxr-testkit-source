@@ -1,0 +1,31 @@
+{
+  "id": "solid-color",
+  "title": "Solid colour",
+  "category": "pixel",
+  "flavor": "both",
+  "description": "Fills the whole screen with one exact sRGB 8-bit colour at device-pixel resolution, with no scaling, smoothing or flashing. Preset codes (R,G,B): 1 Red #ff0000 (255,0,0); 2 Green #00ff00 (0,255,0); 3 Blue #0000ff (0,0,255); 4 Cyan #00ffff (0,255,255); 5 Magenta #ff00ff (255,0,255); 6 Yellow #ffff00 (255,255,0); 7 White #ffffff (255,255,255); 8 Black #000000 (0,0,0). Any other #rrggbb or #rgb value can be entered as a custom colour. Touch: swipe left = next colour, swipe right = previous colour, tap = next colour.",
+  "params": [
+    {
+      "key": "color",
+      "label": "Colour",
+      "type": "color",
+      "default": "#ff0000"
+    }
+  ],
+  "hotkeys": {
+    "1": "Red #ff0000",
+    "2": "Green #00ff00",
+    "3": "Blue #0000ff",
+    "4": "Cyan #00ffff",
+    "5": "Magenta #ff00ff",
+    "6": "Yellow #ffff00",
+    "7": "White #ffffff",
+    "8": "Black #000000",
+    "Space": "Next colour",
+    "ArrowRight": "Next colour",
+    "ArrowLeft": "Previous colour",
+    "gesture:swipe-left": "Next colour",
+    "gesture:swipe-right": "Previous colour",
+    "gesture:tap": "Next colour"
+  }
+}

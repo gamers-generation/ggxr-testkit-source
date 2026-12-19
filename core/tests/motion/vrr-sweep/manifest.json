@@ -1,0 +1,21 @@
+{
+  "id": "vrr-sweep",
+  "title": "VRR frame-pacing sweep",
+  "category": "motion",
+  "needs": ["motion"],
+  "flavor": "both",
+  "description": "A GG ship crosses the screen at constant speed (position computed from the rAF timestamp) while the frame pacing is deliberately varied. The sweep holds each target fps for 2 s (48, 60, 72, 90, 100, 120, 144 ... up to the display maximum) by letting only one rAF frame through per 1000/target ms (timestamp gating). The screen shows the target fps against the measured content fps, and logs 'vrr' {target, measured, displayHz, step} at the end of each step. There is NO browser API for VRR state, so this is a visual check, not a detector. On a VRR display (G-Sync, FreeSync, HDMI VRR) the motion stays smooth at off-rates such as 100 or 72 fps; on a fixed-rate display rates that do not divide the refresh rate judder unevenly. The test is not hidden when VRR is unreported. It shows this notice on screen instead. Touch: tap = pause or resume the sweep, swipe left or right = next or previous step.",
+  "params": [
+    { "key": "holdSec", "label": "Hold per step (s)", "type": "number", "default": 2, "min": 0.5, "max": 10, "step": 0.5 },
+    { "key": "speed", "label": "Ship speed (px/s)", "type": "number", "default": 960, "min": 60, "max": 3840, "step": 60 },
+    { "key": "maxHz", "label": "Max Hz (0 = auto)", "type": "number", "default": 0, "min": 0, "max": 500, "step": 1 }
+  ],
+  "hotkeys": {
+    "Space": "Pause or resume the sweep",
+    "ArrowRight": "Next step",
+    "ArrowLeft": "Previous step",
+    "gesture:tap": "Pause or resume the sweep",
+    "gesture:swipe-left": "Next step",
+    "gesture:swipe-right": "Previous step"
+  }
+}

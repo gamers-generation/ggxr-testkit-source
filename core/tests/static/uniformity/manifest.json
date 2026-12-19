@@ -1,0 +1,24 @@
+{
+  "id": "uniformity",
+  "title": "Uniformity greys",
+  "category": "pixel",
+  "flavor": "both",
+  "description": "Full-field neutral grey for judging panel uniformity, vignetting and tint. Levels and exact sRGB 8-bit codes, code = round(percent/100*255): 5% = 13 (13,13,13); 10% = 26 (26,26,26); 20% = 51 (51,51,51); 50% = 128 (128,128,128); 75% = 191 (191,191,191); 100% = 255 (255,255,255). Optional 3x3 zone overlay: 1 device-pixel lines at x = floor(i*W/3), y = floor(i*H/3) for i = 1,2, numbered 1-9 (left to right, top to bottom); overlay code is 255 on fields below 128 and 0 otherwise. Touch: swipe left or tap = next level, swipe right = previous, swipe up or down = toggle zones.",
+  "params": [
+    { "key": "level", "label": "Level (%)", "type": "select", "default": "50", "options": [
+      { "value": "5", "label": "5% (13)" }, { "value": "10", "label": "10% (26)" }, { "value": "20", "label": "20% (51)" },
+      { "value": "50", "label": "50% (128)" }, { "value": "75", "label": "75% (191)" }, { "value": "100", "label": "100% (255)" } ] },
+    { "key": "zones", "label": "9-zone overlay", "type": "boolean", "default": false }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next level",
+    "Space": "Next level",
+    "ArrowLeft": "Previous level",
+    "Z": "Toggle 9-zone overlay",
+    "gesture:swipe-left": "Next level",
+    "gesture:swipe-right": "Previous level",
+    "gesture:tap": "Next level",
+    "gesture:swipe-up": "Toggle zones",
+    "gesture:swipe-down": "Toggle zones"
+  }
+}

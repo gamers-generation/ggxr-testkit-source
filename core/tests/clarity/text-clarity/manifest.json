@@ -1,0 +1,25 @@
+{
+  "id": "text-clarity",
+  "title": "Text clarity and desktop mock",
+  "category": "clarity",
+  "flavor": "both",
+  "description": "Text rendering checks in five views (arrows or Space, or swipe: left or tap = next, right = previous): 1 font specimen on light, 2 font specimen on dark, 3 code editor mock, 4 spreadsheet mock, 5 web article mock. Specimens show sans-serif, serif and monospace at 8, 9, 10, 11, 12, 13, 14, 16, 18, 20 and 24 px, regular and bold; sizes are DEVICE pixels. Text uses grayscale antialiasing only (drawn on a transparent layer, so there are no subpixel or ClearType colour fringes). Specimen colours: light #ffffff background with #000000 text and #595959 / #d0d0d0 secondary; dark #000000 background with #ffffff text and #a6a6a6 / #3a3a3a secondary. Mock palettes (param 'Mock theme', the T key, or swipe up or down): light bg #ffffff, text #000000, dim #595959, line #d0d0d0, panel #f0f0f0, accent #1a3d6d, keyword #a31515, string #0b6b2f, number #0b3fa8, comment #6a6a6a, link #0645ad, selection #cfe3ff; dark bg #000000, text #ffffff, dim #a6a6a6, line #3a3a3a, panel #141414, accent #2f6fd1, keyword #ff8f70, string #7ee08f, number #7fb4ff, comment #8a8a8a, link #8ab4ff, selection #1d3a63. All 1 px rules and grid lines are exact fillRect pixels.",
+  "params": [
+    {
+      "key": "theme",
+      "label": "Mock theme (code / sheet / web views)",
+      "type": "select",
+      "default": "light",
+      "options": [
+        { "value": "light", "label": "Light" },
+        { "value": "dark", "label": "Dark" }
+      ]
+    }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next view",
+    "Space": "Next view",
+    "ArrowLeft": "Previous view",
+    "T": "Toggle mock theme (light or dark)"
+  }
+}

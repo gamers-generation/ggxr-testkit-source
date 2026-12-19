@@ -1,0 +1,22 @@
+{
+  "id": "audio-signals",
+  "title": "Audio signals",
+  "category": "audio",
+  "needs": ["audio"],
+  "flavor": "both",
+  "description": "Live WebAudio test signals generated in code, with no files needed: L / R / both channel ID (tone bursts and clicks, hard-panned: the other channel is digital silence), 20 Hz to 20 kHz log sweep, 20 to 200 Hz rattle sweep, seeded pink noise calibrated to an exact RMS level in dBFS (default -20), and a polarity test (in phase vs right channel inverted, switching every 4 s). It also plays the pack's 'signal' audio files. Playback starts only on Space or tap, at the level parameter (never above -6 dBFS RMS, so peaks stay under 0 dBFS), with 50 ms gain ramps. Pink noise is peak-limited at very high levels (the screen then shows the real, lower RMS). Set your system volume to your reference level first.",
+  "params": [
+    { "key": "signal", "label": "Start on", "type": "select", "default": "channel", "options": [
+      { "value": "channel", "label": "Channel ID" }, { "value": "sweep", "label": "Log sweep 20 Hz to 20 kHz" },
+      { "value": "rattle", "label": "Rattle sweep 20 to 200 Hz" }, { "value": "pink", "label": "Pink noise" },
+      { "value": "polarity", "label": "Polarity" } ] },
+    { "key": "level", "label": "Level (dBFS RMS)", "type": "number", "default": -20, "min": -60, "max": -6, "step": 1 },
+    { "key": "sweepSec", "label": "Sweep duration (s)", "type": "number", "default": 20, "min": 2, "max": 120, "step": 1 },
+    { "key": "rattleSec", "label": "Rattle sweep duration (s)", "type": "number", "default": 20, "min": 2, "max": 120, "step": 1 }
+  ],
+  "hotkeys": {
+    "Space": "Start or stop", "ArrowRight": "Next signal", "ArrowLeft": "Previous signal",
+    "ArrowUp": "Level +1 dB", "ArrowDown": "Level -1 dB",
+    "gesture:swipe-left": "Next signal", "gesture:swipe-right": "Previous signal", "gesture:tap": "Start or stop"
+  }
+}

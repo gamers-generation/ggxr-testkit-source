@@ -1,0 +1,19 @@
+{
+  "id": "mura-burnin",
+  "title": "Mura and burn-in fields",
+  "category": "pixel",
+  "flavor": "both",
+  "description": "Full-field low-level fields that reveal mura, banding, image retention and burn-in. The pattern has no text, and the code is in the HUD. Exact sRGB 8-bit codes (R,G,B), in order: 1 Grey 16 (16,16,16); 2 Grey 32 (32,32,32); 3 Grey 64 (64,64,64); 4 Grey 128 (128,128,128); 5 Red 32 (32,0,0); 6 Green 32 (0,32,0); 7 Blue 32 (0,0,32); 8 Red 64 (64,0,0); 9 Green 64 (0,64,0); 0 Blue 64 (0,0,64). Touch: swipe left or tap = next field, swipe right = previous.",
+  "params": [
+    { "key": "view", "label": "Field (0-9)", "type": "number", "default": 0, "min": 0, "max": 9, "step": 1 }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next field",
+    "Space": "Next field",
+    "ArrowLeft": "Previous field",
+    "1-9, 0": "Jump to field 1-10",
+    "gesture:swipe-left": "Next field",
+    "gesture:swipe-right": "Previous field",
+    "gesture:tap": "Next field"
+  }
+}

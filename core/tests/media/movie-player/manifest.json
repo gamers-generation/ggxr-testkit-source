@@ -1,0 +1,24 @@
+{
+  "id": "movie-player",
+  "title": "Movie player",
+  "category": "media",
+  "needs": ["audio", "pack"],
+  "flavor": "both",
+  "description": "Plays the media pack's video loops full screen (contain, black). It picks the first variant the system can decode (MediaCapabilities, then canPlayType). HDR variants play only when Windows HDR is on, otherwise the SDR fallback plays with a notice. A big 'Clip: <title>' card shows for 2 s at the start of each clip, so filmed A/B takes can be told apart. Without a media pack the screen shows 'No media pack found'.",
+  "params": [
+    { "key": "filter", "label": "Playlist", "type": "select", "default": "all", "options": [
+      { "value": "all", "label": "All" }, { "value": "mv", "label": "Music videos" }, { "value": "movie", "label": "Movies" },
+      { "value": "demo", "label": "Demos" }, { "value": "hdr", "label": "HDR" }, { "value": "sdr", "label": "SDR" },
+      { "value": "reference", "label": "Reference" } ] },
+    { "key": "loop", "label": "Loop", "type": "boolean", "default": true },
+    { "key": "muted", "label": "Muted", "type": "boolean", "default": false },
+    { "key": "volume", "label": "Volume", "type": "number", "default": 0.8, "min": 0, "max": 1, "step": 0.05 },
+    { "key": "idCard", "label": "Clip ID card (2 s)", "type": "boolean", "default": true }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next clip", "ArrowLeft": "Previous clip", "Space": "Pause or play",
+    "ArrowUp": "Volume up", "ArrowDown": "Volume down", "I": "Toggle info HUD",
+    "gesture:swipe-left": "Next clip", "gesture:swipe-right": "Previous clip", "gesture:tap": "Pause or play",
+    "gesture:swipe-up": "Volume up", "gesture:swipe-down": "Volume down"
+  }
+}

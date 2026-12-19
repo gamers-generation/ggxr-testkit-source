@@ -1,0 +1,31 @@
+{
+  "id": "reflections",
+  "title": "Reflections and ghosts",
+  "category": "optics",
+  "flavor": "both",
+  "description": "Shows bright shapes on pure black (#000000, 0,0,0) to reveal birdbath ghost images, pancake-lens glare and god rays. Shape colour is the neutral grey code 'brightness' (default 255 = #ffffff). Shapes (S = round(min(width,height) x size%) device px, no flashing, no motion): box S x S; ring outer diameter S, stroke round(S/10) (min 2); dots 3x3 cluster of round(S/8) px dots inside an S x S area; text 'REFLECTION' (font S/2, bold sans-serif; not pixel-exact); god rays = full-width bar of height round(S/5) near the edge(s). Position: centre; edge = flush right edge (god rays: bars flush top and bottom); corner = flush top-right (god rays: top bar). Drag the shape to place it anywhere (dragging inside the shape wins over swipes). Swipe left / tap / Space / Right = next shape, swipe right / Left = previous. P cycles position, +/- size, [ ] brightness (Shift = 10).",
+  "params": [
+    { "key": "shape", "label": "Shape", "type": "select", "default": "box", "options": [
+      { "value": "box", "label": "White box" },
+      { "value": "ring", "label": "Ring" },
+      { "value": "dots", "label": "Dot cluster" },
+      { "value": "text", "label": "Text" },
+      { "value": "godrays", "label": "God rays (edge bar)" }
+    ] },
+    { "key": "size", "label": "Size (% of short side)", "type": "number", "default": 20, "min": 1, "max": 100, "step": 1 },
+    { "key": "pos", "label": "Position", "type": "select", "default": "centre", "options": [
+      { "value": "centre", "label": "Centre" },
+      { "value": "edge", "label": "Edge" },
+      { "value": "corner", "label": "Corner" }
+    ] },
+    { "key": "brightness", "label": "Brightness code (0-255)", "type": "number", "default": 255, "min": 0, "max": 255, "step": 1 }
+  ],
+  "hotkeys": {
+    "Space": "Next shape",
+    "ArrowRight": "Next shape",
+    "ArrowLeft": "Previous shape",
+    "P": "Cycle position (centre, edge, corner)",
+    "+ / -": "Size +1% / -1%",
+    "] / [": "Brightness +1 / -1 (Shift = 10)"
+  }
+}

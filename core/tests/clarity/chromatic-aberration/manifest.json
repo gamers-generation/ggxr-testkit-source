@@ -1,0 +1,15 @@
+{
+  "id": "chromatic-aberration",
+  "title": "Chromatic aberration grid",
+  "category": "clarity",
+  "flavor": "both",
+  "description": "A white 1 px grid, crosshairs, small dots and radial lines on black, for spotting lateral colour fringes (red or blue edges on white lines) that grow toward the edges of the optics. Two views (arrows or Space, or swipe: left or tap = next, right = previous): white #ffffff on black #000000, and the inverse (black on white). There is no antialiasing: every pixel is either #ffffff (255,255,255) or #000000 (0,0,0). Grid: 1 px lines mirrored about the centre axes (centre pixel column floor(w/2), row floor(h/2)); spacing is about the 'Grid spacing' param (default 48 px) at the centre and shrinks smoothly toward the edges (offset = half x (1-(1-i/N)^1.8)), minimum gap 3 px. 24 radial 1 px lines (every 15°) from the centre to the screen boundary (Bresenham). 3x3 px dots on a 12x7 lattice and 21 px 1 px crosshairs on a 5x3 lattice, each on a cleared 11x11 / 25x25 px plate. Any colour in the white lines on a correct black background is chromatic aberration (or panel sub-pixel layout) from the display or optics.",
+  "params": [
+    { "key": "spacing", "label": "Grid spacing at centre (px)", "type": "number", "default": 48, "min": 8, "max": 300, "step": 2 }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Next view (invert)",
+    "Space": "Next view (invert)",
+    "ArrowLeft": "Previous view"
+  }
+}

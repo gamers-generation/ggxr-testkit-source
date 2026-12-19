@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <title>GGXR Test Kit: browser client</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; user-select: none; -webkit-user-select: none;
+           touch-action: none; overscroll-behavior: none; }
+    #stage { touch-action: none; user-select: none; position: fixed; inset: 0; margin: 0; padding: 0; overflow: hidden; background: #000; }
+    #gate .keys { display: none; }
+    #bar { position: fixed; inset: 0; z-index: 12; background: var(--bg); color: var(--text); font: 400 16px/24px var(--font-ui); padding: 24px; box-sizing: border-box;
+           display: flex; flex-direction: column; gap: 16px; touch-action: manipulation; overflow: auto; }
+    #bar[hidden] { display: none; }
+    #bar h1 { font-size: 20px; line-height: 28px; font-weight: 500; margin: 0; }
+    #bar button { height: 56px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: var(--gg); color: var(--on-gg); font: 500 16px/24px var(--font-ui); touch-action: manipulation; }
+    #bar button.alt { background: var(--surface-2); color: var(--text); border-color: var(--hairline-strong); }
+    #bar .row { display: flex; gap: 12px; align-items: center; }
+    #dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); flex: none; }
+    #dot.ok { background: var(--ok); }
+    #bar .m { color: var(--text-2); font-size: 14px; line-height: 20px; }
+    #bar table { border-collapse: collapse; font-size: 14px; line-height: 20px; }
+    #bar td { height: 32px; padding: 0 24px 0 0; color: var(--text-2); }
+    #bar td + td { color: var(--text); font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+    .live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 8px; vertical-align: middle; }
+    .live-dot.stale { background: var(--text-3); }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="hud"></div>
+  <div id="gate" hidden>
+    <h1>Photosensitivity warning</h1>
+    <p>This test contains rapid flashing and may trigger seizures in people with photosensitive epilepsy.</p>
+    <p>Stop immediately if you feel unwell. Do not run it if you or anyone nearby is at risk.</p>
+    <div class="btns">
+      <button id="gate-continue" type="button">I understand, continue</button>
+      <button id="gate-cancel" type="button">Cancel</button>
+    </div>
+  </div>
+  <div id="bar">
+    <div class="row"><span id="dot"></span><h1 id="title">GGXR browser client</h1></div>
+    <table>
+      <tr><td>Host</td><td id="host">-</td></tr>
+      <tr><td>Status</td><td id="state">connecting</td></tr>
+      <tr><td>Clock offset</td><td id="offset">-</td></tr>
+      <tr><td>Round trip</td><td id="rtt">-</td></tr>
+      <tr><td>Frame rate</td><td id="hz">-</td></tr>
+    </table>
+    <button id="fs" type="button">Go fullscreen and keep awake</button>
+    <button id="close" class="alt" type="button" hidden>Stop current test</button>
+    <div class="m" id="note">Waiting for the host to start a test. Tests run on this screen at its own refresh rate. Esc, or a long-press with two fingers, stops a test.</div>
+  </div>
+  <script type="module" src="./client.ts"></script>
+</body>
+</html>

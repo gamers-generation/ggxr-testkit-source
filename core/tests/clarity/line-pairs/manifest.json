@@ -1,0 +1,12 @@
+{
+  "id": "line-pairs",
+  "title": "1 px checkerboard and chroma",
+  "category": "clarity",
+  "flavor": "both",
+  "description": "Shows scaling, resampling and chroma subsampling problems. It has five views (arrows or Space, or swipe: left or tap = next, right = previous). All patterns are exact per-pixel tiles placed at device pixel (0,0), no scaling, no antialiasing. View 1: 1 px checkerboard, pixel (0,0) = #ffffff (255,255,255), neighbours #000000 (0,0,0). View 2 quadrants: top-left 1 px horizontal line pairs (row 0 white, row 1 black), top-right 1 px vertical pairs (column 0 white), bottom-left 2 px horizontal pairs, bottom-right 2 px vertical pairs; white #ffffff / black #000000. A correct 1:1 display shows crisp alternating lines and checks. Moire, grey or uneven bands mean the image is being scaled or resampled. View 3 chroma test: top-left 1 px red/blue columns (#ff0000 / #0000ff, column 0 red), top-right red/blue rows, bottom-left red/blue 1 px checker, bottom-right colour text on colour (text/background): #ff0000 on #0000ff, #0000ff on #ff0000, #00ff00 on #ff00ff, #ffff00 on #0000ff, #ffffff on #ff0000, #00ffff on #ff0000, #000000 on #00ff00 at 11/16/24 px. View 4: full-screen red/blue 1 px columns. View 5: full-screen green #00ff00 / magenta #ff00ff 1 px columns. Full 4:4:4 keeps the colours saturated and separate. 4:2:0 or 4:2:2 chroma subsampling smears them into purple or grey and ruins the colour text.",
+  "hotkeys": {
+    "ArrowRight": "Next view",
+    "Space": "Next view",
+    "ArrowLeft": "Previous view"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "ggxr-testkit-android",
+  "private": true,
+  "description": "Capacitor project root for the GGXR Test Kit APK. Dependencies live in the repo root package.json; do not npm install here.",
+  "license": "GPL-3.0-only",
+  "type": "module"
+}

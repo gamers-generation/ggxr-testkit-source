@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GGXR: the app's own pages come from Capacitor's local https://localhost server and never need cleartext.
+     Plain HTTP is allowed only because "Connect to PC" (LanClientActivity) opens the desktop app's LAN sync host, which
+     serves http:// on the local network (app/lan/server.ts). Android cannot limit cleartext to private IP ranges, so the
+     app checks the address itself (lan-link.ts, LanClientActivity.isLanHost) and the LAN WebView never leaves that host. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

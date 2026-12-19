@@ -1,0 +1,11 @@
+{
+  "id": "colour-check",
+  "title": "Colour",
+  "category": "color",
+  "flavor": "both",
+  "description": "Colour bars with skin tones, and the gamut / HDR indicator. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "color-bars",
+    "gamut-hdr-info"
+  ]
+}

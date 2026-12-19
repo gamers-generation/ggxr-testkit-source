@@ -1,0 +1,31 @@
+{
+  "id": "frame-skip-grid",
+  "title": "Frame-skip grid",
+  "category": "motion",
+  "needs": ["motion"],
+  "flavor": "both",
+  "description": "Shows dropped or repeated frames as a skipped or doubled cell, for filming through the lens with a fast shutter. It draws a grid of N cells (60, 120, 144 or 240; auto = the rounded measured Hz, falling back to the reported Hz). Every requestAnimationFrame callback lights the next cell, advancing by frame count and never by time, so one cell is lit per refresh. The previous cell returns to dark grey (32). A skipped or doubled cell in the footage means a dropped or repeated frame. Big digits show the frame count modulo 1000, and a second hand driven by the rAF timestamp (one turn per second) shows drift between frame count and time. Missed frames (interval over 1.5x the running median, after 30 warm-up frames) are logged as 'missed' {frame, dt, skipped} and get a red marker on the cell where the drop was detected for 1 s. No flash gate: the only change per frame is one small cell going white and the previous one going dark, which is local, small and never full-field, so there is no large-area luminance flash. Touch: tap = reset counts, swipe left or right = next or previous grid size.",
+  "params": [
+    {
+      "key": "cells",
+      "label": "Cells",
+      "type": "select",
+      "default": "auto",
+      "options": [
+        { "value": "auto", "label": "Auto (rounded Hz)" },
+        { "value": "60", "label": "60" },
+        { "value": "120", "label": "120" },
+        { "value": "144", "label": "144" },
+        { "value": "240", "label": "240" }
+      ]
+    }
+  ],
+  "hotkeys": {
+    "R": "Reset drop counts and markers",
+    "ArrowRight": "Next grid size",
+    "ArrowLeft": "Previous grid size",
+    "gesture:tap": "Reset drop counts and markers",
+    "gesture:swipe-left": "Next grid size",
+    "gesture:swipe-right": "Previous grid size"
+  }
+}
