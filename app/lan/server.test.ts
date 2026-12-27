@@ -35,6 +35,7 @@ const items = (): MediaItem[] => [
   { id: 'pub', title: 'pub', kind: 'video', purpose: '', tags: [], loop: false, licenseId: 'x', variants: [{ file: 'ggxr-media://public/sub/clip.mp4', codec: 'h264', mime: 'video/mp4', hdr: false, bytes: 20 }] },
   { id: 'loc', title: 'loc', kind: 'video', purpose: '', tags: [], loop: false, licenseId: 'local', variants: [{ file: 'ggxr-media://local/local.mp4', codec: 'h264', mime: 'video/mp4', hdr: false, bytes: 15 }] },
   { id: 'own', title: 'own', kind: 'video', purpose: '', tags: [], loop: false, licenseId: 'own', variants: [{ file: 'ggxr-media://own/abc/x.mp4', codec: 'h264', mime: 'video/mp4', hdr: false, bytes: 1 }] },
+  { id: 'own:mine', title: 'Holiday', kind: 'video', purpose: 'own', tags: ['own'], loop: false, licenseId: 'own', variants: [{ file: 'ggxr-media://own/0123abcd/video/Holiday.mp4', codec: 'h264', mime: 'video/mp4', hdr: false, bytes: 1 }] },
 ];
 
 const servers: LanServer[] = [];
@@ -207,6 +208,10 @@ describe('LAN server', () => {
     expect(await (await get(s, '/media/local/local.mp4', cookie)).text()).toBe('LOCAL-CONTENT');
     const list = (await (await get(s, '/api/media-items', cookie)).json()) as MediaItem[];
     expect(list.map((i) => i.id).sort()).toEqual(['loc', 'pub']);
+    // "My media" is not reachable by any path, even for a paired peer.
+    for (const p of ['/media/own/0123abcd/video/Holiday.mp4', '/media/public/../own/0123abcd/video/Holiday.mp4']) {
+      expect((await get(s, p, cookie)).status).toBeGreaterThanOrEqual(400);
+    }
   });
   it('WebSocket: no credentials closes, a wrong PIN closes, a PIN or the cookie pairs', async () => {
     const s = make();

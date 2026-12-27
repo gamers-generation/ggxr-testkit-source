@@ -3,23 +3,27 @@
 import type { DisplayInfo, Gesture, MediaItem, TestContext, TestEntry, TestModule } from '../types';
 import type { QuickPrompt, RunTestPayload, StartAt } from '../../app/shared';
 import { discoverTests, isSuite, type RegistryEntry } from './loader';
-import { defaultParams } from './params';
+import { aliasParams, resolveRef, viewRequest } from '../tests/aliases';
+import { defaultParams, shownParams } from './params';
 import { pacingMessage, pacingMismatch } from '../../app/pacing';
 import { IntervalWindow, startFrameClock, estimateHz, median, type FrameClock } from './frameclock';
 import { filterMedia, mediaUrl } from './media';
-import { stepRepeat, testEffects, type RepeatState } from './gamepad';
-import { sharedPad, type PadFrame } from './padinput';
-import type { HintContext } from './padconfig';
+import { padModeOf, stepRepeat, testEffects, type RepeatState } from './gamepad';
+import { sharedPad, type PadFrame, type PollOpts } from './padinput';
+import type { HintContext, HintFocus } from './padconfig';
 import type { Analog } from './gamepad';
 import { PadHints } from '../ui/padhints';
 import { adjustable, adjustParam, describeParam, wrapIndex } from './padadjust';
-import { GestureRecognizer, gestureToKey, type RecognizedGesture } from './gestures';
+import { GestureRecognizer, GestureSurface, gestureToKey, type RecognizedGesture } from './gestures';
 import './chrome.css';
+import { hasTouch } from '../tests/touch';
 import { OVERLAY_CSS, OVERLAY_CLOCK_CSS, cornerCss, fmtElapsed, slateParams, slateTotalMs } from './overlay';
 import { promptKey, promptPad } from './prompt';
-import { ModeOverlay, modePromptKey, modePromptPad } from './modeprompt';
+import { ModeOverlay, modePromptKey } from './modeprompt';
 import { createSyncSlate } from '../tests/motion/sync-slate/index';
 import slateManifest from '../tests/motion/sync-slate/manifest.json';
+import { BLOCKS, measuringBlock, type SwapBlock } from '../../app/swap-logic';
+import type { DisplayDescriptor } from '../../app/shared';
 
 const api = window.ggxr;
 const stage = document.getElementById('stage') as HTMLElement;
@@ -180,7 +184,7 @@ async function mountSlate(s: SyncState): Promise<void> {
   const module = createSyncSlate();
   const params = { ...defaultParams(slateManifest.params as never), ...slateParams(s.slate) };
   const ctx: TestContext = {
-    display: buildDisplay(lastPayload.display.refreshRate, lastPayload.display.identity),
+    display: buildDisplay(lastPayload.display),
     params, media: () => '', mediaItems: () => [], hud: () => undefined, log, startAtMs: s.targetPerf,
   };
   slateRun = { module, el, token };
@@ -281,21 +285,31 @@ let pacingWarned = false;
 let timingRec: { dts: number[]; idx: number[]; n: number } | null = null;
 
 // --- controller: polled from the same rAF callback (no extra timers); only the focused window receives gamepad data ---
-let hintContext: () => HintContext = () => (current?.entry.manifest.category === 'media' ? 'media' : 'test');
-/** The Android launcher / panel on top of the host: replaces the hint row context while no test runs here. */
-export function setHintContext(fn: (() => HintContext) | null): void { hintContext = fn ?? (() => (current?.entry.manifest.category === 'media' ? 'media' : 'test')); padHints.refresh(); }
+const ownHintContext = (): HintContext => {
+  const m = padModeOf(current?.entry.manifest.id);
+  return m === 'movie' ? 'movie' : m === 'player' ? 'media' : 'test';
+};
+let hintContext: () => HintContext = ownHintContext;
+let hintFocusOf: (() => HintFocus) | null = null;
+/** The Android launcher / panel on top of the host: replaces the hint row context (and what is focused) while no test runs here. */
+export function setHintContext(fn: (() => HintContext) | null, focus: (() => HintFocus) | null = null): void { hintContext = fn ?? ownHintContext; hintFocusOf = focus; padHints.refresh(); }
 
 /** Receiver of controller frames while no test is mounted in this window (a launcher, or a test running on another screen). */
-export interface IdlePadHandler { frame(f: PadFrame, t: number): void; sticksAsDirs(): boolean }
+export interface IdlePadHandler { frame(f: PadFrame, t: number): void; pollOpts(): PollOpts }
 let idlePad: IdlePadHandler | null = null;
 export function setIdlePadHandler(h: IdlePadHandler | null): void { idlePad = h; }
 
 const pad = sharedPad();
 const padHints = new PadHints(document.body, pad, () => hintContext(), {
   idleMs: 6000, pinned: () => hudEnabled, suppressed: () => shotMode,
+  focus: () => (!current && hintFocusOf ? hintFocusOf() : {
+    views: !!suite && suite.views.length > 1,
+    alt: Object.keys(current?.entry.manifest.hotkeys ?? {}).some((k) => k === 't' || k === 'T'),
+  }),
 });
 let padLastT = -1;
 let padHintT = 0;
+let padMoving = false;
 let paramFocus = 0;
 let rsX: RepeatState | null = null;
 let rsY: RepeatState | null = null;
@@ -305,7 +319,7 @@ pad.onChange(() => { if (pad.connected) padHints.nudge(performance.now()); });
 
 /** Right stick in tests without their own analog handling: X moves between the params, Y changes the focused one. */
 function adjustFocused(rx: number, ry: number, t: number): boolean {
-  const specs = adjustable(current?.entry.manifest.params);
+  const specs = adjustable(shownParams(current?.entry.manifest.params, current?.ctx.params ?? {}));
   if (!current || specs.length === 0) { rsX = rsY = null; return false; }
   const x = stepRepeat(rsX, rx, t); rsX = x.state;
   const y = stepRepeat(rsY, -ry, t); rsY = y.state; // stick up = increase
@@ -323,7 +337,8 @@ function adjustFocused(rx: number, ry: number, t: number): boolean {
   return false;
 }
 
-/** Stick input for the mounted test: the module's own handling, else the right stick adjusts the focused param. */
+/** Stick input for the mounted test: the module's own handling, else the right stick adjusts the focused param.
+ *  The released (all zero) frame is passed on too: the players step per flick. */
 function applyAnalog(a: Analog, dtSec: number, t: number): void {
   const mod = current?.module;
   if (modeOverlay.active || gateResolve !== null || prompt) { rsX = rsY = null; return; }
@@ -349,21 +364,22 @@ export function remoteKey(key: string, code: string): void {
 }
 
 function pollPad(t: number): void {
-  if (!pad.connected) { padLastT = -1; padHints.setProgress(0); return; }
+  if (!pad.connected) { padLastT = -1; return; }
   const dtSec = padLastT < 0 ? 0 : Math.min(0.1, (t - padLastT) / 1000);
   padLastT = t;
   const mod = current?.module;
   const idleNow = !current && idlePad !== null;
-  const f = pad.poll(t, { sticksAsDirs: idleNow ? idlePad!.sticksAsDirs() : !mod?.pad });
-  padHints.setProgress(f.closeProgress);
+  const f = pad.poll(t, idleNow ? idlePad!.pollOpts() : { sticksAsDirs: !mod?.pad, media: padModeOf(current?.entry.manifest.id) !== 'test' });
   const a = f.analog;
   const moving = a.lx !== 0 || a.ly !== 0 || a.rx !== 0 || a.ry !== 0;
-  if (f.actions.length > 0 || moving || f.closeProgress > 0) padHints.nudge(t);
+  if (f.actions.length > 0 || moving) padHints.nudge(t);
   else if (t - padHintT > 250) { padHintT = t; padHints.refresh(t); }
-  if (idleNow) { idlePad?.frame(f, t); return; }
-  if (moving) applyAnalog(a, dtSec, t); else { rsX = rsY = null; }
+  if (idleNow) { padMoving = false; idlePad?.frame(f, t); return; }
+  if (moving || padMoving) applyAnalog(a, dtSec, t);
+  if (!moving) rsX = rsY = null;
+  padMoving = moving;
   if (f.actions.length === 0) return;
-  if (modeOverlay.active) { for (const m of modePromptPad(f.actions)) modeOverlay.answer(m); return; } // A keeps, B reverts; nothing else reaches the test
+  if (modeOverlay.active) { modeOverlay.pad(f.actions); return; } // nothing reaches the test while it asks
   let actions = f.actions;
   if (prompt && gateResolve === null) {
     const pr = promptPad(prompt, actions, promptSel);
@@ -371,11 +387,12 @@ function pollPad(t: number): void {
     for (const m of pr.answers) answerPrompt(m);
     actions = pr.rest;
   }
-  for (const fx of testEffects(actions, gateResolve !== null)) {
+  for (const fx of testEffects(actions, gateResolve !== null, padModeOf(current?.entry.manifest.id))) {
     switch (fx.kind) {
       case 'gesture': dispatchGesture(fx.gesture); break;
-      case 'close': api.closeTest(); break;
+      case 'close': requestClose(); break;
       case 'hud': toggleHud(); break;
+      case 'swap': requestSwap(); break;
       case 'menu': api.padNav(0); break;
       case 'view':
         // A suite steps through its views; any other test hands over to the panel's previous / next test.
@@ -391,8 +408,70 @@ function pollPad(t: number): void {
   }
 }
 
+// --- swap displays: the window (or, on Android, the test) moves; the running test is left alone ---------------------------
+let swapReported = '';
+/** Why this test window cannot be swapped now: a countdown, or the test's own timed measurement. */
+function swapBlock(): SwapBlock | null {
+  if (cover || slateRun) return BLOCKS.countdown;
+  let why: string | null = null;
+  try { why = current?.module.busy?.() ?? null; } catch (err) { log('busy-error', String(err)); }
+  return why ? measuringBlock(why) : null;
+}
+function reportSwap(): void {
+  const b = swapBlock();
+  const key = b ? b.reason : '';
+  if (key === swapReported) return;
+  swapReported = key;
+  api.swap?.reportTest(b);
+}
+function requestSwap(): void { void api.swap?.request(); }
+
+let noticeEl: HTMLDivElement | null = null;
+let noticeTimer: number | undefined;
+function showNotice(text: string): void {
+  if (!noticeEl) {
+    noticeEl = document.createElement('div');
+    noticeEl.id = 'swap-notice';
+    noticeEl.style.cssText = 'position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:30;max-width:80vw;padding:10px 18px;background:#000;color:#fff;border:1px solid #888;border-radius:8px;font:16px/22px system-ui,sans-serif;text-align:center;pointer-events:none';
+    document.body.appendChild(noticeEl);
+  }
+  noticeEl.textContent = text;
+  noticeEl.hidden = false;
+  window.clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => { if (noticeEl) noticeEl.hidden = true; }, 3500);
+}
+
+/** The window is on another display now. The test stays mounted; only what it knows about the display changes. */
+function displayMoved(d: DisplayDescriptor): void {
+  if (lastPayload) Object.assign(lastPayload.display, d, d.identity ? {} : { identity: undefined });
+  runDisplayHz = d.refreshRate;
+  log('display-moved', { id: d.id, pixels: d.pixels, hz: d.refreshRate });
+  if (!current) return; // still behind the photosensitivity warning: it mounts with the new display once accepted
+  Object.assign(current.ctx.display, buildDisplay(d), d.identity ? {} : { identity: undefined });
+  restartClock();
+  window.dispatchEvent(new Event('resize'));
+  try { current.module.displayChanged?.(); } catch (err) { log('display-change-error', String(err)); }
+}
+api.swap?.onDisplayMoved(displayMoved);
+api.swap?.onNotice(showNotice);
+
+/** The running test, to continue on another screen (Android). Never includes a warning acceptance. */
+export function hostSnapshot(): { testId: string; params: Record<string, unknown>; view?: string; viewParams?: Record<string, Record<string, unknown>>; resume?: Record<string, unknown> } | null {
+  if (!lastPayload || !current) return null;
+  let resume: Record<string, unknown> | null = null;
+  try { resume = current.module.snapshot?.() ?? null; } catch (err) { log('snapshot-error', String(err)); }
+  return {
+    testId: lastPayload.testId,
+    params: { ...current.ctx.params },
+    ...(suite ? { view: suite.views[suite.index].manifest.id, viewParams: structuredClone(suite.params) } : {}),
+    ...(resume ? { resume } : {}),
+  };
+}
+export function hostSwapBlock(): SwapBlock | null { return swapBlock(); }
+
 function onClockFrame(s: { frame: number; t: number; dt: number }): void {
   pollPad(s.t);
+  reportSwap();
   tickOverlay(s.t);
   clockFrames++;
   if (clockT0 < 0) clockT0 = s.t;
@@ -452,6 +531,15 @@ function toggleHud(): void {
   padHints.refresh();
 }
 
+/** Show a HUD line for a short while even when the HUD is off (HDR patterns: nothing else may be drawn over them). */
+function flashHud(text: string, ms = 2000): void {
+  if (shotMode) return;
+  hudEl.textContent = text;
+  hudEl.style.opacity = '1';
+  window.clearTimeout(hudTimer);
+  hudTimer = window.setTimeout(() => { hudEl.style.opacity = '0'; }, ms);
+}
+
 function showHud(text: string): void {
   hudEl.textContent = text;
   if (!hudEnabled) return;
@@ -466,7 +554,14 @@ function gamut(): string {
   return 'srgb';
 }
 
-function buildDisplay(hz: number, identity?: DisplayInfo['identity']): DisplayInfo {
+/** Every way of closing the test from this window: the test files what it has first. */
+function requestClose(): void {
+  try { current?.module.closing?.(); } catch (err) { log('closing-error', String(err)); }
+  api.closeTest();
+}
+
+function buildDisplay(d: DisplayDescriptor): DisplayInfo {
+  const { refreshRate: hz, identity } = d;
   return {
     width: window.innerWidth,
     height: window.innerHeight,
@@ -474,6 +569,8 @@ function buildDisplay(hz: number, identity?: DisplayInfo['identity']): DisplayIn
     hz,
     hdr: matchMedia('(dynamic-range: high)').matches,
     gamut: gamut(),
+    // Shot mode: captures show the test itself on a machine without a touchscreen.
+    touch: shotMode || hasTouch({ maxTouchPoints: navigator.maxTouchPoints, displayTouch: d.touch, glasses: identity?.isKnownXrGlasses }),
     ...(identity ? { identity } : {}),
   };
 }
@@ -512,6 +609,8 @@ function nextFrames(n: number): Promise<void> {
 /** Suite state: the views, which one is active, and every view's parameters (kept while switching). */
 interface SuiteRun { entry: RegistryEntry; views: RegistryEntry[]; index: number; params: Record<string, Record<string, unknown>>; payload: RunTestPayload }
 let suite: SuiteRun | null = null;
+/** The running test was asked for by an old id: live param updates for it are translated the same way. */
+let paramsFrom: string | undefined;
 
 /** Mount one test (or one suite view). */
 type MountResult = 'ok' | 'gate-cancelled' | 'refused' | 'failed' | 'superseded';
@@ -533,17 +632,22 @@ async function mountEntry(entry: RegistryEntry, params: Record<string, unknown>,
     const module = await entry.load();
     if (token !== runToken) return 'superseded';
     const ctx: TestContext = {
-      display: buildDisplay(p.display.refreshRate, p.display.identity),
+      display: buildDisplay(p.display),
       params: { ...defaultParams(entry.manifest.params), ...params },
       media: (id) => mediaUrl(mediaCache, id),
       mediaItems: (f) => filterMedia(mediaCache, f),
       hud: showHud,
+      flashHud,
+      close: requestClose,
       log,
       ...(sync ? { startAtMs: testStartPerf(sync) } : {}),
+      ...(p.resume ? { resume: { ...p.resume } } : {}),
     };
+    delete p.resume; // once: a view switch or a re-mount starts from the beginning
     current = { module, ctx, entry };
     paramFocus = 0;
     await module.mount(stage, ctx);
+    if (module.rawTouch) recognizer.reset(); // a finger already down when it mounted is not a gesture
     log('mounted', { id: entry.manifest.id, display: ctx.display });
     runDisplayHz = p.display.refreshRate;
     lastPayload = p;
@@ -567,7 +671,15 @@ async function mountEntry(entry: RegistryEntry, params: Record<string, unknown>,
   }
 }
 
-async function runTest(p: RunTestPayload): Promise<void> {
+/** A run from an older version (LAN) or with an old id (loader, shim) as the entry, view and params it means now. */
+function currentRun(p: RunTestPayload): RunTestPayload {
+  const r = resolveRef(p);
+  paramsFrom = r.from;
+  return { ...p, testId: r.testId, ...(r.view ? { view: r.view } : {}), params: r.params ?? {} };
+}
+
+async function runTest(sent: RunTestPayload): Promise<void> {
+  const p = currentRun(sent);
   const token = ++runToken;
   await unmountCurrent();
   resolveGate(false);
@@ -655,12 +767,23 @@ api.onSyncStop(() => {
 });
 
 api.onSetView((id) => {
-  const i = suite ? suite.views.findIndex((v) => v.manifest.id === id) : -1;
-  if (i >= 0) void switchView(i);
+  if (!suite || !lastPayload) return;
+  const req = viewRequest(suite.entry.manifest.id, suite.views.map((v) => v.manifest.id), id);
+  if (!req) return;
+  if (req.kind === 'run') { void runTest({ ...lastPayload, testId: req.testId, view: undefined, viewParams: undefined, startAt: undefined, params: {} }); return; }
+  const j = suite.views.findIndex((v) => v.manifest.id === req.view);
+  paramsFrom = req.from;
+  if (req.params) Object.assign(suite.params[req.view], req.params);
+  if (j !== suite.index) void switchView(j);
+  else if (current && req.params) {
+    Object.assign(current.ctx.params, req.params);
+    try { current.module.update?.(current.ctx.params); } catch (err) { log('update-error', String(err)); }
+  }
 });
 
-api.onParams((params) => {
+api.onParams((sent) => {
   if (!current) return;
+  const params = aliasParams(paramsFrom, sent);
   if (suite) Object.assign(suite.params[current.entry.manifest.id] ?? {}, params);
   Object.assign(current.ctx.params, params);
   try { current.module.update?.(current.ctx.params); } catch (err) { log('update-error', String(err)); }
@@ -675,7 +798,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape') {
     e.preventDefault();
-    api.closeTest();
+    requestClose();
     return;
   }
   if (gateResolve) {
@@ -723,7 +846,7 @@ function hideHint(): void {
 }
 /** One-off touch hint; never in shot mode; dismissed on first input or after 4 s. */
 function showFirstOpenHint(): void {
-  if (hintShown || shotMode) return;
+  if (hintShown || shotMode || current?.module.rawTouch) return;
   hintShown = true;
   hintOn = true;
   hudEl.textContent = 'Touch: swipe to change, long-press with two fingers (0.8 s) to close the test. Esc also closes.';
@@ -738,6 +861,8 @@ function dispatchGesture(g: Gesture): void {
   hideHint();
   if (gateResolve || !current) return; // swipes and taps never pass the flash gate
   const mod = current.module;
+  // A raw-touch test has no swipes of its own, so these come from a controller or the panel: previous / next view.
+  if (mod.rawTouch && suite && (g === 'swipe-left' || g === 'swipe-right')) { void switchView({ delta: g === 'swipe-left' ? 1 : -1 }); return; }
   let handled = false;
   try { handled = mod.gesture?.(g) === true; } catch (err) { log('gesture-error', String(err)); }
   if (handled) return;
@@ -749,12 +874,13 @@ function dispatchGesture(g: Gesture): void {
 }
 
 function onRecognized(g: RecognizedGesture): void {
-  if (g === 'two-finger-hold') { api.closeTest(); return; }
+  if (g === 'two-finger-hold') { requestClose(); return; }
   dispatchGesture(g);
 }
 
 const recognizer = new GestureRecognizer({ shortSide: () => Math.min(window.innerWidth, window.innerHeight) }, onRecognized);
 let tickTimer: number | undefined;
+const surface = new GestureSurface(recognizer, () => current?.module.rawTouch === true);
 const stopTick = () => { if (tickTimer !== undefined && !recognizer.active) { window.clearInterval(tickTimer); tickTimer = undefined; } };
 
 stage.style.touchAction = 'none';
@@ -763,11 +889,11 @@ document.body.style.touchAction = 'none';
 window.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   if ((e.target as HTMLElement | null)?.closest('button')) return; // gate buttons handle themselves
-  recognizer.pointerDown(e.pointerId, e.clientX, e.clientY, e.timeStamp);
-  if (tickTimer === undefined) tickTimer = window.setInterval(() => { recognizer.tick(performance.now()); stopTick(); }, 40);
+  if (!surface.down(e.pointerId, e.clientX, e.clientY, e.timeStamp)) return;
+  if (tickTimer === undefined) tickTimer = window.setInterval(() => { surface.tick(performance.now()); stopTick(); }, 40);
 });
-window.addEventListener('pointermove', (e) => recognizer.pointerMove(e.pointerId, e.clientX, e.clientY));
-window.addEventListener('pointerup', (e) => { recognizer.pointerUp(e.pointerId, e.clientX, e.clientY, e.timeStamp); stopTick(); });
-window.addEventListener('pointercancel', (e) => { recognizer.pointerCancel(e.pointerId); stopTick(); });
+window.addEventListener('pointermove', (e) => surface.move(e.pointerId, e.clientX, e.clientY));
+window.addEventListener('pointerup', (e) => { surface.up(e.pointerId, e.clientX, e.clientY, e.timeStamp); stopTick(); });
+window.addEventListener('pointercancel', (e) => { surface.cancel(e.pointerId); stopTick(); });
 
 api.onGesture((g) => dispatchGesture(g));

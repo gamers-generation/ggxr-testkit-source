@@ -1,6 +1,6 @@
 {
   "id": "persistence",
-  "title": "Ghosting and persistence",
+  "title": "Ghosting",
   "category": "motion",
   "needs": ["motion", "flash"],
   "flavor": "both",
@@ -15,7 +15,7 @@
         { "value": "custom", "label": "Custom (below)" }
       ]
     },
-    { "key": "customSpeed", "label": "Custom speed (device px/s)", "type": "number", "default": 720, "min": 1, "max": 20000, "step": 10 },
+    { "key": "customSpeed", "showIf": { "key": "speed", "equals": "custom" }, "label": "Custom speed (device px/s)", "type": "number", "default": 720, "min": 1, "max": 20000, "step": 10 },
     {
       "key": "bfi", "label": "BFI simulation (flashes)", "type": "select", "default": "off",
       "options": [
@@ -24,7 +24,7 @@
         { "value": "quarter", "label": "1 of 4 frames black (Hz/4 flicker)" }
       ]
     },
-    { "key": "size", "label": "Ship size (device px, 0 = auto)", "type": "number", "default": 0, "min": 0, "max": 1000, "step": 8 }
+    { "key": "size", "advanced": true, "label": "Ship size (device px, 0 = auto)", "type": "number", "default": 0, "min": 0, "max": 1000, "step": 8 }
   ],
   "hotkeys": {
     "ArrowRight": "Faster (480 / 960 / 1920)",

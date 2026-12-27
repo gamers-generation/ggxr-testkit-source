@@ -35,6 +35,8 @@ export function describeDisplay(d: Display, index: number, primaryId: number, id
     primary: d.id === primaryId,
     rotation: d.rotation,
   };
+  if (d.touchSupport === 'available') desc.touch = true;
+  else if (d.touchSupport === 'unavailable') desc.touch = false;
   if (identity) desc.identity = identity;
   return desc;
 }

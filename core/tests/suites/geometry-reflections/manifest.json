@@ -1,0 +1,12 @@
+{
+  "id": "geometry-reflections",
+  "title": "Geometry & reflections",
+  "category": "clarity",
+  "flavor": "both",
+  "summary": "Check straight lines, colour fringes, reflections and glare.",
+  "description": "Keystone grid, circles and overscan, colour fringing, and bright shapes for ghosts and reflections. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "geometry",
+    "reflections"
+  ]
+}

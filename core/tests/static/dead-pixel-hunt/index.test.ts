@@ -8,6 +8,7 @@ import { pixelAt, type RGB3 } from '../_shared/frame';
 import { installFakeDom, SIZES } from '../_shared/testdom';
 import manifest from './manifest.json';
 import mod from './index';
+import { PRESETS, parseHex, presetIndexForColor, presetIndexForKey, stepIndex, toHex } from './colors';
 
 const K = (key: string, extra: object = {}) => ({ key, ...extra }) as KeyboardEvent;
 const WHITE: RGB3 = [255, 255, 255];
@@ -121,7 +122,7 @@ describe('module wiring', () => {
   it('colours step, marks persist per product and resolution, export works', async () => {
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const ident = { productCode: 'VIT0120' };
-    const env = installFakeDom(1920, 1080, 1, { color: '#ffffff', zoom: '8' }, ident);
+    const env = installFakeDom(1920, 1080, 1, { color: '#ffffff', zoom: '8', loupe: true }, ident);
     try {
       mod.mount(env.el, env.ctx);
       expect(env.canvases.length).toBe(2);
@@ -136,7 +137,7 @@ describe('module wiring', () => {
       expect(env.huds.at(-1)).toContain('C #00ffff');
       mod.gesture!('swipe-up');
       expect(env.huds.at(-1)).toContain('16x');
-      mod.gesture!('swipe-down'); mod.gesture!('swipe-down'); mod.gesture!('swipe-down');
+      mod.gesture!('swipe-down'); mod.gesture!('swipe-down');
       expect(env.huds.at(-1)).toContain('4x');
       // mark with no pointer yet
       mod.key!(K('m'));
@@ -173,7 +174,7 @@ describe('module wiring', () => {
     } finally { env.restore(); }
   });
   it('uses "unknown" when no product code and reloads saved marks', () => {
-    const env = installFakeDom(1920, 1080, 1, { color: '#ff0000' });
+    const env = installFakeDom(1920, 1080, 1, { color: '#ff0000', loupe: true });
     try {
       env.store.set('ggxr.deadpixels.unknown.1920x1080', '[{"x":3,"y":4}]');
       mod.mount(env.el, env.ctx);
@@ -181,5 +182,70 @@ describe('module wiring', () => {
       expect(env.huds.at(-1)).toContain('R #ff0000');
       mod.unmount();
     } finally { env.restore(); }
+  });
+});
+
+describe('solid colour (loupe off)', () => {
+  it('manifest: any colour, loupe off by default', () => {
+    expect(manifest.params[0]).toMatchObject({ key: 'color', type: 'color', default: '#ffffff' });
+    expect(manifest.params[1]).toMatchObject({ key: 'loupe', type: 'boolean', default: false });
+    for (const p of PRESETS) expect(manifest.description).toContain(p.hex);
+  });
+  for (const [w, h] of [[1920, 1080], [3840, 2160]] as const) {
+    it(`${w}x${h}: every pixel is the exact code, saved marks are not drawn`, () => {
+      for (const [hex, rgb] of [...PRESETS.map((p) => [p.hex, parseHex(p.hex)!] as const), ['#123456', { r: 0x12, g: 0x34, b: 0x56 }] as const]) {
+        const env = installFakeDom(w, h, 1, { color: hex, loupe: false });
+        try {
+          env.store.set(`ggxr.deadpixels.unknown.${w}x${h}`, '[{"x":30,"y":40}]');
+          mod.mount(env.el, env.ctx);
+          const put = env.canvases[0].puts.at(-1)!;
+          const want = new Uint32Array(new Uint8Array([rgb.r, rgb.g, rgb.b, 255]).buffer)[0];
+          expect(put.w).toBe(w);
+          expect(new Uint32Array(put.data.buffer).every((v) => v === want), hex).toBe(true);
+          mod.unmount();
+        } finally { env.restore(); }
+      }
+    });
+  }
+  it('keys and gestures step the colours; swipe up and down turn the loupe on and off', () => {
+    const env = installFakeDom(1920, 1080, 1, { color: '#ff0000', zoom: '4' });
+    try {
+      mod.mount(env.el, env.ctx);
+      expect(env.huds.at(-1)).toContain('#ff0000');
+      expect(env.huds.at(-1)).toContain('loupe off');
+      expect(mod.gesture!('long-press')).toBe(false);
+      expect(mod.gesture!('swipe-down')).toBe(false);
+      expect(mod.key!(K('m'))).toBe(false);
+      mod.gesture!('swipe-left');
+      expect(env.huds.at(-1)).toContain('#00ff00');
+      mod.gesture!('swipe-right'); mod.gesture!('swipe-right');
+      expect(env.huds.at(-1)).toContain('#000000');
+      expect(mod.gesture!('swipe-up')).toBe(true);
+      expect(env.ctx.params.loupe).toBe(true);
+      expect(env.huds.at(-1)).toContain('4x');
+      expect(mod.gesture!('swipe-down')).toBe(true);
+      expect(env.huds.at(-1)).toContain('loupe off');
+      mod.unmount();
+    } finally { env.restore(); }
+  });
+  it('steps from a custom colour to the first or last preset', () => {
+    expect([stepIndex(-1, 1), stepIndex(-1, -1), stepIndex(7, 1), stepIndex(0, -1)]).toEqual([0, 7, 0, 7]);
+  });
+});
+
+describe('parseHex and presets', () => {
+  it('parses #rrggbb and #rgb, rejects the rest, round-trips', () => {
+    expect(parseHex('#ff8000')).toEqual({ r: 255, g: 128, b: 0 });
+    expect(parseHex('#f0a')).toEqual({ r: 255, g: 0, b: 170 });
+    for (const s of ['', 'ff0000', '#ff00', '#gg0000', 'red', undefined, 42]) expect(parseHex(s)).toBeNull();
+    for (const p of PRESETS) expect(toHex(parseHex(p.hex)!)).toBe(p.hex);
+  });
+  it('are the documented codes in order, keys 1-8', () => {
+    expect(PRESETS.map((p) => [p.key, p.hex])).toEqual([
+      ['R', '#ff0000'], ['G', '#00ff00'], ['B', '#0000ff'], ['C', '#00ffff'],
+      ['M', '#ff00ff'], ['Y', '#ffff00'], ['W', '#ffffff'], ['K', '#000000'],
+    ]);
+    expect([presetIndexForKey('1'), presetIndexForKey('8'), presetIndexForKey('9')]).toEqual([0, 7, -1]);
+    expect(presetIndexForColor({ r: 254, g: 255, b: 0 })).toBe(-1);
   });
 });

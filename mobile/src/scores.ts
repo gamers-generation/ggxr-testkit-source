@@ -16,6 +16,9 @@ export interface KV { getItem(k: string): string | null; setItem(k: string, v: s
 /** The toggle; anything but an explicit "on" is off. */
 export function powerEnabled(kv: KV): boolean { try { return kv.getItem(POWER_ON_KEY) === 'on'; } catch { return false; } }
 
+/** How many device cards are saved (scores and estimated power), whatever the power toggle says. */
+export function savedCards(kv: KV): number { return cardsIn(kv, STORE_KEY).load().length + cardsIn(kv, POWER_KEY).load().length; }
+
 /** Cards in one localStorage key; the list stays in memory when the storage is full. */
 function cardsIn(kv: KV, key: string): CardStore {
   let cache: DeviceScorecard[] | null = null;

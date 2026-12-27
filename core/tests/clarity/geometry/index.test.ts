@@ -82,6 +82,6 @@ describe('geometry pixel values', () => {
   it('manifest documents codes', () => {
     expect(manifest.id).toBe('geometry');
     for (const c of ['#ff0000', '#00ff00', '#0000ff', '#ffffff', '#000000', '#ff8000']) expect(manifest.description).toContain(c);
-    expect(manifest.params[0].key).toBe('cell');
+    expect(manifest.params.map((p) => p.key)).toContain('cell');
   });
 });

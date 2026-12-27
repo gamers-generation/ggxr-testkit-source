@@ -1,6 +1,6 @@
 {
   "id": "frame-skip-grid",
-  "title": "Frame-skip grid",
+  "title": "Skip grid",
   "category": "motion",
   "needs": ["motion"],
   "flavor": "both",

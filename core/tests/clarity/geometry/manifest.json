@@ -1,10 +1,50 @@
 {
   "id": "geometry",
-  "title": "Geometry and overscan",
+  "title": "Geometry",
   "category": "clarity",
   "flavor": "both",
-  "description": "A keystone and linearity grid, aspect-ratio circles, overscan markers and edge markers on black, all in exact device pixels. Background #000000. Grid: 1 px lines every N px (param, default 60) centred on the screen; minor lines #404040 (64,64,64), every 5th line #808080 (128,128,128), centre axes #ffffff. Circles: 1 px #ffff00 outline circles in true device pixels (one big circle of radius 0.4 x height, one of radius 2 cells, four small ones of radius 0.1 x height) with their #00ff00 inscribed squares; on a correct display the circles are round and the squares are square, and the square sides touch the circle at four points. Overscan markers: 1 px outlines at 1% #ff8000, 2% #00ffff and 5% #ff00ff, plus a 0% label for the screen edge; the percentage is the TOTAL overscan, so each side is inset by pct/200 of that dimension (a 5% outline sits 2.5% in from every edge). Any part of the outline you cannot see is cropped by the display. Edge markers: the very edge pixels, 1 px wide: top row #ff0000, bottom row #00ff00, left column #0000ff, right column #ffffff (corners belong to the top and bottom rows). If an edge line is missing, the display is cropping or scaling the picture.",
+  "description": "Two patterns, chosen with 'Pattern'. GEOMETRY AND OVERSCAN: A keystone and linearity grid, aspect-ratio circles, overscan markers and edge markers on black, all in exact device pixels. Background #000000. Grid: 1 px lines every N px (param, default 60) centred on the screen; minor lines #404040 (64,64,64), every 5th line #808080 (128,128,128), centre axes #ffffff. Circles: 1 px #ffff00 outline circles in true device pixels (one big circle of radius 0.4 x height, one of radius 2 cells, four small ones of radius 0.1 x height) with their #00ff00 inscribed squares; on a correct display the circles are round and the squares are square, and the square sides touch the circle at four points. Overscan markers: 1 px outlines at 1% #ff8000, 2% #00ffff and 5% #ff00ff, plus a 0% label for the screen edge; the percentage is the TOTAL overscan, so each side is inset by pct/200 of that dimension (a 5% outline sits 2.5% in from every edge). Any part of the outline you cannot see is cropped by the display. Edge markers: the very edge pixels, 1 px wide: top row #ff0000, bottom row #00ff00, left column #0000ff, right column #ffffff (corners belong to the top and bottom rows). If an edge line is missing, the display is cropping or scaling the picture. CHROMATIC ABERRATION GRID: A white 1 px grid, crosshairs, small dots and radial lines on black, for spotting lateral colour fringes (red or blue edges on white lines) that grow toward the edges of the optics. Two views (arrows or Space, or swipe: left or tap = next, right = previous): white #ffffff on black #000000, and the inverse (black on white). There is no antialiasing: every pixel is either #ffffff (255,255,255) or #000000 (0,0,0). Grid: 1 px lines mirrored about the centre axes (centre pixel column floor(w/2), row floor(h/2)); spacing is about the 'Grid spacing' param (default 48 px) at the centre and shrinks smoothly toward the edges (offset = half x (1-(1-i/N)^1.8)), minimum gap 3 px. 24 radial 1 px lines (every 15°) from the centre to the screen boundary (Bresenham). 3x3 px dots on a 12x7 lattice and 21 px 1 px crosshairs on a 5x3 lattice, each on a cleared 11x11 / 25x25 px plate. Any colour in the white lines on a correct black background is chromatic aberration (or panel sub-pixel layout) from the display or optics.",
   "params": [
-    { "key": "cell", "label": "Grid cell size (px)", "type": "number", "default": 60, "min": 8, "max": 400, "step": 2 }
-  ]
+    {
+      "key": "pattern",
+      "label": "Pattern",
+      "type": "select",
+      "default": "geometry",
+      "options": [
+        {
+          "value": "geometry",
+          "label": "Geometry and overscan"
+        },
+        {
+          "value": "chromatic-aberration",
+          "label": "Chromatic aberration grid"
+        }
+      ]
+    },
+    {
+      "key": "cell",
+      "showIf": { "key": "pattern", "equals": "geometry" },
+      "label": "Grid cell size (px)",
+      "type": "number",
+      "default": 60,
+      "min": 8,
+      "max": 400,
+      "step": 2
+    },
+    {
+      "key": "spacing",
+      "showIf": { "key": "pattern", "equals": "chromatic-aberration" },
+      "label": "Grid spacing at centre (px)",
+      "type": "number",
+      "default": 48,
+      "min": 8,
+      "max": 300,
+      "step": 2
+    }
+  ],
+  "hotkeys": {
+    "ArrowRight": "Chromatic aberration: invert",
+    "Space": "Chromatic aberration: invert",
+    "ArrowLeft": "Chromatic aberration: previous view"
+  }
 }

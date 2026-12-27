@@ -4,10 +4,12 @@
   "category": "audio",
   "needs": ["audio", "pack"],
   "flavor": "both",
-  "description": "Plays the pack's own music (tag 'music') for speaker listening, with a level meter (RMS and peak in dBFS). It starts with a 1 s fade-in at the volume parameter. If the pack has no music, the screen shows 'No media pack found'.",
+  "description": "Plays the pack's music (tag 'music') and your own music (\"My media\") for speaker listening, with a level meter (RMS and peak in dBFS). It starts with a 1 s fade-in at the volume parameter. If the pack has no music, the screen shows 'No media pack found'. Controller: A plays and pauses, B next, X previous, Y back; either stick seeks (left and right 1 s, up and down 10 s, hold to repeat); D-pad left and right seek 1 s, up and down change the volume.",
   "params": [
+    { "key": "filter", "label": "Playlist", "type": "select", "default": "all", "options": [
+      { "value": "all", "label": "All" }, { "value": "own", "label": "My media" } ] },
     { "key": "volume", "label": "Volume", "type": "number", "default": 0.5, "min": 0, "max": 1, "step": 0.05 },
-    { "key": "loop", "label": "Loop track", "type": "boolean", "default": false }
+    { "key": "loop", "advanced": true, "label": "Loop track", "type": "boolean", "default": false }
   ],
   "hotkeys": {
     "ArrowRight": "Next track", "ArrowLeft": "Previous track", "Space": "Pause or play",

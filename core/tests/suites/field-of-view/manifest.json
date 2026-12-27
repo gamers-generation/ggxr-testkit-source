@@ -1,0 +1,12 @@
+{
+  "id": "field-of-view",
+  "title": "Field of view",
+  "category": "optics",
+  "flavor": "both",
+  "summary": "Measure how wide the picture looks through your glasses.",
+  "description": "Field of view against real-world marks, or from a photo through the glasses. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "fov-overlay",
+    "fov-camera"
+  ]
+}

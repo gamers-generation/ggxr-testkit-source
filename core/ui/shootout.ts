@@ -11,7 +11,7 @@ import { icon } from './icons';
 import { btn, checkbox, debounce, h, labelled, numInput, select, textInput } from './dom';
 import { renderParams } from './params';
 import {
-  PRESET_ID, copyPlaylist, isPreset, newBlankPlaylist, presetPlaylist, stepTitle,
+  PRESET_ID, copyPlaylist, isPreset, newBlankPlaylist, presetPlaylist, shootoutDefaults, stepTitle,
 } from './playlist';
 import { PlaylistRunner, remainingSec, type RunnerState, type StartedRun } from './playlist-runner';
 import { searchResults } from './order';
@@ -59,6 +59,7 @@ export function initShootout(d: ShootoutDeps): Shootout {
   let editing = false;
   let pickerText = '';
   const openParams = new Set<number>();
+  const openMore = new Set<number>();
   let runSeq = 0;
   let lastLog = '';
   let tick: number | undefined;
@@ -114,8 +115,9 @@ export function initShootout(d: ShootoutDeps): Shootout {
     render();
   }
 
-  function addStep(testId: string, view?: string): void {
-    const step: PlaylistStep = { testId, durationSec: 15, slate: true, ...(view ? { view } : {}) };
+  function addStep(testId: string, picked?: string, params?: Record<string, unknown>): void {
+    const view = picked ?? byId.get(testId)?.manifest.views?.[0];
+    const step: PlaylistStep = { testId, durationSec: 15, slate: true, ...(view ? { view } : {}), ...(params ? { params: { ...params } } : {}) };
     edit((p) => { p.steps.push(step); });
   }
 
@@ -148,9 +150,10 @@ export function initShootout(d: ShootoutDeps): Shootout {
     const target = step.view ? byId.get(step.view) ?? base : base;
     const specs = target.manifest.params ?? [];
     if (specs.length === 0) { box.append(h('div', 'muted small', 'This test has no settings')); return box; }
-    const vals = { ...defaultParams(specs), ...(step.params ?? {}) };
+    const defaults = { ...defaultParams(specs), ...shootoutDefaults(step.testId) };
+    const vals = { ...defaults, ...(step.params ?? {}) };
     const form = h('div');
-    renderParams(form, readOnly ? [] : specs, vals, (key, value) => edit((p) => { p.steps[i].params = { ...(p.steps[i].params ?? {}), [key]: value }; }));
+    renderParams(form, readOnly ? [] : specs, vals, (key, value) => edit((p) => { p.steps[i].params = { ...(p.steps[i].params ?? {}), [key]: value }; }), { defaults, actions: false, open: openMore.has(i), onToggle: (open) => { if (open) openMore.add(i); else openMore.delete(i); } });
     if (readOnly) box.append(h('div', 'muted small', specs.map((s) => `${s.label}: ${String(vals[s.key])}`).join(' · ')));
     else box.append(form);
     return box;
@@ -283,7 +286,7 @@ export function initShootout(d: ShootoutDeps): Shootout {
       const rs = searchResults(d.entries, q).slice(0, 12);
       if (rs.length === 0) res.append(h('div', 'muted small', 'No match'));
       for (const r of rs) {
-        res.append(btn(`${r.title}${r.viewTitle ? `, ${r.viewTitle}` : ''}`, () => { addStep(r.id, r.view); }, 'pick'));
+        res.append(btn(`${r.title}${r.viewTitle ? `, ${r.viewTitle}` : ''}`, () => { addStep(r.id, r.view, r.params); }, 'pick'));
       }
     }
     renderPickerResults();

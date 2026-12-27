@@ -2,12 +2,14 @@
 // Shared full-screen video player used by movie-player and hdr-patterns.
 import type { Gesture, MediaItem, MediaVariant, PadEvent, TestContext, TestModule } from '../../../types';
 import { PhaseSync } from './phase';
-import { SCRUB_COARSE, SCRUB_FINE, scrubDelta, trackHold, type HoldState } from '../../../runner/gamepad';
+import { barTime, createPlayBar, type PlayBar } from './playbar';
+import { SeekStepper, seekTarget } from '../../../runner/seek';
 import { emptyPackScreen, FULL, h, MONO, releaseMedia } from './dom';
 import {
   clampVolume, detectHdr, EMPTY_PACK_MESSAGE, filterByTag, HDR_OFF_MESSAGE, makeSupports, pickVariant,
   stepPlaylist, variantUrl, type Pick,
 } from './playlist';
+import { alignToHost, isMissing, missingMessage, readSyncList } from '../../../media/sync-list';
 
 export interface HudState {
   title: string; index: number; total: number;
@@ -25,7 +27,7 @@ export function hudLines(s: HudState): string[] {
   const hdrYes = !!v?.hdr && s.hdrActive;
   const lines = [
     `${s.index + 1}/${s.total}  ${s.title}`,
-    `codec ${v ? v.codec : 'n/a'}  ${res}  HDR: ${hdrYes ? 'yes' : v?.hdr ? 'no (variant is HDR but display HDR is off)' : 'no'}`,
+    `codec ${v ? v.codec : 'n/a'}  ${res}  HDR: ${v?.hdrUnknown ? 'unknown' : hdrYes ? 'yes' : v?.hdr ? 'no (variant is HDR but display HDR is off)' : 'no'}`,
     `dropped frames ${s.dropped ?? '?'}${s.totalFrames !== undefined ? ` / ${s.totalFrames}` : ''}  vol ${Math.round(s.volume * 100)}%${s.muted ? ' (muted)' : ''}${s.paused ? '  PAUSED' : ''}`,
   ];
   if (s.extra?.length) lines.push(...s.extra);
@@ -41,9 +43,16 @@ export interface PlayerCfg {
   extra?(item: MediaItem): string[];
   /** hdr-patterns: show a warning screen instead of playing when HDR is off. Playing SDR fallback needs an acknowledge. */
   requireHdr?: boolean;
-  /** Draw an on-screen info overlay (movie-player). Pattern tests keep the pattern clean: HUD only. */
+  /** Draw an on-screen info overlay and the playback bar (movie-player). Pattern tests keep the pattern clean: HUD only. */
   overlay?: boolean;
+  /** Playlists LB / RB (PageUp / PageDown) step through: the filter values with their names. */
+  playlists?: readonly { value: string; label: string }[];
+  /** Items with one of these tags stay out of the "All" list (test patterns); their own playlists still have them. */
+  notInAll?: readonly string[];
 }
+
+/** Shown when a synced (LAN or timed) run is asked to seek: one device cannot move on its own. */
+export const SYNC_SEEK_MESSAGE = 'Synced playback: this device cannot seek on its own';
 
 const str = (v: unknown, d: string) => (typeof v === 'string' ? v : d);
 const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
@@ -73,16 +82,17 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
   let loop = true;
   let muted = false;
   let volume = 0.8;
-  let idCard = true;
+  let idCard = false;
   let filter = 'all';
   let tickN = 0;
   let timer: ReturnType<typeof setInterval> | null = null;
   let cardTimer: ReturnType<typeof setTimeout> | null = null;
   let bannerTimer: ReturnType<typeof setTimeout> | null = null;
   let message = '';
+  let syncList: ReturnType<typeof readSyncList> = null;
   let sync: PhaseSync | null = null;
-  const holdL: HoldState = { heldSec: 0 };
-  const holdR: HoldState = { heldSec: 0 };
+  const seeker = new SeekStepper();
+  let bar: PlayBar | null = null;
 
   const current = (): MediaItem | undefined => items[index];
 
@@ -90,7 +100,7 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
     loop = bool(p.loop, true);
     muted = bool(p.muted, false);
     volume = clampVolume(num(p.volume, 0.8));
-    idCard = cfg.overlay ? bool(p.idCard, true) : false;
+    idCard = cfg.overlay ? bool(p.idCard, false) : false;
     filter = str(p.filter, 'all');
   }
 
@@ -142,6 +152,46 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
     return !!cfg.requireHdr && !hdrActive && !acked;
   }
 
+  /** After any input: the playback bar, or (over patterns) a short HUD line. */
+  function showInput(note?: string): void {
+    if (!ctx || !video || items.length === 0) return;
+    if (bar) { bar.show(note ?? ''); return; }
+    const t = `${current()?.title ?? ''}  ${barTime(video.currentTime, video.duration)}${note ? `  ${note}` : ''}`;
+    ctx.flashHud?.(t);
+  }
+
+  /** Step seek. Play or pause stays as it is. */
+  function seek(seconds: number): void {
+    if (!ctx || !video || !video.src || items.length === 0 || warningNeeded()) return;
+    if (typeof ctx.startAtMs === 'number') { showInput(SYNC_SEEK_MESSAGE); return; }
+    video.currentTime = seekTarget(video.currentTime, seconds, video.duration);
+    showInput();
+  }
+
+  /** Previous / next playlist that has something to play. */
+  function stepList(d: 1 | -1): boolean {
+    const lists = cfg.playlists ?? [];
+    if (!ctx || lists.length === 0) return false;
+    if (syncList) { showInput('Synced playback: the host picks the playlist'); return true; }
+    const all = cfg.listItems(ctx, ctx.params);
+    const at = Math.max(0, lists.findIndex((l) => l.value === filter));
+    for (let n = 1; n < lists.length; n++) {
+      const l = lists[(at + d * n + lists.length * n) % lists.length];
+      if (inList(all, l.value).length === 0) continue;
+      filter = l.value;
+      ctx.params.filter = l.value;
+      rebuild();
+      showInput(`Playlist: ${l.label}`);
+      return true;
+    }
+    return true;
+  }
+
+  function inList(all: MediaItem[], f: string): MediaItem[] {
+    const list = filterByTag(all, f);
+    return f === 'all' && cfg.notInAll ? list.filter((i) => !cfg.notInAll!.some((t) => i.tags.includes(t))) : list;
+  }
+
   function setWarning(text: string | null): void {
     if (!warnEl) return;
     warnEl.style.display = text ? 'flex' : 'none';
@@ -157,6 +207,14 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
     if (card) card.style.display = 'none';
     video.pause();
     sync?.stop(); sync = null;
+    if (isMissing(it)) {
+      setWarning(missingMessage(it.title));
+      video.removeAttribute('src');
+      message = `Not on this device: ${it.title}`;
+      ctx.hud(`${index + 1}/${items.length}  ${message}`);
+      ctx.log('missing-media', { title: it.title });
+      return;
+    }
     if (warningNeeded()) {
       setWarning(WARNING_TEXT);
       video.removeAttribute('src');
@@ -181,12 +239,14 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
       return;
     }
     setWarning(null);
+    const resumeAt = takeResume(it.id);
     if (!v) { video.removeAttribute('src'); showBanner(p.message); refreshHud(); return; }
     const url = variantUrl(ctx, it, v);
     if (!url) { message = 'File missing from the media pack'; showBanner(message); refreshHud(); return; }
     if (p.sdrFallback && !cfg.requireHdr) showBanner(HDR_OFF_MESSAGE); else showBanner('');
     video.preload = 'auto';
     video.src = url;
+    if (resumeAt) video.currentTime = resumeAt.time;
     applyAv();
     flashCard(it);
     refreshHud();
@@ -205,12 +265,20 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
         log: (n, d) => c.log(n, d),
       });
       sync.start();
-    } else {
+    } else if (!resumeAt?.paused) {
       try { await video.play(); } catch {
         message = 'Playback did not start (press Space)';
       }
     }
     if (tok === token) refreshHud();
+  }
+
+  /** The position handed over from another screen, once, for the item it belongs to. */
+  function takeResume(id: string): { time: number; paused: boolean } | null {
+    const r = ctx?.resume;
+    if (!r || r.item !== id || typeof r.time !== 'number') return null;
+    delete ctx!.resume;
+    return { time: r.time, paused: r.paused === true };
   }
 
   function step(d: 1 | -1): boolean {
@@ -238,11 +306,29 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
   function rebuild(): void {
     if (!ctx) return;
     const all = cfg.listItems(ctx, ctx.params);
-    items = filterByTag(all, filter);
-    index = 0;
-    if (all.length === 0) return;
-    if (items.length === 0) { message = `No items match "${filter}"`; ctx.hud(message); return; }
+    items = playlist(all);
+    index = Math.max(0, items.findIndex((i) => i.id === ctx?.resume?.item));
+    if (typeof ctx.resume?.volume === 'number') volume = clampVolume(ctx.resume.volume);
+    if (all.length === 0 && items.length === 0) return;
+    if (items.length === 0) {
+      message = filter === 'own' ? 'No videos in My media: add some in the Media menu'
+        : filter === 'all' ? 'No videos here: add your own in the Media menu, or pick another playlist' : `No items match "${filter}"`;
+      token++;
+      sync?.stop(); sync = null;
+      video?.pause();
+      video?.removeAttribute('src');
+      setWarning(message);
+      ctx.hud(message);
+      return;
+    }
+    setWarning(null);
     void load();
+  }
+
+  /** This device's playlist; in a synced run with "My media" files, in the host's order. */
+  function playlist(all: MediaItem[]): MediaItem[] {
+    const host = syncList;
+    return host ? alignToHost(all, host, 'video') : inList(all, filter);
   }
 
   function onTick(): void {
@@ -263,9 +349,10 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
     mount(el, context) {
       ctx = context; token = 0; tickN = 0; acked = false; showInfo = false; message = '';
       readParams(context.params);
+      syncList = readSyncList(context.params);
       hdrActive = detectHdr(context);
       const all = cfg.listItems(context, context.params);
-      if (all.length === 0) {
+      if (all.length === 0 && !syncList) {
         emptyEl = emptyPackScreen(el);
         context.hud(EMPTY_PACK_MESSAGE);
         return;
@@ -285,6 +372,8 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
         'background:#101010;color:#ffd54a;font:600 28px system-ui,sans-serif;padding:6vw');
       root.append(card, banner, infoEl, warnEl);
       el.appendChild(root);
+      seeker.reset();
+      if (cfg.overlay) bar = createPlayBar(root, () => (video && current() ? { title: current()!.title, position: video.currentTime, duration: video.duration } : null));
       video.addEventListener('error', () => {
         message = 'Video error: the file could not be decoded';
         ctx?.log('playback', { error: true, item: current()?.id });
@@ -301,46 +390,61 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
       ctx.params = params;
       readParams(params);
       applyAv();
+      // The host sends a new list with a new filter; without one, a changed filter drops the old list.
+      const next = readSyncList(params);
+      if (next) syncList = next; else if (filter !== prevFilter) syncList = null;
       if (filter !== prevFilter) rebuild(); else refreshHud();
     },
 
     key(e) {
-      if (e.ctrlKey || e.metaKey || e.altKey || !ctx || items.length === 0) return false;
-      switch (e.key) {
-        case 'ArrowRight': return step(1);
-        case 'ArrowLeft': return step(-1);
-        case ' ': case 'Spacebar': return togglePause();
-        case 'Enter': if (warningNeeded()) return togglePause(); return false;
-        case 'ArrowUp': return setVolume(volume + 0.05);
-        case 'ArrowDown': return setVolume(volume - 0.05);
-        case 'i': case 'I': showInfo = !showInfo; refreshHud(); return true;
-        default: return false;
-      }
+      if (e.ctrlKey || e.metaKey || e.altKey || !ctx) return false;
+      // Playlists work from an empty list too (that is how to get out of it).
+      if (e.key === 'PageDown') return stepList(1);
+      if (e.key === 'PageUp') return stepList(-1);
+      if (items.length === 0) return false;
+      const used = ((): boolean => {
+        switch (e.key) {
+          case 'ArrowRight': return step(1);
+          case 'ArrowLeft': return step(-1);
+          case ' ': case 'Spacebar': return togglePause();
+          case 'Enter': if (warningNeeded()) return togglePause(); return false;
+          case 'ArrowUp': return setVolume(volume + 0.05);
+          case 'ArrowDown': return setVolume(volume - 0.05);
+          case 'i': case 'I': showInfo = !showInfo; refreshHud(); return true;
+          default: return false;
+        }
+      })();
+      if (used) showInput();
+      return used;
     },
 
-    /** Controller sticks: left = scrub (speed follows deflection, ramps up when held), right = fine scrub. A phase-locked
-     *  (synced) run is never seeked. */
+    /** Controller sticks (and D-pad left / right): seek in steps. Always claimed, so the sticks never change settings. */
     pad(e: PadEvent) {
-      const used = ctx && video && items.length > 0 && !sync && !warningNeeded();
-      const d = scrubDelta(e.lx, e.dtSec, holdL.heldSec, SCRUB_COARSE) + scrubDelta(e.rx, e.dtSec, holdR.heldSec, SCRUB_FINE);
-      trackHold(holdL, e.lx, e.dtSec); // the ramp counts from the next frame on
-      trackHold(holdR, e.rx, e.dtSec);
-      if (!used || !video || d === 0) return false;
-      const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : Infinity;
-      video.currentTime = Math.min(dur, Math.max(0, video.currentTime + d));
+      const d = seeker.step(e, e.dtSec);
+      if (d !== 0) seek(d);
       return true;
     },
 
     gesture(g: Gesture) {
       if (!ctx || items.length === 0) return false;
-      switch (g) {
-        case 'swipe-left': return step(1);
-        case 'swipe-right': return step(-1);
-        case 'tap': return togglePause();
-        case 'swipe-up': return setVolume(volume + 0.05);
-        case 'swipe-down': return setVolume(volume - 0.05);
-        default: return false;
-      }
+      const used = ((): boolean => {
+        switch (g) {
+          case 'swipe-left': return step(1);
+          case 'swipe-right': return step(-1);
+          case 'tap': return togglePause();
+          case 'swipe-up': return setVolume(volume + 0.05);
+          case 'swipe-down': return setVolume(volume - 0.05);
+          default: return false;
+        }
+      })();
+      if (used) showInput();
+      return used;
+    },
+
+    snapshot() {
+      const it = current();
+      if (!it || !video) return null;
+      return { item: it.id, time: video.currentTime || 0, paused: video.paused, volume, localOnly: video.src.startsWith('blob:') };
     },
 
     unmount() {
@@ -350,6 +454,8 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
       if (cardTimer) clearTimeout(cardTimer);
       if (bannerTimer) clearTimeout(bannerTimer);
       timer = null; cardTimer = null; bannerTimer = null;
+      bar?.hide();
+      bar = null;
       releaseMedia(video);
       root?.remove();
       emptyEl?.remove();

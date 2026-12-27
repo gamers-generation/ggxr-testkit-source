@@ -1,6 +1,6 @@
 {
   "id": "pursuit",
-  "title": "Pursuit (GG badge)",
+  "title": "Pursuit",
   "category": "motion",
   "needs": ["motion"],
   "flavor": "both",
@@ -15,8 +15,8 @@
         { "value": "custom", "label": "Custom (below)" }
       ]
     },
-    { "key": "customSpeed", "label": "Custom speed (device px/s)", "type": "number", "default": 720, "min": 1, "max": 20000, "step": 10 },
-    { "key": "lock", "label": "Lock to refresh (integer px/frame)", "type": "boolean", "default": true },
+    { "key": "customSpeed", "showIf": { "key": "speed", "equals": "custom" }, "label": "Custom speed (device px/s)", "type": "number", "default": 720, "min": 1, "max": 20000, "step": 10 },
+    { "key": "lock", "advanced": true, "label": "Lock to refresh (integer px/frame)", "type": "boolean", "default": true },
     {
       "key": "bg", "label": "Background", "type": "select", "default": "checker",
       "options": [
@@ -27,8 +27,8 @@
         { "value": "text", "label": "Text page" }
       ]
     },
-    { "key": "tracking", "label": "Tracking aid (line pair)", "type": "boolean", "default": false },
-    { "key": "size", "label": "Object size (device px)", "type": "number", "default": 192, "min": 16, "max": 1200, "step": 8 }
+    { "key": "tracking", "advanced": true, "label": "Tracking aid (line pair)", "type": "boolean", "default": false },
+    { "key": "size", "advanced": true, "label": "Object size (device px)", "type": "number", "default": 192, "min": 16, "max": 1200, "step": 8 }
   ],
   "hotkeys": {
     "ArrowRight": "Faster (480 / 960 / 1920)",

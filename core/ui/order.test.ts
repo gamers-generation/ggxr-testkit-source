@@ -1,74 +1,58 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, expect, it } from 'vitest';
-import { buildGroups, groupOfCategory, mapToListed, matchesSearch, navOrder, parseIdList, pushRecent, QUICK_CHECK, searchResults, splitDescription, stepId, toggleFavourite, type Entry } from './order';
+import { buildGroups, groupOfId, mapToListed, matchesSearch, navOrder, parseIdList, pushRecent, searchResults, splitDescription, stepId, toggleFavourite, type Entry } from './order';
 
 const e = (id: string, category: string, title = id, extra: Partial<Entry> = {}): Entry => ({ manifest: { id, title, category: category as never }, ...extra });
 const entries: Entry[] = [
-  e('solid-color', 'pixel', 'Solid colour'),
-  e('uniformity-black', 'pixel', 'Uniformity & black level', { }),
+  e('pixels', 'pixel', 'Pixels'),
+  e('uniformity-black', 'pixel', 'Uniformity & black level'),
   e('uniformity', 'pixel', 'Uniformity greys', { hidden: true, parentSuite: 'uniformity-black' }),
   e('near-black-white', 'pixel', 'Near-black / white', { hidden: true, parentSuite: 'uniformity-black' }),
-  e('apl-windows', 'pixel', 'APL windows'),
-  e('dead-pixel-hunt', 'pixel', 'Dead-pixel hunt'),
-  e('color-bars', 'color', 'Colour bars'),
-  e('gamut-hdr-info', 'hdr', 'Gamut / HDR info'),
+  e('hdr-brightness', 'pixel', 'APL windows'),
+  e('colour-check', 'color', 'Colour & gamma'),
   e('frame-timing', 'motion', 'Frame timing'),
-  e('cadence-24p', 'motion', 'Cadence'),
-  e('text-clarity', 'clarity', 'Text clarity'),
-  e('fov-overlay', 'optics', 'FOV'),
+  e('motion-clarity', 'motion', 'Motion clarity'),
+  e('sharpness-text', 'clarity', 'Text clarity'),
+  e('field-of-view', 'optics', 'FOV'),
   e('movie-player', 'media', 'Movie player'),
   e('audio-check', 'audio', 'Audio'),
   e('weird', 'zzz', 'Weird'),
 ];
 
 describe('buildGroups', () => {
-  it('puts Quick check first in the fixed order, skipping missing and hidden ids silently', () => {
-    const g = buildGroups(entries, [], []);
-    expect(g[0].key).toBe('quick');
-    expect(g[0].ids).toEqual(['solid-color', 'uniformity-black', 'frame-timing', 'text-clarity', 'fov-overlay', 'apl-windows']);
-    expect(QUICK_CHECK[1]).toBe('uniformity-black');
-    expect(g[0].ids).not.toContain('uniformity'); // hidden
-  });
-  it('lists each test once: the four groups hold only the rest, sorted by title, hidden tests excluded', () => {
-    const g = buildGroups(entries, [], []);
-    expect(g.filter((x) => x.key.startsWith('cat:')).map((x) => x.title)).toEqual(['Panel & colour', 'Motion', 'Media & audio', 'Other']);
+  it('is the catalog: five groups in its order, no Recent or Quick check copies, views excluded', () => {
+    const g = buildGroups(entries, []);
+    expect(g.map((x) => x.title)).toEqual(['Panel & colour', 'Clarity & XR', 'Motion', 'Media', 'Other']);
+    expect(g[0].ids).toEqual(['pixels', 'uniformity-black', 'hdr-brightness', 'colour-check']);
     const all = g.flatMap((x) => x.ids);
     expect(new Set(all).size).toBe(all.length);
-    expect(all).not.toContain('uniformity');
-    expect(all).not.toContain('near-black-white');
-    expect(g.find((x) => x.key === 'cat:panel-colour')?.ids).toEqual(['color-bars', 'dead-pixel-hunt', 'gamut-hdr-info']);
-    expect(g.find((x) => x.key === 'cat:media-audio')?.ids).toEqual(['audio-check', 'movie-player']);
-    expect(g.find((x) => x.key === 'cat:other')?.ids).toEqual(['weird']);
+    expect(all).not.toContain('uniformity'); // hidden
+    expect(g.at(-1)?.ids).toEqual(['weird']);
   });
-  it('maps categories to the four groups', () => {
-    expect(groupOfCategory('pixel').title).toBe('Panel & colour');
-    expect(groupOfCategory('color').title).toBe('Panel & colour');
-    expect(groupOfCategory('hdr').title).toBe('Panel & colour');
-    expect(groupOfCategory('clarity').title).toBe('Clarity & optics');
-    expect(groupOfCategory('optics').title).toBe('Clarity & optics');
-    expect(groupOfCategory('motion').title).toBe('Motion');
-    expect(groupOfCategory('audio').title).toBe('Media & audio');
-    expect(groupOfCategory('media').title).toBe('Media & audio');
+  it('shows Favourites first only when there are any; a favourite appears once more', () => {
+    expect(buildGroups(entries, []).some((x) => x.key === 'favourites')).toBe(false);
+    expect(buildGroups(entries, ['gone']).some((x) => x.key === 'favourites')).toBe(false);
+    const g = buildGroups(entries, ['uniformity', 'uniformity-black', 'gone', 'pixels']);
+    expect(g[0]).toMatchObject({ key: 'favourites', ids: ['uniformity-black', 'pixels'] });
+    expect(g.flatMap((x) => x.ids).filter((id) => id === 'pixels')).toHaveLength(2);
   });
-  it('Favourites/Recent map hidden tests to their suite, dedupe and drop unknown ids', () => {
-    const g = buildGroups(entries, ['uniformity', 'uniformity-black', 'gone', 'solid-color'], ['near-black-white', 'gone', 'solid-color']);
-    expect(g.map((x) => x.key).slice(0, 3)).toEqual(['favourites', 'recent', 'quick']);
-    expect(g[0].ids).toEqual(['uniformity-black', 'solid-color']);
-    expect(g[1].ids).toEqual(['uniformity-black', 'solid-color']);
-    expect(buildGroups(entries, ['gone'], []).some((x) => x.key === 'favourites')).toBe(false);
+  it('names the group of an entry', () => {
+    expect(groupOfId('pixels').title).toBe('Panel & colour');
+    expect(groupOfId('latency-flash').title).toBe('Filming tools');
+    expect(groupOfId('weird').title).toBe('Other');
   });
-  it('works with no entries', () => { expect(buildGroups([], [], [])).toEqual([]); });
+  it('works with no entries', () => { expect(buildGroups([], [])).toEqual([]); });
   it('mapToListed', () => {
-    expect(mapToListed(['uniformity', 'near-black-white', 'x', 'apl-windows'], entries)).toEqual(['uniformity-black', 'apl-windows']);
+    expect(mapToListed(['uniformity', 'near-black-white', 'x', 'hdr-brightness'], entries)).toEqual(['uniformity-black', 'hdr-brightness']);
   });
 });
 
 describe('navOrder / stepId', () => {
-  it('is quick check then the rest, each listed test once', () => {
+  it('is the sidebar order, each listed test once', () => {
     const o = navOrder(entries);
     expect(new Set(o).size).toBe(o.length);
     expect(o.length).toBe(entries.filter((x) => !x.hidden).length);
-    expect(o[0]).toBe('solid-color');
+    expect(o[0]).toBe('pixels');
   });
   it('wraps and handles unknown current', () => {
     expect(stepId(['a', 'b', 'c'], 'c', 1)).toBe('a');
@@ -100,10 +84,11 @@ describe('favourites / recent', () => {
 describe('search', () => {
   it('matches title, id, category and group', () => {
     const solid = entries[0];
-    expect(matchesSearch(solid, 'solid')).toBe(true);
-    expect(matchesSearch(solid, 'SOLID-COLOR')).toBe(true);
+    expect(matchesSearch(solid, 'pixels')).toBe(true);
+    expect(matchesSearch(solid, 'PIXELS')).toBe(true);
     expect(matchesSearch(solid, 'pixel')).toBe(true);
     expect(matchesSearch(solid, 'panel')).toBe(true);
+    expect(matchesSearch(entries[2], 'colour')).toBe(true); // a view is found by its suite's group
     expect(matchesSearch(solid, 'motion')).toBe(false);
     expect(matchesSearch(solid, '')).toBe(true);
   });

@@ -20,23 +20,36 @@
         <span id="measured-chip" class="rd-live" hidden></span>
         <span class="caret ico" data-icon="chevron-down"></span>
       </button>
-      <button id="media-btn" class="readout media-chip" type="button" aria-expanded="false" aria-controls="media-pop" title="Media pack, own media, credits">
-        <span class="lbl">Media</span>
-        <span id="media-line">none</span>
-        <span class="caret ico" data-icon="chevron-down"></span>
-      </button>
-      <button id="shootout-btn" class="bar-btn" type="button" aria-pressed="false" title="Playlist runner: filming sequence with a sync slate and a burned-in label">Shootout</button>
+      <span id="swap-wrap" class="swap-wrap">
+        <button id="swap-btn" class="bar-btn swap-btn" type="button" aria-label="Swap displays" disabled><span data-icon="arrow-left-right"></span><span class="swap-text">Swap<span class="swap-long"> displays</span></span></button>
+        <span id="swap-why" class="swap-why" hidden></span>
+      </span>
+      <button id="lan-state" class="bar-btn lan-state" type="button" title="LAN sync is on" hidden></button>
       <button id="scorecard-btn" class="bar-btn" type="button" aria-pressed="false" title="Results per device: claimed and measured, export">Scorecard</button>
-      <button id="lan-btn" class="readout lan-chip" type="button" aria-expanded="false" aria-controls="lan-pop" title="LAN sync: start tests together on several devices">
-        <span class="lbl">LAN</span>
-        <span id="lan-line">off</span>
-        <span class="caret ico" data-icon="chevron-down"></span>
-      </button>
       <span class="spacer"></span>
-      <button id="pad-chip" class="bar-btn pad-chip" type="button" title="Controller: layout, button remap, hints"><span data-icon="gamepad"></span><span id="pad-chip-text">Controller</span></button>
+      <button id="menu-btn" class="bar-btn menu-btn" type="button" aria-expanded="false" aria-controls="menu-pop">Menu<span class="caret ico" data-icon="chevron-down"></span></button>
     </div>
     <div id="pacing-bar" class="pacing-warn" hidden></div>
+    <div id="swap-note" class="pacing-warn" role="status" hidden></div>
   </header>
+
+  <div id="menu-pop" hidden>
+    <div class="view-switch" role="group" aria-label="View" title="Simple hides favourites, the filming tools, More options, Shootout and LAN sync. Nothing is deleted.">
+      <span>View</span>
+      <button id="view-simple" type="button" data-view="simple">Simple</button>
+      <button id="view-advanced" type="button" data-view="advanced">Advanced</button>
+    </div>
+    <button id="media-btn" class="menu-item" type="button" aria-expanded="false" aria-controls="media-pop" title="Media pack, own media">
+      <span>Media</span><span id="media-line" class="mi-sub">none</span>
+    </button>
+    <button id="shootout-btn" class="menu-item" data-adv="shootout" type="button" aria-pressed="false" title="Playlist runner: filming sequence with a sync slate and a burned-in label"><span>Shootout</span></button>
+    <button id="lan-btn" class="menu-item lan-chip" data-adv="lan-sync" type="button" aria-expanded="false" aria-controls="lan-pop" title="LAN sync: start tests together on several devices">
+      <span>LAN sync</span><span id="lan-line" class="mi-sub">off</span>
+    </button>
+    <button id="pad-chip" class="menu-item pad-chip" type="button" title="Controller: layout, button remap, hints"><span id="pad-chip-text">Controller</span></button>
+    <button id="updates-btn" class="menu-item" type="button" aria-expanded="false" aria-controls="about-pop"><span>Updates</span></button>
+    <button id="about-btn" class="menu-item" type="button" title="Credits and licences"><span>About</span></button>
+  </div>
 
   <div id="display-pop" hidden>
     <h2>Target display</h2>
@@ -62,16 +75,18 @@
     </div>
     <h2 class="sub-h">Packs</h2>
     <div id="packs-box" class="info"></div>
-    <h2 class="sub-h">Your own media</h2>
+    <h2 class="sub-h">My media</h2>
+    <div id="mymedia-box"></div>
+    <h3 class="sub-h mm-folders">Folders read in place</h3>
     <div id="own-list" class="info"></div>
     <div class="row">
       <button id="btn-own-folder" type="button">Add a media folder</button>
     </div>
-    <h2 class="sub-h">About and updates</h2>
+  </div>
+
+  <div id="about-pop" hidden>
+    <h2>Updates</h2>
     <div id="about-box" class="info"></div>
-    <div class="row">
-      <button id="btn-credits" type="button">Credits and licences</button>
-    </div>
   </div>
 
   <div id="lan-pop" hidden></div>
@@ -147,7 +162,7 @@
         <div class="start-buttons">
           <button id="start-quick" class="big primary" type="button"><span class="big-title">Quick check</span><small id="start-quick-sub"></small></button>
           <button id="start-last" class="big" type="button"><span class="big-title">Last test</span><small id="start-last-sub"></small></button>
-          <button id="start-fav" class="big" type="button"><span class="big-title"><span data-icon="star"></span>Favourites</span><small id="start-fav-sub"></small></button>
+          <button id="start-fav" class="big" data-adv="favourites" type="button"><span class="big-title"><span data-icon="star"></span>Favourites</span><small id="start-fav-sub"></small></button>
         </div>
         <p class="muted small">Pick a test from the list, or search with <kbd>Ctrl</kbd> <kbd>K</kbd></p>
       </div>
@@ -157,9 +172,7 @@
           <h2 id="test-title"></h2>
           <button id="info-btn" class="icon-btn" type="button" aria-expanded="false" title="Full description, keys and controller hints" aria-label="Info"><span data-icon="info"></span></button>
           <div class="title-actions">
-            <button id="remote-btn" class="toggle" type="button" aria-pressed="false" title="Show the on-screen touch pad">Remote</button>
             <button id="btn-open" class="primary" type="button">Open test</button>
-            <button id="btn-close" type="button" disabled>Close test</button>
           </div>
         </div>
         <p id="test-desc" class="desc"></p>
@@ -170,14 +183,13 @@
         <div id="param-form"></div>
         <div id="info-panel" hidden></div>
         <div id="touchpad-wrap" hidden>
-          <div id="touchpad" tabindex="0" aria-label="Touch pad">
+          <div id="touchpad" tabindex="0" data-pad-skip aria-label="Touch pad">
             <span>Swipe here to control the test</span>
             <small>Swipe left for next, right for previous. Tap, or long-press with two fingers to close</small>
           </div>
           <div class="pad-buttons">
             <button id="pad-prev" type="button"><span data-icon="chevron-left"></span>Prev</button>
             <button id="pad-next" type="button">Next<span data-icon="chevron-right"></span></button>
-            <button id="pad-close" type="button">Close test</button>
           </div>
         </div>
       </div>

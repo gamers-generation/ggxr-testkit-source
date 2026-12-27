@@ -29,12 +29,16 @@ describe('prompt keys', () => {
 });
 
 describe('prompt controller', () => {
-  it('A = yes, B = no, Y = skip', () => {
+  it('A = yes, B = no, X = skip, Y = back one question', () => {
     expect(promptPad(yn, ['a'], -1).answers).toEqual(['y']);
     expect(promptPad(yn, ['b'], -1).answers).toEqual(['n']);
-    expect(promptPad(yn, ['y'], -1).answers).toEqual(['skip']);
+    expect(promptPad(yn, ['x'], -1).answers).toEqual(['skip']);
+    expect(promptPad(yn, ['y'], -1).answers).toEqual(['back']);
   });
-  it('D-pad picks 1..5 and A confirms', () => {
+  it('Y on the first question does nothing and does not reach the test (it would close the check)', () => {
+    expect(promptPad(first, ['y'], -1)).toEqual({ answers: [], sel: -1, rest: [] });
+  });
+  it('D-pad picks 1..5 and A confirms; B does nothing in a rating', () => {
     let r = promptPad(rating, ['right'], -1);
     expect(r.sel).toBe(2);
     r = promptPad(rating, ['right', 'right', 'right'], r.sel);
@@ -43,7 +47,7 @@ describe('prompt controller', () => {
     expect(r.sel).toBe(3);
     expect(promptPad(rating, ['a'], 3).answers).toEqual(['4']);
     expect(promptPad(rating, ['a'], -1).answers).toEqual([]);
-    expect(promptPad(rating, ['b'], 3).answers).toEqual(['back']);
+    expect(promptPad(rating, ['b'], 3)).toEqual({ answers: [], sel: 3, rest: [] });
   });
   it('LB / RB and Start still reach the test', () => {
     expect(promptPad(yn, ['lb', 'a', 'rb', 'start'], -1)).toEqual({ answers: ['y'], sel: -1, rest: ['lb', 'rb', 'start'] });

@@ -21,15 +21,19 @@ export interface RemoteState {
   current?: { testId: string; title: string; view?: string; views?: { id: string; title: string }[] };
   playlist?: { title: string; step: number; steps: number; running: boolean; remainingSec?: number };
   quick?: { question: string; options: { key: string; label: string }[] };
+  /** Swap displays: possible now, or why not. */
+  swap?: { ok: boolean; reason?: string };
 }
 
-/** Remote commands the phone can send. The main process handles gesture / closeTest / setView / padNav itself; the rest
+/** Remote commands the phone can send. The main process handles gesture / closeTest / setView / padNav / swap-displays itself; the rest
  *  is forwarded to the panel (`open`, `playlist-start`, `playlist-stop`, `playlist-next`, `quick-answer`). */
-export const REMOTE_CMDS = ['open', 'closeTest', 'setView', 'padNav', 'gesture', 'playlist-start', 'playlist-stop', 'playlist-next', 'quick-answer'] as const;
+export const REMOTE_CMDS = ['open', 'closeTest', 'setView', 'padNav', 'gesture', 'playlist-start', 'playlist-stop', 'playlist-next', 'quick-answer', 'swap-displays'] as const;
 export type RemoteCmd = (typeof REMOTE_CMDS)[number];
 
 // ---- messages sent by a peer to the host ----
-export interface HelloMsg { t: 'hello'; v: number; pin?: string; token?: string; name: string; role: PeerRole; caps: string[]; display?: PeerDisplay }
+/** `app` (version) and `ids` (test ids it can open) were added in 0.2.0; 0.1.3 ignores them and sends neither. */
+export interface AppInfo { app?: string; ids?: string[] }
+export interface HelloMsg extends AppInfo { t: 'hello'; v: number; pin?: string; token?: string; name: string; role: PeerRole; caps: string[]; display?: PeerDisplay }
 export interface PingMsg { t: 'ping'; t0: number }
 /** The peer reports its own estimate of (host clock - its clock) so the host can list it. */
 export interface ClockMsg { t: 'clock'; offsetMs: number; rttMs: number; spreadMs: number; samples: number }
@@ -39,7 +43,7 @@ export interface FailedMsg { t: 'failed'; runId: string; error: string }
 export interface RemoteMsg { t: 'remote'; cmd: string; args?: Record<string, unknown> }
 
 // ---- messages sent by the host to a peer ----
-export interface WelcomeMsg { t: 'welcome'; v: number; peerId: string; hostName: string; flavor: 'local' | 'public' }
+export interface WelcomeMsg extends AppInfo { t: 'welcome'; v: number; peerId: string; hostName: string; flavor: 'local' | 'public' }
 export interface PongMsg { t: 'pong'; t0: number; t1: number; t2: number }
 export interface PrepareMsg { t: 'prepare'; run: SyncRun; provisionalHostWallMs: number }
 export interface StartMsg { t: 'start'; runId: string; atHostWallMs: number }
@@ -114,6 +118,11 @@ export function parseRemoteState(v: unknown): RemoteState | null {
     for (const o of q.options) { if (!isObj(o) || !isStr(o.key, 20) || !isStr(o.label, 80)) return null; options.push({ key: o.key as string, label: o.label as string }); }
     out.quick = { question: q.question as string, options };
   }
+  if (v.swap !== undefined) {
+    const s = v.swap;
+    if (!isObj(s) || typeof s.ok !== 'boolean' || (s.reason !== undefined && !isStr(s.reason, 200))) return null;
+    out.swap = { ok: s.ok, ...(s.reason !== undefined ? { reason: s.reason as string } : {}) };
+  }
   return out;
 }
 
@@ -121,6 +130,12 @@ function parseDisplay(v: unknown): PeerDisplay | null | undefined {
   if (v === undefined) return undefined;
   if (!isObj(v) || !isNum(v.w) || !isNum(v.h) || !isNum(v.hz) || !isNum(v.dpr)) return null;
   return { w: v.w, h: v.h, hz: v.hz, dpr: v.dpr };
+}
+
+/** The optional version fields; anything malformed is left out rather than dropping the frame. */
+function parseAppInfo(j: Record<string, unknown>): AppInfo {
+  const ids = Array.isArray(j.ids) && j.ids.length <= 500 && j.ids.every((i) => isStr(i, 120)) ? (j.ids as string[]) : undefined;
+  return { ...(isStr(j.app, 40) ? { app: j.app } : {}), ...(ids ? { ids } : {}) };
 }
 
 /** Validate one JSON text frame. null = malformed / unknown type / wrong version (the caller drops or closes). */
@@ -138,7 +153,7 @@ export function parseMessage(raw: string): Msg | null {
       if (!Array.isArray(j.caps) || j.caps.length > 30 || !j.caps.every((c) => isStr(c, 40))) return null;
       const display = parseDisplay(j.display);
       if (display === null) return null;
-      return { t: 'hello', v: PROTOCOL_VERSION, ...(j.pin !== undefined ? { pin: j.pin } : {}), ...(j.token !== undefined ? { token: j.token as string } : {}), name: j.name, role: j.role as PeerRole, caps: j.caps as string[], ...(display ? { display } : {}) };
+      return { t: 'hello', v: PROTOCOL_VERSION, ...(j.pin !== undefined ? { pin: j.pin } : {}), ...(j.token !== undefined ? { token: j.token as string } : {}), name: j.name, role: j.role as PeerRole, caps: j.caps as string[], ...(display ? { display } : {}), ...parseAppInfo(j) };
     }
     case 'ping': return isNum(j.t0) ? { t: 'ping', t0: j.t0 } : null;
     case 'pong': return isNum(j.t0) && isNum(j.t1) && isNum(j.t2) ? { t: 'pong', t0: j.t0, t1: j.t1, t2: j.t2 } : null;
@@ -155,7 +170,7 @@ export function parseMessage(raw: string): Msg | null {
     case 'welcome':
       { const fl = normalizeFlavor(j.flavor); // an older host says 'private'
         return isId(j.peerId) && isStr(j.hostName, 80) && fl && isNum(j.v)
-          ? { t: 'welcome', v: j.v, peerId: j.peerId, hostName: j.hostName, flavor: fl } : null; }
+          ? { t: 'welcome', v: j.v, peerId: j.peerId, hostName: j.hostName, flavor: fl, ...parseAppInfo(j) } : null; }
     case 'prepare': {
       const run = parseRun(j.run);
       return run && isNum(j.provisionalHostWallMs) ? { t: 'prepare', run, provisionalHostWallMs: j.provisionalHostWallMs } : null;

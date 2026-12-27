@@ -1,6 +1,6 @@
 {
   "id": "vrr-sweep",
-  "title": "VRR frame-pacing sweep",
+  "title": "VRR sweep",
   "category": "motion",
   "needs": ["motion"],
   "flavor": "both",

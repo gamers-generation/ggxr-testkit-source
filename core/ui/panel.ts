@@ -1,21 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import './panel.css';
 import './scorecard.css';
+import './viewmode.css';
+import { applyView, firstView, isAdvancedTest, pageHidden, readView, saveView, shows, stepOrder, visibleGroups, type ViewMode } from './viewmode';
+import { initMyMedia } from './mymedia';
 import type { CreditRow, DisplayDescriptor, MediaInfo, MeasuredHz, RemoteCommand, RemoteState } from '../../app/shared';
 import type { Gesture } from '../types';
 import { pacingMessage } from '../../app/pacing';
 import { formatReportedSize, pickerName } from '../../app/display-name';
 import { GestureRecognizer } from '../runner/gestures';
-import { panelEffects, stepRepeat, type PadAction, type RepeatState } from '../runner/gamepad';
+import { panelEffects, stepRepeat, type PadAction, type PanelEffect, type RepeatState } from '../runner/gamepad';
+import { bindingName, type HintFocus } from '../runner/padconfig';
 import { sharedPad } from '../runner/padinput';
-import { adjustControl, moveFocus } from './padfocus';
+import { PadNav, PAGE_LAYER, isValueControl, type Layer } from './padfocus';
+import { panelPage } from './paddefault';
+import { backStep } from './padback';
+import { initLayoutQuestion } from './padlayout';
+import './padmode.css';
 import { PadHints } from './padhints';
 import { initPadSettings } from './padsettings';
 import { wrapIndex } from '../runner/padadjust';
 import { discoverTests, isSuite, type RegistryEntry } from '../runner/loader';
 import { defaultParams } from '../runner/params';
 import { renderParams } from './params';
-import { buildGroups, groupOfCategory, parseIdList, pushRecent, searchResults, splitDescription, toggleFavourite } from './order';
+import { entryIdOf, migrateIds, resolveRef } from '../tests/aliases';
+import { QUICK_CHECK, buildGroups, groupOfId, mapToListed, navOrder, parseIdList, pushRecent, searchResults, splitDescription, toggleFavourite } from './order';
+import { displayAt, showTouchpad } from './touchpad';
+import type { TouchEnv } from '../tests/touch';
+import { colourReadout } from './colour-readout';
 import { btn } from './dom';
 import { hydrateIcons, icon } from './icons';
 import { initLan } from './lanpanel';
@@ -28,6 +40,8 @@ import { initScorecard } from './scorecard-ui';
 import { initFovDialog } from './fovdialog';
 import { initQuickCheck } from './quickcheck-ui';
 import { initModes } from './modes';
+import { BLOCKS, type SwapBlock } from '../../app/swap-logic';
+import { SWAP_SHORTCUT } from '../../app/shared';
 import type { QuickInput } from './quickcheck';
 
 const api = window.ggxr;
@@ -52,16 +66,20 @@ let selectedTest: RegistryEntry | null = null;
 let activeView: string | null = null;
 const viewValues = new Map<string, Record<string, unknown>>();
 const lastView = new Map<string, string>();
+/** Views whose "More options" row is open (closed by default). */
+const openMore = new Set<string>();
 let isOpen = false;
 let measured: MeasuredHz | null = null;
 let searchText = '';
-const expandedCats = new Set<string>();
+let listReady = false; // set once the first test list is drawn (displays can arrive before it)
+/** The display the test window was opened on (null = no test open). */
+let openDisplay: number | null = null;
 
 // --- favourites / recent (localStorage may be unavailable: always guarded) ---------------------------------------
 const FAV_KEY = 'ggxr.favourites';
 const RECENT_KEY = 'ggxr.recent';
 function loadList(key: string): string[] {
-  try { return parseIdList(localStorage.getItem(key)); } catch { return []; }
+  try { return migrateIds(parseIdList(localStorage.getItem(key))); } catch { return []; }
 }
 function saveList(key: string, list: string[]): void {
   try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* storage unavailable: keep in memory only */ }
@@ -69,11 +87,17 @@ function saveList(key: string, list: string[]): void {
 let favourites = loadList(FAV_KEY);
 let recent = loadList(RECENT_KEY);
 
+// --- View: Simple | Advanced (core/ui/viewmode.ts has the table) -------------------------------------------------
+const storedView = readView(localStorage);
+let viewMode: ViewMode = storedView ?? firstView({ favourites: favourites.length });
+/** False until the first run has looked at the saved playlists and scorecards (or the user has picked a side). */
+let viewDecided = storedView !== null || viewMode === 'advanced';
+if (storedView === null && viewDecided) saveView(localStorage, viewMode);
+
 const displaySelect = $<HTMLSelectElement>('display-select');
 const displayInfo = $('display-info');
 const testList = $('test-list');
 const btnOpen = $<HTMLButtonElement>('btn-open');
-const btnClose = $<HTMLButtonElement>('btn-close');
 const statusEl = $('status');
 const searchEl = $<HTMLInputElement>('search');
 const displayBtn = $<HTMLButtonElement>('display-btn');
@@ -200,6 +224,12 @@ function detailNodes(d: DisplayDescriptor, withTitle: boolean): HTMLElement[] {
   return out;
 }
 
+/** Touch facts of the display the test goes to (the Touchscreen entry shows only when it has touch). */
+function touchEnv(): TouchEnv {
+  const t = displays.find((d) => d.id === selectedDisplay);
+  return { maxTouchPoints: navigator.maxTouchPoints ?? 0, ...(t?.touch !== undefined ? { displayTouch: t.touch } : {}), ...(t?.identity?.isKnownXrGlasses ? { glasses: true } : {}) };
+}
+
 function renderDisplays(): void {
   displaySelect.replaceChildren();
   for (const d of displays) {
@@ -217,12 +247,32 @@ function renderDisplays(): void {
     return card;
   }));
   renderTopbar();
+  if (listReady) renderTestList();
 }
 
 function renderDisplayInfo(): void {
   const d = displays.find((x) => x.id === selectedDisplay);
   if (!d) { displayInfo.textContent = 'No display found'; return; }
-  displayInfo.replaceChildren(...detailNodes(d, false));
+  displayInfo.replaceChildren(...detailNodes(d, false), ...colourNodes(d));
+}
+
+/** The display this window is on (null before the list is known). */
+function panelDisplay(): DisplayDescriptor | null {
+  const id = displayAt(displays, window.screenX + window.outerWidth / 2, window.screenY + window.outerHeight / 2);
+  return displays.find((d) => d.id === id) ?? null;
+}
+
+/** Gamut and HDR text rows. Maker, primaries and HDR metadata are already in the rows above. */
+function colourNodes(d: DisplayDescriptor): HTMLElement[] {
+  const r = colourReadout(d, panelDisplay());
+  const repeated = ['EDID display', 'EDID primaries xy (R, G, B, W)', 'EDID HDR metadata'];
+  const det = document.createElement('details');
+  det.className = 'colour-readout';
+  const sum = document.createElement('summary');
+  sum.textContent = 'Gamut and HDR';
+  det.append(sum, ...[...r.display, ...r.screen].filter((x) => !repeated.includes(x.label)).map((x) => kv(x.label, x.value, 'claimed')));
+  if (r.note) det.append(line(r.note, 'muted small'));
+  return [det];
 }
 
 async function refreshDisplays(): Promise<void> {
@@ -237,34 +287,54 @@ const mediaBtn = $<HTMLButtonElement>('media-btn');
 const mediaPop = $('media-pop');
 const lanBtn = $<HTMLButtonElement>('lan-btn');
 const lanPop = $('lan-pop');
+const menuBtn = $<HTMLButtonElement>('menu-btn');
+const menuPop = $('menu-pop');
+const updatesBtn = $<HTMLButtonElement>('updates-btn');
+const aboutPop = $('about-pop');
+const lanState = $<HTMLButtonElement>('lan-state');
 /** Line a popover up under its button, kept inside the window. */
 function placePop(pop: HTMLElement, from: HTMLElement): void {
   const w = Math.min(pop.offsetWidth || 660, window.innerWidth - 32);
   pop.style.left = `${Math.max(16, Math.min(from.getBoundingClientRect().left, window.innerWidth - w - 16))}px`;
 }
-function setPopover(open: boolean, which: 'display' | 'media' | 'lan' = 'display'): void {
-  const showDisplay = open && which === 'display';
-  const showMedia = open && which === 'media';
-  const showLan = open && which === 'lan';
-  displayPop.hidden = !showDisplay;
-  mediaPop.hidden = !showMedia;
-  lanPop.hidden = !showLan;
-  displayBtn.setAttribute('aria-expanded', String(showDisplay));
-  mediaBtn.setAttribute('aria-expanded', String(showMedia));
-  lanBtn.setAttribute('aria-expanded', String(showLan));
-  if (showDisplay) { placePop(displayPop, displayBtn); modes.refresh(); }
-  if (showMedia) placePop(mediaPop, mediaBtn);
-  if (showLan) placePop(lanPop, lanBtn);
-  if (showMedia) { void refreshMedia(); void packs.refresh(); void updatesUi.refresh(); }
-  if (showLan) void lan.refresh();
+type Popover = 'menu' | 'display' | 'media' | 'lan' | 'about';
+function setPopover(open: boolean, which: Popover = 'display', from?: HTMLElement): void {
+  const pops: Record<Popover, [HTMLElement, HTMLElement]> = {
+    menu: [menuPop, menuBtn], display: [displayPop, displayBtn], media: [mediaPop, menuBtn], lan: [lanPop, menuBtn], about: [aboutPop, menuBtn],
+  };
+  for (const [key, [pop]] of Object.entries(pops)) pop.hidden = !(open && key === which);
+  menuBtn.setAttribute('aria-expanded', String(open && which === 'menu'));
+  displayBtn.setAttribute('aria-expanded', String(open && which === 'display'));
+  mediaBtn.setAttribute('aria-expanded', String(open && which === 'media'));
+  lanBtn.setAttribute('aria-expanded', String(open && which === 'lan'));
+  updatesBtn.setAttribute('aria-expanded', String(open && which === 'about'));
+  if (!open) return;
+  placePop(pops[which][0], from ?? pops[which][1]);
+  if (which === 'display') modes.refresh();
+  if (which === 'media') { void refreshMedia(); void packs.refresh(); void myMedia.refresh(); }
+  if (which === 'about') void updatesUi.refresh();
+  if (which === 'lan') void lan.refresh();
 }
-displayBtn.addEventListener('click', (e) => { e.stopPropagation(); setPopover(displayPop.hidden === true, 'display'); });
-mediaBtn.addEventListener('click', (e) => { e.stopPropagation(); setPopover(mediaPop.hidden === true, 'media'); });
-displayPop.addEventListener('click', (e) => e.stopPropagation());
-mediaPop.addEventListener('click', (e) => e.stopPropagation());
-lanPop.addEventListener('click', (e) => e.stopPropagation());
-lanBtn.addEventListener('click', (e) => { e.stopPropagation(); setPopover(lanPop.hidden === true, 'lan'); });
+const toggles = (b: HTMLElement, pop: HTMLElement, which: Popover): void => {
+  b.addEventListener('click', (e) => { e.stopPropagation(); setPopover(pop.hidden === true, which); });
+};
+toggles(menuBtn, menuPop, 'menu');
+toggles(displayBtn, displayPop, 'display');
+toggles(mediaBtn, mediaPop, 'media');
+toggles(lanBtn, lanPop, 'lan');
+toggles(updatesBtn, aboutPop, 'about');
+lanState.addEventListener('click', (e) => { e.stopPropagation(); setPopover(lanPop.hidden === true, 'lan', lanState); });
+for (const pop of [menuPop, displayPop, mediaPop, lanPop, aboutPop]) pop.addEventListener('click', (e) => e.stopPropagation());
 document.addEventListener('click', () => setPopover(false));
+
+// The bar says so only while LAN is on; the LAN panel writes its state on the menu row, which this follows.
+function syncLanState(): void {
+  const on = lanBtn.classList.contains('on');
+  lanState.hidden = !on;
+  lanState.textContent = on ? `LAN ${$('lan-line').textContent ?? ''}` : '';
+  syncView();
+}
+new MutationObserver(syncLanState).observe(lanBtn, { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true });
 
 // --- media: pack info, folder pickers, credits ---------------------------------------------------------------------
 const fmtBytes = (n: number): string => (n >= 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.round(n / 1e3)} kB`);
@@ -274,9 +344,9 @@ const SOURCE_NAMES: Record<string, string> = { user: 'chosen folder', portable: 
 let mediaMissing = false;
 
 function renderMedia(m: MediaInfo): void {
-  const missing = m.packs.length === 0;
+  const missing = m.packs.length === 0 && m.ownItems === 0;
   if (missing !== mediaMissing) { mediaMissing = missing; renderTestList(); renderSettings(); }
-  $('media-line').textContent = m.packs.length > 0 ? `${m.packItems} item${m.packItems === 1 ? '' : 's'}` : m.ownItems ? `${m.ownItems} own` : 'no pack';
+  $('media-line').textContent = m.packs.length > 0 ? `${m.packItems} item${m.packItems === 1 ? '' : 's'}` : m.ownItems ? `${m.ownItems} in My media` : 'no pack';
   const box = $('media-info');
   box.replaceChildren();
   box.append(line(`Pack: ${m.flavor === 'local' ? 'local-media' : m.flavor} build`));
@@ -312,7 +382,7 @@ function renderMedia(m: MediaInfo): void {
   $('btn-pack-clear').hidden = !m.userPackDir;
   const own = $('own-list');
   own.replaceChildren();
-  if (m.ownFolders.length === 0) own.append(line('No folders added. Add a folder of your own videos or music (mp4, mkv, webm, mov, m4a, mp3, wav, flac, opus). Files are read in place and never copied.', 'muted'));
+  if (m.ownFolders.length === 0) own.append(line('No folders added. A folder added here is read where it is: nothing is copied and there is no size limit. Its files are listed under "My media" in the players.', 'muted'));
   for (const f of m.ownFolders) {
     const row = document.createElement('div');
     row.className = 'own-row';
@@ -324,6 +394,15 @@ function renderMedia(m: MediaInfo): void {
     row.append(p, rm);
     own.append(row);
   }
+}
+const myMedia = initMyMedia(api, $('mymedia-box'), () => { void refreshMedia(); });
+/** Open the Media popover at "My media", with the focus on its first control. */
+async function showMyMedia(): Promise<void> {
+  setPopover(true, 'media');
+  await myMedia.refresh();
+  const box = $('mymedia-box');
+  box.previousElementSibling?.scrollIntoView({ block: 'start' });
+  box.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 const updatesUi = initUpdates(api, $('about-box'));
 const packs = initPacks(api, $('packs-box'), () => { void refreshMedia(); });
@@ -355,7 +434,7 @@ function renderCredits(rows: CreditRow[], flavorName: string): void {
   add('Local media (not for distribution)', rows.filter((r) => r.scope === 'local'));
   body.append(foot);
 }
-$('btn-credits').addEventListener('click', () => {
+$('about-btn').addEventListener('click', () => {
   setPopover(false);
   creditsModal.hidden = false;
   void api.credits().then((rows) => renderCredits(rows, flavor));
@@ -370,7 +449,9 @@ let visibleIds: string[] = [];
 /** Search rows that open a suite on a specific view. */
 const rowView = new Map<string, string>();
 
-function itemRow(id: string, title: string, sub?: string, view?: string): HTMLElement {
+function itemRow(id: string, title: string, sub?: string, view?: string, params?: Record<string, unknown>): HTMLElement {
+  /** A search for an old name also sets what it meant. */
+  const pick = (): void => { if (view && params) Object.assign(valuesFor(view), params); };
   const t = byId.get(id)!;
   const row = document.createElement('div');
   row.className = 'item-row';
@@ -393,8 +474,16 @@ function itemRow(id: string, title: string, sub?: string, view?: string): HTMLEl
     b.append(m);
   }
   if (selectedTest?.manifest.id === id) b.classList.add('selected');
-  b.addEventListener('click', () => selectTest(t, view));
-  b.addEventListener('dblclick', () => { selectTest(t, view); void openTest(); });
+  b.addEventListener('click', () => { pick(); selectTest(t, view); });
+  b.addEventListener('dblclick', () => { pick(); selectTest(t, view); void openTest(); });
+  if (searchText.trim() && !shows(viewMode, 'filming-tools') && isAdvancedTest(id)) {
+    const tag = document.createElement('span');
+    tag.className = 'sub adv-tag';
+    tag.textContent = 'Advanced';
+    b.append(tag);
+  }
+  row.append(b);
+  if (!shows(viewMode, 'favourites')) return row;
   const fav = favourites.includes(id);
   const star = document.createElement('button');
   star.type = 'button';
@@ -409,11 +498,25 @@ function itemRow(id: string, title: string, sub?: string, view?: string): HTMLEl
     renderTestList();
     renderStart();
   });
-  row.append(b, star);
+  row.append(star);
   return row;
 }
 
+/** A list re-render replaces the rows: put the focus back on the same one (the controller and keyboard stay put). */
 function renderTestList(): void {
+  const act = document.activeElement as HTMLElement | null;
+  const spot = act && testList.contains(act) ? listSpot(act) : null;
+  drawTestList();
+  if (spot) listElements(spot.sel)[spot.n]?.focus({ preventScroll: true });
+}
+const listElements = (sel: string): HTMLElement[] => Array.from(testList.querySelectorAll<HTMLElement>(sel));
+function listSpot(el: HTMLElement): { sel: string; n: number } | null {
+  const id = el.closest('.item-row')?.querySelector<HTMLElement>('.test-item')?.dataset.id;
+  const sel = id ? (el.classList.contains('star') ? `.test-item[data-id="${id}"] + .star` : `.test-item[data-id="${id}"]`) : null;
+  return sel ? { sel, n: Math.max(0, listElements(sel).indexOf(el)) } : null;
+}
+
+function drawTestList(): void {
   const scroll = testList.scrollTop;
   testList.replaceChildren();
   visibleIds = [];
@@ -423,9 +526,9 @@ function renderTestList(): void {
     return;
   }
   if (searchText.trim()) {
-    const results = searchResults(entries, searchText);
+    const results = searchResults(entries, searchText, touchEnv());
     for (const r of results) {
-      testList.append(itemRow(r.id, r.title, r.viewTitle ? `in ${r.viewTitle}` : undefined, r.view));
+      testList.append(itemRow(r.id, r.title, r.viewTitle ? `in ${r.viewTitle}` : undefined, r.view, r.params));
       visibleIds.push(r.id);
       if (r.view) rowView.set(r.id, r.view);
     }
@@ -433,34 +536,15 @@ function renderTestList(): void {
     testList.scrollTop = scroll;
     return;
   }
-  for (const g of buildGroups(entries, favourites, recent)) {
-    const open = !g.collapsible || expandedCats.has(g.key);
+  for (const g of visibleGroups(buildGroups(entries, favourites, touchEnv()), viewMode)) {
     const h = document.createElement('div');
-    h.className = 'cat' + (g.collapsible ? ' collapsible' : '');
+    h.className = 'cat';
     h.dataset.group = g.key;
-    if (g.collapsible) {
-      const tw = document.createElement('span');
-      tw.className = 'twist';
-      tw.append(icon(open ? 'chevron-down' : 'chevron-right'));
-      h.append(tw);
-    }
     if (g.key === 'favourites') { const si = document.createElement('span'); si.className = 'cat-ico'; si.append(icon('star')); h.append(si); }
     const name = document.createElement('span');
     name.textContent = g.title;
     h.append(name);
-    if (g.collapsible) {
-      const cnt = document.createElement('span');
-      cnt.className = 'count';
-      cnt.textContent = String(g.ids.length);
-      h.append(cnt);
-      h.setAttribute('role', 'button');
-      h.addEventListener('click', () => {
-        if (expandedCats.has(g.key)) expandedCats.delete(g.key); else expandedCats.add(g.key);
-        renderTestList();
-      });
-    }
     testList.append(h);
-    if (!open) continue;
     for (const id of g.ids) {
       const t = byId.get(id);
       if (!t) continue;
@@ -471,21 +555,19 @@ function renderTestList(): void {
   testList.scrollTop = scroll;
 }
 
-function expandGroupOf(t: RegistryEntry): void {
-  const key = groupOfCategory(t.manifest.category).key;
-  expandedCats.add(`cat:${key}`);
-}
-
 function scrollSelectedIntoView(): void {
   testList.querySelector('.test-item.selected')?.scrollIntoView({ block: 'nearest' });
 }
 
 /** Select the previous/next visible row (keyboard / controller). */
 function moveSelection(delta: -1 | 1): void {
-  if (visibleIds.length === 0) return;
-  const i = selectedTest ? visibleIds.indexOf(selectedTest.manifest.id) : -1;
-  const next = i < 0 ? (delta === 1 ? 0 : visibleIds.length - 1) : Math.min(visibleIds.length - 1, Math.max(0, i + delta));
-  const t = byId.get(visibleIds[next]);
+  const current = selectedTest?.manifest.id;
+  // A hidden tool (opened from search, a link or the remote) has no row: step from its place in the full order.
+  const ids = current && !searchText.trim() && !visibleIds.includes(current) ? stepOrder(navOrder(entries, touchEnv()), viewMode, current) : visibleIds;
+  if (ids.length === 0) return;
+  const i = current ? ids.indexOf(current) : -1;
+  const next = i < 0 ? (delta === 1 ? 0 : ids.length - 1) : Math.min(ids.length - 1, Math.max(0, i + delta));
+  const t = byId.get(ids[next]);
   if (t) { selectTest(t, rowView.get(t.manifest.id)); scrollSelectedIntoView(); }
 }
 
@@ -529,11 +611,12 @@ function renderSettings(): void {
   const act = activeEntry();
   const form = $('param-form');
   if (!act) { form.replaceChildren(); return; }
-  renderParams(form, act.manifest.params ?? [], valuesFor(act.manifest.id), (key, value) => {
+  const id = act.manifest.id;
+  renderParams(form, act.manifest.params ?? [], valuesFor(id), (key, value) => {
     if (isOpen) api.updateParams({ [key]: value });
-  });
+  }, { view: viewMode, open: openMore.has(id), onToggle: (open) => { if (open) openMore.add(id); else openMore.delete(id); } });
   if (act.manifest.needs?.includes('flash')) statusEl.textContent = 'Flashing view: a warning gate is shown first';
-  else if (mediaMissing && act.manifest.needs?.includes('pack')) statusEl.textContent = 'Media not installed: get the pack from Media in the top bar';
+  else if (mediaMissing && act.manifest.needs?.includes('pack')) statusEl.textContent = 'Media not installed: get the pack from Menu, Media';
   else if (!isOpen) statusEl.textContent = '';
   renderInfo();
   renderExtra();
@@ -544,12 +627,19 @@ function renderExtra(): void {
   const box = $('extra-actions');
   box.replaceChildren();
   const act = activeEntry();
+  if (act?.manifest.id === 'movie-player' || act?.manifest.id === 'music-player') {
+    const add = btn('Add your own files', () => { /* below: the click must not close the popover it opens */ });
+    add.addEventListener('click', (e) => { e.stopPropagation(); void showMyMedia(); });
+    box.append(add);
+  }
   if (act?.manifest.id === 'fov-camera') {
     box.append(btn('Measure from a photo', () => fovDialog.open('measure'), 'primary'), btn('Calibrate camera', () => fovDialog.open('calibrate')));
   }
 }
 
-const PAD_HINTS = 'In the test window: Esc closes, H toggles the HUD (the view name shows there). Touch: swipe to change, long-press with two fingers to close. Controller (buttons by position; remap under Controller in the top bar): A taps or plays and pauses, X and B go to the previous and next item (so do D-pad left and right), D-pad up and down and the left stick swipe up and down (volume in the players), left stick scrubs media, right stick scrubs finely in media or changes the focused value (up and down) and moves between values (left and right) in other tests, Y switches to the alternate view (T), LB and RB switch to the previous and next test (or the previous and next view of a suite), Start shows the test list, Select toggles the HUD, hold B for 0.8 s or press Select and Start together to close. In this list: D-pad up and down or LB and RB move, A opens, X and B switch the view tab of a suite, Y switches display, Start goes Home, Select shows this info, D-pad left and right and the right stick move to and change the settings.';
+const padHintText = (name: (r: 'select' | 'swap') => string): string => 'Controller: A does, Y goes back (remap under Menu, Controller). In this window the D-pad and left stick move the focus; A presses it, B or Y goes back, or A engages a slider or list (left and right change it, A or Y leaves); X adds or removes a favourite (Advanced view); LB and RB switch the view tab; the right stick changes the focused value; Start goes Home; ' + name('select') + ' shows this info; ' + name('swap') + ' swaps displays. In a test: A taps, B next, X previous, Y back, LT alternate view (T), LB and RB view or test, Start test list, ' + name('select') + ' HUD, Select and Start together close. In the players: A plays and pauses, B and X next and previous, either stick seeks (left and right 1 s, up and down 10 s), D-pad left and right seek 1 s, up and down volume. In a Quick check question: A yes, B no, X skip, Y back one question.';
+const KEY_HINTS = 'In the test window: Esc closes, H toggles the HUD (the view name shows there). Touch: swipe to change, long-press with two fingers to close.';
+const VIEW_HINT = 'View (top of Menu): Simple hides favourites, the filming tools, More options, Shootout and LAN sync; Advanced shows them. Search finds the filming tools in both, and a changed option stays on its page.';
 
 /** The (i) panel: full description, keys and controller hints. */
 function renderInfo(): void {
@@ -565,8 +655,8 @@ function renderInfo(): void {
   const keys: string[] = [];
   if (viewsOf(t).length > 1) keys.push('Tab and Shift+Tab: next and previous view');
   if (act.manifest.hotkeys) for (const [k, v] of Object.entries(act.manifest.hotkeys)) if (!k.startsWith('gesture:')) keys.push(`${k}: ${v}`);
-  if (keys.length) box.append(line(`Keys: ${keys.join('   ')}`, 'muted small'));
-  box.append(line(PAD_HINTS, 'muted small'));
+  if (keys.length) box.append(line(`Keys: ${keys.join('   ')}`, 'muted small kbd-line'));
+  box.append(line(KEY_HINTS, 'muted small'), line(padHintText((r) => bindingName(gpad.layout, gpad.getSettings().bindings[r])), 'muted small'), line(VIEW_HINT, 'muted small'));
 }
 
 function setActiveView(id: string, fromHost = false): void {
@@ -605,7 +695,7 @@ function selectTest(t: RegistryEntry, view?: string): void {
   }
   showStartScreen(false);
   $('test-title').textContent = t.manifest.title;
-  $('test-desc').textContent = splitDescription(t.manifest.description ?? '').short;
+  $('test-desc').textContent = t.manifest.summary ?? splitDescription(t.manifest.description ?? '').short;
   $('info-panel').hidden = true;
   $('info-btn').setAttribute('aria-expanded', 'false');
   renderViewTabs();
@@ -633,20 +723,27 @@ async function openTest(): Promise<void> {
   }
 }
 
+/** The touch pad is there while a test is open on a screen other than the one this window is on. */
+function syncTouchpad(): void {
+  $('touchpad-wrap').hidden = !showTouchpad(openDisplay, panelDisplay()?.id ?? null);
+}
+window.addEventListener('resize', syncTouchpad);
+
 function setOpen(open: boolean): void {
   isOpen = open;
-  btnOpen.textContent = open ? 'Re-open or move' : 'Open test';
-  btnClose.disabled = !open;
+  openDisplay = open ? selectedDisplay : null;
+  syncTouchpad();
+  btnOpen.textContent = open ? 'Close test' : 'Open test';
+  btnOpen.classList.toggle('primary', !open);
   if (open) statusEl.textContent = 'Test window open';
   else if (!statusEl.textContent?.startsWith('Flashing')) statusEl.textContent = '';
 }
 
 // --- start screen ------------------------------------------------------------------------------------------------
 function renderStart(): void {
-  const groups = buildGroups(entries, favourites, recent);
-  const quick = groups.find((g) => g.key === 'quick')?.ids[0];
-  const last = groups.find((g) => g.key === 'recent')?.ids[0];
-  const favs = groups.find((g) => g.key === 'favourites')?.ids ?? [];
+  const quick = QUICK_CHECK.find((id) => listed.some((t) => t.manifest.id === id));
+  const last = mapToListed(recent, entries, touchEnv())[0];
+  const favs = mapToListed(favourites, entries, touchEnv());
   const title = (id: string | undefined) => (id ? byId.get(id)?.manifest.title ?? '' : '');
   const qb = $<HTMLButtonElement>('start-quick');
   const lb = $<HTMLButtonElement>('start-last');
@@ -674,7 +771,7 @@ $('start-quick').addEventListener('click', () => {
   quickCheck.start();
 });
 $('start-last').addEventListener('click', () => {
-  const id = buildGroups(entries, favourites, recent).find((g) => g.key === 'recent')?.ids[0];
+  const id = mapToListed(recent, entries, touchEnv())[0];
   const t = id ? byId.get(id) : undefined;
   if (t) { selectTest(t); scrollSelectedIntoView(); void openTest(); }
 });
@@ -688,14 +785,6 @@ $('start-fav').addEventListener('click', () => {
 });
 
 // --- right pane controls -----------------------------------------------------------------------------------------
-const REMOTE_KEY = 'ggxr.remote';
-function setRemote(on: boolean): void {
-  $('touchpad-wrap').hidden = !on;
-  $('remote-btn').setAttribute('aria-pressed', String(on));
-  try { localStorage.setItem(REMOTE_KEY, on ? '1' : '0'); } catch { /* not persisted */ }
-}
-$('remote-btn').addEventListener('click', () => setRemote($('touchpad-wrap').hidden === true));
-try { setRemote(localStorage.getItem(REMOTE_KEY) === '1'); } catch { setRemote(false); }
 $('info-btn').addEventListener('click', () => {
   const box = $('info-panel');
   box.hidden = !box.hidden;
@@ -705,12 +794,13 @@ $('info-btn').addEventListener('click', () => {
 displaySelect.addEventListener('change', () => {
   selectedDisplay = Number(displaySelect.value);
   renderDisplayInfo();
+  renderTestList();
   renderTopbar();
   modes.refresh();
+  reportSwap();
 });
 $('btn-refresh').addEventListener('click', () => { void refreshDisplays(); modes.refresh(); });
-btnOpen.addEventListener('click', () => { void openTest(); });
-btnClose.addEventListener('click', () => api.closeTest());
+btnOpen.addEventListener('click', () => { if (isOpen) api.closeTest(); else void openTest(); });
 
 searchEl.addEventListener('input', () => { searchText = searchEl.value; renderTestList(); });
 searchEl.addEventListener('keydown', (e) => {
@@ -768,111 +858,161 @@ pad.addEventListener('pointerup', (e) => { padRec.pointerUp(e.pointerId, e.clien
 pad.addEventListener('pointercancel', (e) => { padRec.pointerCancel(e.pointerId); padStop(); });
 $('pad-prev').addEventListener('click', () => sendG('swipe-right'));
 $('pad-next').addEventListener('click', () => sendG('swipe-left'));
-$('pad-close').addEventListener('click', () => api.closeTest());
 
 // --- controller in the panel: polled on rAF only while a gamepad is connected ---------------------------------------
 const gpad = sharedPad();
 const padChip = $('pad-chip');
 const padChipText = $('pad-chip-text');
-const padHints = new PadHints(document.body, gpad, () => 'panel', { dock: true });
+const padHints = new PadHints(document.body, gpad, () => 'panel', { dock: true, focus: () => hintFocus() });
 const padUi = initPadSettings({ pad: gpad, modal: $('pad-modal'), body: $('pad-body'), openBtn: padChip });
+padChip.addEventListener('click', () => setPopover(false));
+const layoutQ = initLayoutQuestion(gpad, document.body);
 let padRaf = 0;
 let rsX: RepeatState | null = null;
 let rsY: RepeatState | null = null;
 
-function cycleDisplay(delta: -1 | 1): void {
-  if (displays.length === 0) return;
-  const i = displays.findIndex((d) => d.id === selectedDisplay);
-  const next = displays[(i + delta + displays.length) % displays.length];
-  selectedDisplay = next.id;
-  renderDisplays();
+/** Dialogs and menus, top-most first: the controller stays inside the first one that is open. */
+const DIALOGS = ['mode-modal', 'media-prompt', 'quick-modal', 'credits-modal', 'fov-modal', 'pad-modal'];
+const MENUS = ['menu-pop', 'display-pop', 'media-pop', 'lan-pop', 'about-pop'];
+const openDialog = (): HTMLElement | null => layoutQ.el() ?? DIALOGS.map((id) => $(id)).find((el) => !el.hidden) ?? null;
+const openMenu = (): HTMLElement | null => MENUS.map((id) => $(id)).find((el) => !el.hidden) ?? null;
+function padLayer(): Layer {
+  const d = openDialog() ?? openMenu();
+  return d ? { key: d.id || d.className, root: d } : { key: PAGE_LAYER, root: document.body };
+}
+const nav = new PadNav(padLayer, document, () => panelPage({ screen: screenNow, quickRunning: quickCheck.running() }, $));
+
+function focusedRow(): string | null {
+  return nav.focused()?.closest('.item-row')?.querySelector<HTMLElement>('.test-item')?.dataset.id ?? null;
+}
+function hintFocus(): HintFocus {
+  const el = nav.focused();
+  const kind = nav.engaged ? 'engaged' : !el ? 'none' : focusedRow() ? 'row' : el.closest('#start') ? 'open' : isValueControl(el) ? 'value' : 'button';
+  return { kind, back: screenNow !== 'start' || !!openDialog() || !!openMenu(), views: viewsOf(selectedTest).length > 1 || screenNow === 'scorecard', favourite: shows(viewMode, 'favourites'), swap: !($('swap-btn') as HTMLButtonElement).disabled };
 }
 
-/** Controls of the settings form a pad can focus and change. */
-function formControls(): HTMLElement[] {
-  return Array.from($('param-form').querySelectorAll<HTMLElement>('input, select, button, textarea')).filter((el) => !(el as HTMLInputElement).disabled && el.offsetParent !== null);
+function focusSelectedRow(): void {
+  const row = testList.querySelector<HTMLElement>('.test-item.selected') ?? testList.querySelector<HTMLElement>('.test-item');
+  row?.focus();
+  row?.scrollIntoView({ block: 'nearest' });
 }
-function focusControl(delta: -1 | 1): void {
-  const all = formControls();
-  if (all.length === 0) return;
-  const i = all.indexOf(document.activeElement as HTMLElement);
-  const el = all[i < 0 ? (delta === 1 ? 0 : all.length - 1) : wrapIndex(i, delta, all.length)];
-  el.focus();
-  el.scrollIntoView({ block: 'nearest' });
+
+/** Close the open dialog the way its own "no" would. */
+function closeDialog(el: HTMLElement): void {
+  const back = el.querySelector<HTMLElement>('[data-pad-back]');
+  if (el === layoutQ.el()) layoutQ.skip();
+  else if (back) back.click();
+  else if (el.id === 'mode-modal') modes.padActions(['y']);
+  else if (el.id === 'pad-modal') padUi.close();
+  else if (el.id === 'fov-modal') fovDialog.close();
+  else if (el.id === 'credits-modal') closeCredits();
+  else el.hidden = true;
 }
-/** The Scorecard screen: the D-pad moves between its controls, A presses, LB / RB change the view, the right stick changes a
- *  value. While a power measurement covers the screens only Stop works (hold B). */
-function scorecardPad(actions: readonly PadAction[], adjust: number): void {
-  const root = $('screen-scorecard');
-  if (scorecard.powerRunning()) { if (actions.includes('close')) scorecard.powerCancel(); return; }
-  const el = document.activeElement instanceof HTMLElement && root.contains(document.activeElement) ? document.activeElement : null;
-  if (el && adjust !== 0) adjustControl(el, adjust);
-  for (const a of actions) {
-    switch (a) {
-      case 'up': case 'down': case 'left': case 'right': moveFocus(root, a); break;
-      case 'a': if (el instanceof HTMLButtonElement || (el instanceof HTMLInputElement && el.type === 'checkbox')) el.click(); break;
-      case 'lb': scorecard.stepView(-1); break;
-      case 'rb': scorecard.stepView(1); break;
-      case 'y': cycleDisplay(1); break;
-      case 'start': $('home-btn').click(); break;
-      case 'close': api.closeTest(); break;
-      default: break;
-    }
+
+function padBack(): void {
+  const dialog = openDialog();
+  const step = backStep({
+    powerRunning: scorecard.powerRunning(), engaged: !!nav.engaged, dialog: !!dialog, menu: !!openMenu(), screen: screenNow,
+    focusInList: testList.contains(nav.focused()), search: searchText.trim() !== '',
+  });
+  switch (step) {
+    case 'stop-power': scorecard.powerCancel(); break;
+    case 'leave-control': nav.leave(); break;
+    case 'close-dialog': closeDialog(dialog!); break;
+    case 'close-menu': setPopover(false); break;
+    case 'focus-list': focusSelectedRow(); break;
+    case 'clear-search': searchEl.value = ''; searchText = ''; renderTestList(); break;
+    case 'home': goHome(); break;
+    case 'none': break;
   }
+  nav.sync();
 }
-const focusedControl = (): HTMLElement | null => {
-  const el = document.activeElement as HTMLElement | null;
-  return el && $('param-form').contains(el) ? el : null;
-};
+
+function padFavourite(): void {
+  if (!shows(viewMode, 'favourites')) return;
+  const id = focusedRow() ?? (screenNow === 'test' ? selectedTest?.manifest.id : undefined);
+  if (!id) return;
+  favourites = toggleFavourite(favourites, id);
+  saveList(FAV_KEY, favourites);
+  renderTestList();
+  renderStart();
+}
+
+function padActivate(): void {
+  const row = nav.focused()?.classList.contains('test-item') === true;
+  if (!nav.activate()) return;
+  // Opening a row's page moves on to its main button; Back returns to the row.
+  if (row && screenNow === 'test') btnOpen.focus();
+}
+
+/** A quick check question on screen: the same answers as in the test window (A yes or pick, B no, X skip, Y back). */
+function quickPad(a: PadAction): boolean {
+  if (screenNow !== 'quick' || openDialog() || openMenu() || !quickCheck.remote()) return false;
+  if (a === 'b') quickCheck.answer('n');
+  else if (a === 'x') quickCheck.answer('skip');
+  else if (a === 'y') quickCheck.answer('back');
+  else if (a === 'a' && !nav.focused()) quickCheck.answer('y');
+  else return false;
+  return true;
+}
+
 function padFrame(t: number): void {
   padRaf = 0;
   if (!gpad.connected) return;
+  nav.sync();
   const f = gpad.poll(t);
-  padHints.setProgress(f.closeProgress);
-  if (!padUi.isOpen() && !modes.promptActive()) {
-    const el = focusedControl();
-    const x = stepRepeat(rsX, f.analog.rx, t); rsX = x.state;
-    const y = stepRepeat(rsY, -f.analog.ry, t); rsY = y.state;
-    if (screenNow === 'scorecard' && fovModal.hidden) scorecardPad(f.actions, y.steps);
-    else {
-    if (x.steps !== 0) focusControl(x.steps as -1 | 1);
-    if (y.steps !== 0 && el) adjustControl(el, y.steps);
-    for (const fx of panelEffects(f.actions)) {
-      switch (fx.kind) {
-        case 'move': moveSelection(fx.delta); break;
-        case 'focus': focusControl(fx.delta); break;
-        case 'activate': {
-          const c = focusedControl();
-          if (c instanceof HTMLButtonElement || (c instanceof HTMLInputElement && c.type === 'checkbox')) c.click(); else void openTest();
-          break;
-        }
-        case 'view': {
-          const vs = viewsOf(selectedTest);
-          if (vs.length > 1) setActiveView(vs[wrapIndex(vs.findIndex((v) => v.manifest.id === activeView), fx.delta, vs.length)].manifest.id);
-          break;
-        }
-        case 'home': $('home-btn').click(); break;
-        case 'info': if (screenNow === 'start') showScreen('scorecard'); else $('info-btn').click(); break;
-        case 'close': api.closeTest(); break;
-        case 'display': cycleDisplay(fx.delta); break;
-      }
+  layoutQ.maybeAsk();
+  const x = stepRepeat(rsX, f.analog.rx, t); rsX = x.state;
+  const y = stepRepeat(rsY, -f.analog.ry, t); rsY = y.state;
+  if (scorecard.powerRunning()) {
+    // The pattern covers the screens: only stopping works.
+    if (f.actions.some((a) => a === 'b' || a === 'y' || a === 'close')) scorecard.powerCancel();
+  } else {
+    if (x.steps !== 0) nav.move(x.steps > 0 ? 'right' : 'left');
+    nav.adjust(y.steps);
+    for (const a of f.actions) {
+      if (quickPad(a)) continue;
+      for (const fx of panelEffects([a])) applyPanelEffect(fx);
     }
-    }
-  } else if (padUi.isOpen()) { if (f.actions.includes('close')) padUi.close(); } else modes.padActions(f.actions);
+  }
+  padHints.refresh(t);
   padRaf = requestAnimationFrame(padFrame);
 }
+function applyPanelEffect(fx: PanelEffect): void {
+  nav.sync(); // a press may have opened or closed something a moment ago
+  switch (fx.kind) {
+    case 'focus': nav.move(fx.dir); break;
+    case 'activate': padActivate(); break;
+    case 'back': padBack(); break;
+    case 'favourite': if (!openDialog() && !openMenu()) padFavourite(); break;
+    case 'view': {
+      if (openDialog() || openMenu()) break;
+      if (screenNow === 'scorecard') { scorecard.stepView(fx.delta); break; }
+      const vs = viewsOf(selectedTest);
+      if (vs.length > 1) setActiveView(vs[wrapIndex(vs.findIndex((v) => v.manifest.id === activeView), fx.delta, vs.length)].manifest.id);
+      break;
+    }
+    case 'home': if (!openDialog()) goHome(); break;
+    case 'info': if (!openDialog() && !openMenu()) { if (screenNow === 'start') showScreen('scorecard'); else if (screenNow === 'test') $('info-btn').click(); } break;
+    case 'close': if (padUi.isOpen()) padUi.close(); else api.closeTest(); break;
+    case 'swap': if (!openDialog()) requestSwap(); break;
+  }
+}
+let padWasOn = false;
 function padSync(): void {
+  if (gpad.connected && !padWasOn) nav.arm();
+  padWasOn = gpad.connected;
   padChip.classList.toggle('on', gpad.connected);
   padChipText.textContent = gpad.connected ? 'Controller connected' : 'Controller';
+  document.documentElement.classList.toggle('pad-on', gpad.connected);
   padHints.refresh();
   if (gpad.connected && !padRaf) padRaf = requestAnimationFrame(padFrame);
-  if (!gpad.connected && padRaf) { cancelAnimationFrame(padRaf); padRaf = 0; padHints.setProgress(0); }
+  if (!gpad.connected && padRaf) { cancelAnimationFrame(padRaf); padRaf = 0; nav.leave(); }
 }
 gpad.onChange(padSync);
-padSync();
 // The test window's Start button asks for the list: move focus there; LB / RB there select the previous / next test.
 api.onPadNav?.((delta) => {
-  if (delta === 0) { padUi.close(); scrollSelectedIntoView(); } else moveSelection(delta);
+  if (delta === 0) { padUi.close(); scrollSelectedIntoView(); focusSelectedRow(); } else moveSelection(delta);
 });
 const padDemo = urlParams.get('padDemo');
 if (padDemo === 'xbox' || padDemo === 'nintendo' || padDemo === 'playstation') gpad.setDemo(padDemo); // QA captures only
@@ -894,7 +1034,7 @@ fovModal.addEventListener('click', (e) => { if (e.target === fovModal) fovDialog
 
 const shootout = initShootout({
   api, root: $('screen-shootout'), entries, displays: () => displays, selectedDisplay: () => selectedDisplay,
-  onChange: () => publishSoon(),
+  onChange: () => { syncView(); publishSoon(); },
   onRunning: (running) => { setOpen(running); },
 });
 const scorecard = initScorecard({ api, root: $('screen-scorecard'), displays: () => displays, selectedDisplay: () => selectedDisplay, refreshDisplays: async () => { await refreshDisplays(); }, openFovDialog: () => fovDialog.open('measure') });
@@ -903,6 +1043,7 @@ const quickModal = $('quick-modal');
 const quickCheck = initQuickCheck({
   api, screen: $('screen-quick'), modal: quickModal, modalBody: $('quick-body'),
   display: () => displays.find((x) => x.id === selectedDisplay) ?? null,
+  colour: (d) => colourReadout(d, panelDisplay()),
   showScreen: () => showScreen('quick'),
   onRunning: (running) => { setOpen(running); if (!running && screenNow === 'quick') quickCheck.render(); },
   onChange: () => { if (screenNow === 'quick') quickCheck.render(); publishSoon(); },
@@ -911,11 +1052,61 @@ const quick = quickCheck;
 $('quick-close').addEventListener('click', () => { quickModal.hidden = true; });
 quickModal.addEventListener('click', (e) => { if (e.target === quickModal) quickModal.hidden = true; });
 
-$('shootout-btn').addEventListener('click', () => { setPopover(false); showScreen(screenNow === 'shootout' ? 'start' : 'shootout'); });
+$('shootout-btn').addEventListener('click', (e) => { e.stopPropagation(); setPopover(false); showScreen(screenNow === 'shootout' ? 'start' : 'shootout'); });
 $('scorecard-btn').addEventListener('click', () => { setPopover(false); showScreen(screenNow === 'scorecard' ? 'start' : 'scorecard'); });
 
+// --- View switch -------------------------------------------------------------------------------------------------
+const playlistRunning = (): boolean => shootout.runner.state.running || shootout.runner.state.starting;
+/** Marked-up parts follow the view; what is running or on right now stays. */
+function syncView(): void {
+  applyView(document, viewMode, { 'lan-sync': lanBtn.classList.contains('on'), shootout: playlistRunning() });
+}
+/** Redraw what the view changes. A hidden open page or focused control: Home, with a visible focus. */
+function showView(mode: ViewMode): void {
+  if (mode === viewMode) return;
+  viewMode = mode;
+  // Only a control that is on screen now can be hidden by the switch.
+  const at = document.activeElement;
+  const had = at instanceof HTMLElement && at !== document.body && at.checkVisibility() ? at : null;
+  const hadId = had?.id ?? '';
+  syncView();
+  renderTestList();
+  renderStart();
+  renderSettings();
+  if (had && !had.isConnected && hadId) document.getElementById(hadId)?.focus({ preventScroll: true });
+  const now = document.activeElement;
+  const focusGone = !!had && !(now instanceof HTMLElement && now !== document.body && now.checkVisibility());
+  if (focusGone || pageHidden(mode, { screen: screenNow, testId: selectedTest?.manifest.id, playlistRunning: playlistRunning() })) {
+    goHome();
+    $('start-quick').focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+  }
+  padHints.refresh();
+}
+for (const side of ['simple', 'advanced'] as const) {
+  $(`view-${side}`).addEventListener('click', () => {
+    viewDecided = true;
+    saveView(localStorage, side);
+    showView(side);
+  });
+}
+/** First run of 0.2.0 without favourites: saved playlists or scorecards also mean an existing install. */
+async function decideView(): Promise<void> {
+  if (viewDecided) return;
+  try {
+    const [playlists, cards] = await Promise.all([api.playlistsLoad(), api.scorecardLoad()]);
+    if (viewDecided) return;
+    viewDecided = true;
+    const mode = firstView({ playlists: playlists.length, scorecards: cards.length });
+    saveView(localStorage, mode);
+    showView(mode);
+  } catch { /* not readable now: Simple for this run, decided on the next one */ }
+}
+
+// The controller starts here: its hints and Back read the screens created above.
+padSync();
+
 // --- remote state for the phone ----------------------------------------------------------------------------------------
-const remoteTests = listed.map((t) => ({ id: t.manifest.id, title: t.manifest.title.slice(0, 120), group: groupOfCategory(t.manifest.category).title }));
+const remoteTests = buildGroups(entries, []).flatMap((g) => g.ids).map((id) => ({ id, title: byId.get(id)!.manifest.title.slice(0, 120), group: groupOfId(id).title }));
 let lastRemote = '';
 let remoteTimer: number | undefined;
 function buildRemote(): RemoteState {
@@ -932,6 +1123,7 @@ function buildRemote(): RemoteState {
   if (pl) st.playlist = pl;
   const q = quickCheck.remote();
   if (q) st.quick = q;
+  if (swapState) st.swap = swapState.block ? { ok: false, reason: swapState.block.reason } : { ok: true };
   return st;
 }
 function publishRemote(): void {
@@ -952,12 +1144,16 @@ api.onRemoteCommand((c: RemoteCommand) => {
   switch (c.cmd) {
     case 'open': {
       const id = typeof a.testId === 'string' ? a.testId : '';
-      let t = byId.get(id);
-      if (t?.hidden && t.parentSuite) t = byId.get(t.parentSuite) ?? t;
+      // A remote page from an older version sends old ids: the entry, view and params they mean now.
+      const ref = resolveRef({ testId: id });
+      const t = byId.get(ref.testId);
       if (!t) return;
       if (shootout.runner.state.running) shootout.stop();
       showScreen('test');
-      selectTest(t);
+      // Only an old id picks a view or settings; a current entry id keeps what was last used.
+      const old = ref.testId !== id;
+      if (old && ref.view && ref.params) Object.assign(valuesFor(ref.view), ref.params);
+      selectTest(t, old ? ref.view : undefined);
       scrollSelectedIntoView();
       void openTest();
       break;
@@ -970,18 +1166,76 @@ api.onRemoteCommand((c: RemoteCommand) => {
   }
 });
 
+// --- swap displays ---------------------------------------------------------------------------------------------------
+const swapBtn = $<HTMLButtonElement>('swap-btn');
+let swapState: { block: SwapBlock | null } | null = null;
+let swapReported = '';
+function swapBlocks(): SwapBlock[] {
+  const out: SwapBlock[] = [];
+  if (quickCheck.running()) out.push(BLOCKS.quick);
+  if (scorecard.powerInProgress()) out.push(BLOCKS.power);
+  if (shootout.runner.state.starting) out.push(BLOCKS.countdown);
+  if (!fovModal.hidden) out.push(BLOCKS.dialog);
+  return out;
+}
+function reportSwap(): void {
+  if (!api.swap) return;
+  const s = { target: selectedDisplay, blocks: swapBlocks() };
+  const key = JSON.stringify(s);
+  if (key === swapReported) return;
+  swapReported = key;
+  api.swap.report(s);
+}
+function renderSwap(s: { block: SwapBlock | null }): void {
+  swapState = s;
+  swapBtn.disabled = !!s.block;
+  const why = $('swap-why');
+  why.hidden = !s.block;
+  why.textContent = s.block?.short ?? '';
+  const title = s.block ? `Swap displays is not possible now: ${s.block.reason}` : `Swap the control panel and the test window (${SWAP_SHORTCUT})`;
+  $('swap-wrap').title = title;
+  swapBtn.title = title;
+  publishSoon();
+}
+let swapNoteTimer: number | undefined;
+function swapNote(text: string): void {
+  const el = $('swap-note');
+  el.textContent = text;
+  el.hidden = false;
+  window.clearTimeout(swapNoteTimer);
+  swapNoteTimer = window.setTimeout(() => { el.hidden = true; }, 4000);
+}
+function requestSwap(): void {
+  reportSwap();
+  void api.swap?.request();
+}
+swapBtn.addEventListener('click', () => { setPopover(false); requestSwap(); });
+api.swap?.onStatus(renderSwap);
+api.swap?.onNotice(swapNote);
+api.swap?.onMoved(({ target }) => {
+  selectedDisplay = target;
+  if (isOpen) openDisplay = target;
+  measured = null;
+  void refreshDisplays().then(() => { renderTopbar(); modes.refresh(); reportSwap(); syncTouchpad(); });
+});
+// The states that block a swap change in several places (timers, dialogs): look a few times a second.
+window.setInterval(() => { reportSwap(); syncTouchpad(); }, 250);
+
 // --- start -------------------------------------------------------------------------------------------------------
 renderTestList();
+listReady = true;
 renderStart();
+syncView();
+void decideView();
 void refreshMedia();
 void refreshDisplays().then(() => {
+  reportSwap();
   // QA capture helpers: ?select=<id> pre-selects a test (?view=<viewId> for a suite), ?popover=display|media opens a popover.
   const sel = urlParams.get('select');
-  const t = sel ? byId.get(sel) : undefined;
-  if (t) {
-    const target = t.hidden && t.parentSuite ? byId.get(t.parentSuite) ?? t : t;
-    const view = t.hidden ? t.manifest.id : (urlParams.get('view') ?? undefined);
-    expandGroupOf(target);
+  const ref = sel ? resolveRef({ testId: sel }) : undefined;
+  const target = ref ? byId.get(ref.testId) : undefined;
+  if (target) {
+    const view = entryIdOf(sel!) === sel ? (urlParams.get('view') ?? undefined) : ref!.view;
     selectTest(target, view);
     renderTestList();
     scrollSelectedIntoView();
@@ -989,9 +1243,7 @@ void refreshDisplays().then(() => {
   // First-run media prompt (public build without a pack). Not in headless QA runs, except the packs QA that tests it (shot fixtures have no prompt).
   if (!urlParams.get('qa') || urlParams.get('qa') === 'packs') void mediaPrompt.maybeShow();
   const pop = urlParams.get('popover');
-  if (pop === 'display') setPopover(true, 'display');
-  else if (pop === 'media') setPopover(true, 'media');
-  else if (pop === 'lan') setPopover(true, 'lan');
+  if (pop === 'menu' || pop === 'display' || pop === 'media' || pop === 'lan' || pop === 'about') setPopover(true, pop);
   // QA capture helpers (npm run shot): ?screen=shootout|scorecard|quick, ?quickFixture=<json>, ?qa=playlist
   const scr = urlParams.get('screen');
   if (scr === 'shootout' || scr === 'scorecard') showScreen(scr);

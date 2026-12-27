@@ -1,0 +1,12 @@
+{
+  "id": "touch-multi",
+  "title": "Multi-touch",
+  "category": "pixel",
+  "flavor": "both",
+  "needs": ["touch"],
+  "description": "A numbered marker follows each finger, with the number of fingers touching now and the most seen at once. A finger keeps its number while it stays down. The most seen is limited by what the screen and system report. The result saved to the scorecard is that highest count (observed).",
+  "hotkeys": {
+    "C": "Start the count again",
+    "gesture:tap": "Start the count again"
+  }
+}

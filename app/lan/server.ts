@@ -13,6 +13,7 @@ import type { Flavor, MediaItem } from '../../core/types';
 import { wallMs } from '../../core/runner/syncclock';
 import { contentTypeFor, handleMediaRequest, MEDIA_SCHEME, type MediaRoots } from '../media-protocol';
 import { Pairing, TOKEN_TTL_MS } from './auth';
+import { appInfo } from './compat';
 import { lanIps } from './ips';
 import {
   allowedFromPeer, DEFAULT_PORT, encode, parseMessage, PROTOCOL_VERSION, WS_PATH,
@@ -49,6 +50,9 @@ export interface Peer {
   addr: string;
   caps: string[];
   display?: PeerDisplay;
+  /** From hello; both absent on 0.1.3 / 0.1.4. */
+  app?: string;
+  ids?: string[];
   clock: PeerClock | null;
   lastErrorMs: number | null;
   state: PeerRunState;
@@ -392,13 +396,14 @@ export class LanServer extends EventEmitter {
     const id = `p${++this.seq}`;
     const peer: Peer = {
       id, name: h.name.trim().slice(0, 60), role: h.role, addr: ip, caps: h.caps, ...(h.display ? { display: h.display } : {}),
+      ...(h.app ? { app: h.app } : {}), ...(h.ids ? { ids: h.ids } : {}),
       clock: null, lastErrorMs: null, state: 'idle', connectedAt: Date.now(),
       send: (m) => { if (ws.readyState === WebSocket.OPEN) ws.send(encode(m)); },
       close: () => ws.close(1000, 'bye'),
     };
     conn.peer = peer;
     this.peers.set(id, peer);
-    peer.send({ t: 'welcome', v: PROTOCOL_VERSION, peerId: id, hostName: this.d.hostName, flavor: this.d.flavor });
+    peer.send({ t: 'welcome', v: PROTOCOL_VERSION, peerId: id, hostName: this.d.hostName, flavor: this.d.flavor, ...appInfo() });
     if (peer.role === 'remote' && this.lastState) peer.send({ t: 'state', state: this.lastState });
     this.emit('peer-join', peer);
   }

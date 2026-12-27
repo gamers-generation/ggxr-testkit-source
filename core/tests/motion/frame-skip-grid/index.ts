@@ -228,6 +228,13 @@ export function createFrameSkipGrid(): TestModule {
       stage = createStage(el, context, layout);
       clock = startFrameClock(onFrame);
     },
+    displayChanged() {
+      if (!stage) return;
+      resetCounts();
+      autoLocked = false;
+      anchoredMeasured = false;
+      if (autoMode) setCells(resolveCells('auto', 0, reportedHz()), 'display-changed');
+    },
     update(params) { if (stage) applyParams(params); },
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;

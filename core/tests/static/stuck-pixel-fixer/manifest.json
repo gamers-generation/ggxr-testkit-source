@@ -8,7 +8,7 @@
   "params": [
     { "key": "rate", "label": "Colour changes per second (Hz, max 60)", "type": "number", "default": 30, "min": 1, "max": 60, "step": 1 },
     { "key": "minutes", "label": "Timer (minutes, 0 = none)", "type": "number", "default": 10, "min": 0, "max": 720, "step": 1 },
-    { "key": "patchSize", "label": "Patch size (device px)", "type": "number", "default": 200, "min": 4, "max": 4000, "step": 4 },
+    { "key": "patchSize", "advanced": true, "showIf": { "key": "fullscreen", "equals": false }, "label": "Patch size (device px)", "type": "number", "default": 200, "min": 4, "max": 4000, "step": 4 },
     { "key": "fullscreen", "label": "Full-screen mode", "type": "boolean", "default": false }
   ],
   "hotkeys": {

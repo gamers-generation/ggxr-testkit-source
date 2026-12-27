@@ -18,6 +18,7 @@ describe('mode prompt keys', () => {
   it('controller A keeps, B reverts, the rest is swallowed', () => {
     expect(modePromptPad(['a'])).toEqual(['keep']);
     expect(modePromptPad(['b'])).toEqual(['revert']);
+    expect(modePromptPad(['y'])).toEqual(['revert']);
     expect(modePromptPad(['left', 'x', 'lb', 'start'])).toEqual([]);
     expect(modePromptPad(['a', 'b'])).toEqual(['keep', 'revert']);
   });

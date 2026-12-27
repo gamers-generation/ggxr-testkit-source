@@ -1,0 +1,14 @@
+{
+  "id": "sharpness-text",
+  "title": "Sharpness & text",
+  "category": "clarity",
+  "flavor": "both",
+  "summary": "Judge how sharp text and fine lines look, from the centre to the edges.",
+  "description": "The native chart, edge-to-edge sharpness, text clarity and 1 px lines. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "chart-native",
+    "edge-sharpness",
+    "text-clarity",
+    "line-pairs"
+  ]
+}

@@ -1,26 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Android entry. Order matters: ./shim installs window.ggxr when it evaluates, before the test host module runs.
-import { addOwnFiles, bundledMedia, clearOwnFiles, defaultDescriptor, onPadNav, onShimState, onTestLog, ownMedia, runTest, setDisplayProvider, shimState, stopTest } from './shim';
-import { setHintContext, setIdlePadHandler } from '../../core/runner/host';
+import { bundledMedia, defaultDescriptor, onPadNav, onShimState, onSwapRequest, onTestLog, onViewChanged, runTest, setDisplayProvider, shimState, stopTest } from './shim';
+import { hostSnapshot, hostSwapBlock, setHintContext, setIdlePadHandler } from '../../core/runner/host';
 import { sharedPad } from '../../core/runner/padinput';
-import { stepRepeat, testEffects, type RepeatState } from '../../core/runner/gamepad';
-import { modePromptPad } from '../../core/runner/modeprompt';
-import { adjustControl, moveFocus } from '../../core/ui/padfocus';
+import { bindingName } from '../../core/runner/padconfig';
+import { padModeOf, stepRepeat, testEffects, type PadMode, type RepeatState } from '../../core/runner/gamepad';
+import { PadNav, PAGE_LAYER, isValueControl, type Layer } from '../../core/ui/padfocus';
+import { initLayoutQuestion } from '../../core/ui/padlayout';
+import '../../core/ui/padmode.css';
 import { createPadSettingsView } from '../../core/ui/padsettings';
-import { launcherEffects, outputActions, StickSender, stepId } from './launcher-pad';
+import { initMyMedia } from '../../core/ui/mymedia';
+import { myMediaApi } from './my-media';
+import { launcherBack, launcherEffects, launcherPage, launcherTestIds, outputActions, StickSender, stepId } from './launcher-pad';
+import { applyView, firstView, readView, saveView, shows, type ViewMode } from '../../core/ui/viewmode';
+import '../../core/ui/viewmode.css';
 import type { DisplayDescriptor } from '../../app/shared';
-import type { Gesture, MediaItem, ModeResult, TestCategory, TestManifest } from '../../core/types';
+import type { Gesture, MediaItem, ModeResult, TestManifest } from '../../core/types';
 import { discoverTests, isSuite, type RegistryEntry } from '../../core/runner/loader';
 import { CLASS_LABEL, classOfEntry, defaultDeviceName, deviceKeyOf, entrySummary, newEntryId, type TargetInfo } from '../../core/ui/scorecard';
 import { renderParams } from '../../core/ui/params';
 import { DisplayModes, isNative, modeLabel, sortModes, type ModesInfo, type NativeDisplay, type NativeMode, type SetModeResult } from './display-modes';
 import { KeepOrRevert, mustRevert, KEEP_SECONDS } from './keep-revert';
-import { LocalScorecard, powerEnabled, POWER_ON_KEY } from './scores';
+import { LocalScorecard, powerEnabled, savedCards, POWER_ON_KEY } from './scores';
 import { BatterySampler, Power, toSample } from './power';
 import { initPowerSection } from '../../core/ui/power-ui';
 import '../../core/ui/power.css';
 import { isPowerData, powerNotes } from '../../core/power/data';
 import { median } from '../../core/runner/frameclock';
+import { resolveRef } from '../../core/tests/aliases';
+import { CATALOG } from '../../core/tests/catalog';
+import { ANDROID_TOUCH_NOTE, runsOnHandheld } from '../../core/tests/touch';
+import { colourReadout } from '../../core/ui/colour-readout';
 import { SecondScreen, USE_OUTPUT_KEY, type OutputStatus } from './second-screen';
 import { encodeMsg, parseFromOutput, stepView, type ToOutput } from './output-protocol';
 import { initFovPhone } from './fov-phone';
@@ -29,6 +39,8 @@ import { renderConnect } from './connect';
 import { ExtDisplayPanel } from './ext-display';
 import { applyLut, CalibrationStore, displayKey, matchMode, TestModeStore } from './calibration';
 import type { KeepRevertOutcome } from './keep-revert';
+import { androidBlocks, phoneOnly, type TestSnapshot } from './swap';
+import { BLOCKS, planAndroidSwap, type SwapBlock } from '../../app/swap-logic';
 
 const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { cls?: string } = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -57,10 +69,16 @@ function toast(text: string, ms = 6000): void {
 const ALL = discoverTests();
 const BY_ID = new Map<string, RegistryEntry>(ALL.map((e) => [e.manifest.id, e]));
 
+// View: Simple | Advanced (core/ui/viewmode.ts has the table). The first run of 0.2.0 decides once: an install with
+// saved scorecards starts in Advanced (Android has no favourites or playlists).
+let viewMode: ViewMode = readView(localStorage) ?? firstView({ scorecards: savedCards(localStorage) });
+saveView(localStorage, viewMode);
+
 // Per-display test mode and colour calibration (External display tab). Declared early: onShimState fires during start-up.
 const calibration = new CalibrationStore(localStorage);
 const testModes = new TestModeStore(localStorage);
 let localTestId: string | null = null;
+let localView: string | null = null;
 const modeApplied = { local: false, output: false };
 
 // ---- display info (native plugin) ------------------------------------------------------------------------------------
@@ -79,7 +97,7 @@ async function refreshModes(): Promise<void> {
   try { modes = await DisplayModes.getModes(); } catch { modes = null; }
   try { displays = (await DisplayModes.listDisplays()).displays; } catch { displays = []; }
   renderDisplay();
-  if (!$('tab-extdisplay').hidden) ext.render();
+  if (!$('page-display').hidden) ext.render();
 }
 
 // ---- external display output (SecondScreen plugin) -------------------------------------------------------------------
@@ -93,6 +111,10 @@ interface OutRun { testId: string; title: string; suite: string[] | null; view?:
 let outRun: OutRun | null = null;
 
 const outputActive = (): boolean => useOutput && out.showing && outReady;
+/** Swap displays put the tests on this screen although the external display is there. */
+let preferPhone = false;
+let outBusy: SwapBlock | null = null;
+let gotSnapshot: ((s: TestSnapshot | null) => void) | null = null;
 
 function sendOut(m: ToOutput): void { void SecondScreen.send({ json: encodeMsg(m) }).catch(() => undefined); }
 
@@ -109,6 +131,8 @@ function applyOutStatus(s: OutputStatus): void {
   if (!s.showing) {
     outReady = false;
     outHz = 0;
+    outBusy = null;
+    preferPhone = false;
     if (outRun) {
       endOutRun();
       toast('The external display was disconnected, so its test stopped. Tests run on this screen until it is back.');
@@ -120,6 +144,7 @@ function applyOutStatus(s: OutputStatus): void {
   if (s.showing && !wasShowing) toast(`Tests now run on ${s.display?.name ?? 'the external display'}. This screen is the control panel.`);
   renderOutPill();
   renderDisplay();
+  renderSwap();
 }
 
 async function showOutput(): Promise<void> {
@@ -137,25 +162,30 @@ void SecondScreen.addListener('outputMessage', ({ json }) => {
   const m = parseFromOutput(json);
   if (!m) return;
   switch (m.t) {
-    case 'ready': outReady = true; renderOutPill(); renderDisplay(); break;
+    case 'ready': outReady = true; renderOutPill(); renderDisplay(); renderSwap(); break;
+    case 'snapshot': gotSnapshot?.(m.snap); break;
+    case 'busy': outBusy = m.block; break;
     case 'state': if (!m.running && outRun) endOutRun(); break;
     case 'log': if (outRun) scores.push(m.event, m.data, m.testId ?? undefined); break;
     case 'hz': outHz = m.hz; if (outRun) renderControl(); break;
     case 'gate': $('pgate').hidden = !m.shown; break;
-    case 'view': if (outRun) { outRun.view = m.view; outRun.values = {}; renderControl(); } break;
+    case 'view': if (outRun) { outRun.view = m.view; outRun.values = {}; if (out.display) sendOut({ t: 'cal', lut: calibration.lutFor(displayKey(out.display), isHdrTest(m.view)) }); renderControl(); } break;
     case 'param': if (outRun) { outRun.values[m.key] = m.value; renderControl(); } break;
   }
 }).catch(() => undefined);
 
-function startOutRun(id: string, params: Record<string, unknown> = {}, view?: string): void {
+function startOutRun(asked: string, askedParams: Record<string, unknown> = {}, askedView?: string, extra: Pick<TestSnapshot, 'viewParams' | 'resume'> = {}): void {
+  const ref = resolveRef({ testId: asked, params: askedParams, ...(askedView ? { view: askedView } : {}) });
+  const id = ref.testId, view = ref.view, params = ref.params ?? {};
   const e = BY_ID.get(id);
   if (!e) return;
   scoreTarget = 'output';
   const display = outDisplayInfo();
   outRun = { testId: id, title: e.manifest.title, suite: isSuite(e) ? [...(e.manifest.views ?? [])] : null, ...(view ? { view } : {}), values: { ...params } };
   if (outRun.suite && !outRun.view) outRun.view = outRun.suite[0];
-  sendOut({ t: 'cal', lut: out.display ? calibration.lutFor(displayKey(out.display), isHdrTest(id)) : null });
-  sendOut({ t: 'run', testId: id, params, ...(view ? { view } : {}), ...(display ? { display } : {}) });
+  sendOut({ t: 'cal', lut: out.display ? calibration.lutFor(displayKey(out.display), isHdrTest(view ?? id)) : null });
+  outBusy = null;
+  sendOut({ t: 'run', testId: id, params, ...(view ? { view } : {}), ...(display ? { display } : {}), ...extra });
   void applyTestMode('output');
   renderControl();
 }
@@ -163,11 +193,14 @@ function startOutRun(id: string, params: Record<string, unknown> = {}, view?: st
 function endOutRun(): void {
   if (outRun) void releaseTestMode('output');
   outRun = null;
+  outBusy = null;
   scores.flush();
   $('control').hidden = true;
   $('pgate').hidden = true;
 }
 
+/** Views whose "More options" row is open in the control panel. */
+const ctlMore = new Set<string>();
 /** The manifest whose params the control panel shows: the current view of a suite, else the test itself. */
 function controlManifest(r: OutRun): TestManifest | undefined {
   return (r.suite && r.view ? BY_ID.get(r.view) : BY_ID.get(r.testId))?.manifest;
@@ -193,7 +226,8 @@ function renderControl(): void {
   const pbox = $('ctl-params');
   const specs = m?.params ?? [];
   if (specs.length) {
-    renderParams(pbox, specs, r.values, (k, v) => sendOut({ t: 'params', params: { [k]: v } }));
+    const id = m?.id ?? r.testId;
+    renderParams(pbox, specs, r.values, (k, v) => sendOut({ t: 'params', params: { [k]: v } }), { view: viewMode, open: ctlMore.has(id), onToggle: (open) => { if (open) ctlMore.add(id); else ctlMore.delete(id); } });
     pbox.prepend(h('h2', {}, 'Settings'));
   } else pbox.replaceChildren();
 }
@@ -252,7 +286,7 @@ const power = initPowerSection({
     if (patternOnOutput) {
       const display = outDisplayInfo();
       sendOut({ t: 'cal', lut: null });
-      sendOut({ t: 'run', testId: 'solid-color', params: { color: PATTERN_COLOUR }, ...(display ? { display } : {}) });
+      sendOut({ t: 'run', testId: 'pixels', view: 'dead-pixel-hunt', params: { color: PATTERN_COLOUR, loupe: false }, ...(display ? { display } : {}) });
     }
     stopPattern = () => onStop('cancel');
     sampler.start(onSample, () => onStop('ended'));
@@ -312,25 +346,127 @@ function unlockAudio(): void {
 }
 
 onShimState((s) => {
+  const wasHidden = launcher.hidden; // false on the call at registration, before nav exists
   launcher.hidden = s.running;
+  if (!s.running) $('swap-float').hidden = true;
   if (!s.running) {
     scores.flush();
     applyLut($('stage'), null);
     void releaseTestMode('local');
+    // The launcher is back: on the control it was on, else the tab's default.
+    if (wasHidden && sharedPad().connected && !nav.focused() && !nav.restore()) nav.arm();
   }
 });
 
 /** Tests go to the external display when one is in use; otherwise they run on this screen (glasses then mirror it).
  *  `where` forces one of them (the calibration preview). */
-function startTest(id: string, where?: 'local' | 'output'): void {
+function startTest(id: string, where?: 'local' | 'output', params: Record<string, unknown> = {}): void {
   unlockAudio();
-  if (where === 'output' || (where !== 'local' && outputActive())) { startOutRun(id); return; }
-  scoreTarget = 'local';
-  localTestId = id;
-  applyLut($('stage'), modes ? calibration.lutFor(displayKey(modes.display), isHdrTest(id)) : null);
-  runTest(id);
-  void applyTestMode('local');
+  if (runsOnHandheld(id)) {
+    if (outRun) { sendOut({ t: 'stop' }); endOutRun(); }
+    startLocal({ testId: id, params });
+    return;
+  }
+  if (where === 'output' || (where !== 'local' && outputActive() && !preferPhone)) { startOutRun(id, params); return; }
+  startLocal({ testId: id, params });
 }
+function startLocal(asked: TestSnapshot): void {
+  const s: TestSnapshot = { ...asked, ...resolveRef(asked), params: resolveRef(asked).params ?? {} };
+  scoreTarget = 'local';
+  localTestId = s.testId;
+  localView = s.view ?? null;
+  applyLut($('stage'), modes ? calibration.lutFor(displayKey(modes.display), isHdrTest(s.view ?? s.testId)) : null);
+  runTest(s.testId, s.params, s.view, { ...(s.viewParams ? { viewParams: s.viewParams } : {}), ...(s.resume ? { resume: s.resume } : {}) });
+  void applyTestMode('local');
+  showSwapFloat();
+}
+
+// ---- swap displays: the test moves between this screen and the external display (decisions: app/swap-logic.ts) -------------
+let swapping = false;
+let lastSwapAt = 0;
+const localRunning = (): boolean => shimState().running;
+
+function swapPlan(): ReturnType<typeof planAndroidSwap> {
+  return planAndroidSwap({
+    running: outRun ? 'output' : localRunning() ? 'local' : null,
+    external: outputActive(),
+    preferPhone,
+    blocks: [
+      ...androidBlocks({
+        modePending: !!keepRun,
+        powerRunning: power.inProgress(),
+        gateUp: !$('pgate').hidden || (localRunning() && !$('gate').hidden),
+        dialogOpen: !$('fovmodal').hidden,
+        testBusy: outRun ? outBusy : localRunning() ? hostSwapBlock() : null,
+      }),
+      ...(swapping ? [BLOCKS.busy] : []),
+    ],
+  });
+}
+
+/** The external display's test as it is now; what this panel knows when the output does not answer. */
+function outputSnapshot(r: OutRun): Promise<TestSnapshot> {
+  const known: TestSnapshot = { testId: r.testId, params: r.values, ...(r.view ? { view: r.view } : {}) };
+  return new Promise((resolve) => {
+    const done = (s: TestSnapshot | null): void => { gotSnapshot = null; clearTimeout(timer); resolve(s && s.testId === r.testId ? s : known); };
+    const timer = setTimeout(() => done(null), 1500);
+    gotSnapshot = done;
+    sendOut({ t: 'snapshot' });
+  });
+}
+
+async function swapDisplays(): Promise<void> {
+  if (Date.now() - lastSwapAt < 800) return; // a bouncing button must not swap there and back
+  const plan = swapPlan();
+  if (!plan.ok) { if (plan.block !== BLOCKS.busy) toast(`Cannot swap displays: ${plan.block.reason}.`, 4000); return; }
+  swapping = true;
+  try {
+    if (!plan.move) {
+      preferPhone = plan.to === 'local';
+      toast(preferPhone ? 'Tests now start on this screen.' : `Tests now start on ${out.display?.name ?? 'the external display'}.`, 3000);
+    } else if (plan.to === 'local' && outRun) {
+      const snap = await outputSnapshot(outRun);
+      if (!outRun) return; // stopped or unplugged meanwhile
+      preferPhone = true;
+      sendOut({ t: 'stop' });
+      endOutRun(); // files what was measured there, under the external display
+      startLocal(snap);
+    } else {
+      const snap = hostSnapshot();
+      if (!snap) return;
+      if (phoneOnly(snap)) { toast(`Cannot swap displays: ${BLOCKS.localFile.reason}.`, 4000); return; }
+      preferPhone = false;
+      scores.flush(); // readings held back belong to this screen
+      stopTest();
+      await new Promise((r) => setTimeout(r, 50)); // let the test here unmount first
+      if (!outputActive()) { startLocal(snap); return; } // unplugged just now: stay on this screen
+      startOutRun(snap.testId, snap.params, snap.view, { ...(snap.viewParams ? { viewParams: snap.viewParams } : {}), ...(snap.resume ? { resume: snap.resume } : {}) });
+    }
+    lastSwapAt = Date.now();
+  } finally {
+    swapping = false;
+    renderSwap();
+  }
+}
+
+let floatTimer: ReturnType<typeof setTimeout> | undefined;
+/** On this screen the button hides after a few seconds (test patterns stay clean); a touch or a controller brings it back. */
+function showSwapFloat(): void {
+  const b = $('swap-float');
+  clearTimeout(floatTimer);
+  if (!localRunning() || !outputActive() || runsOnHandheld(localTestId ?? '')) { b.hidden = true; return; }
+  const pad = sharedPad(), idx = pad.getSettings().bindings.swap;
+  b.textContent = `Swap to external display${idx === null ? '' : ` (${bindingName(pad.layout, idx)})`}`;
+  b.hidden = false;
+  floatTimer = setTimeout(() => { b.hidden = true; }, 5000);
+}
+function renderSwap(): void {
+  $('swap-top').hidden = !out.showing;
+  if (!outputActive()) $('swap-float').hidden = true;
+}
+for (const id of ['swap-top', 'swap-float', 'ctl-swap']) $(id).addEventListener('click', () => { void swapDisplays(); });
+window.addEventListener('pointerdown', () => { if (localRunning()) showSwapFloat(); }, true);
+onSwapRequest(() => { showSwapFloat(); void swapDisplays(); });
 
 // ---- per-display test mode and calibration (External display tab) -----------------------------------------------------
 
@@ -359,94 +495,130 @@ async function releaseTestMode(where: 'local' | 'output'): Promise<void> {
 }
 
 function calibrationChanged(): void {
-  if (shimState().running && localTestId && modes) applyLut($('stage'), calibration.lutFor(displayKey(modes.display), isHdrTest(localTestId)));
-  if (outRun && out.display) sendOut({ t: 'cal', lut: calibration.lutFor(displayKey(out.display), isHdrTest(outRun.testId)) });
+  if (shimState().running && localTestId && modes) applyLut($('stage'), calibration.lutFor(displayKey(modes.display), isHdrTest(localView ?? localTestId)));
+  if (outRun && out.display) sendOut({ t: 'cal', lut: calibration.lutFor(displayKey(out.display), isHdrTest(outRun.view ?? outRun.testId)) });
 }
+/** An entry's views differ: the HDR video view takes another calibration than the SDR patterns beside it. */
+onViewChanged((_suite, view) => { localView = view; calibrationChanged(); });
 
 const PREVIEW_TESTS = ['gradients', 'gamma-check', 'near-black-white'];
 
-// Android back button (MainActivity calls this; false = let Android close the app).
-(window as unknown as { __ggxrBack?: () => boolean }).__ggxrBack = () => {
-  if (power.running()) { power.cancel(); return true; }
-  if (keepRun) { keepRun.revertNow(); return true; }
-  if (!$('pgate').hidden) { $('pgate-cancel').click(); return true; }
-  if (outRun) { sendOut({ t: 'stop' }); endOutRun(); return true; }
-  if (shimState().running) { stopTest(); return true; }
-  if (!$('fovmodal').hidden) { fov.close(); return true; }
-  const cur = document.querySelector('#tabs button.on') as HTMLButtonElement | null;
-  if (cur && cur.dataset.tab !== 'tests') { showTab('tests'); return true; }
-  return false;
-};
+// Android back button (MainActivity calls this): the same as Y on a controller. It never closes the app.
+function goBack(): void {
+  const step = launcherBack({
+    powerRunning: power.running(), keepOpen: !!keepRun, gate: !$('pgate').hidden, engaged: !!nav.engaged, layoutQuestion: !!layoutQ.el(),
+    fov: !$('fovmodal').hidden, testRunning: outRun ? 'output' : shimState().running ? 'local' : null, tab: currentTab(),
+  });
+  switch (step) {
+    case 'stop-power': power.cancel(); break;
+    case 'revert-mode': keepRun?.revertNow(); break;
+    case 'cancel-gate': $('pgate-cancel').click(); break;
+    case 'leave-control': nav.leave(); break;
+    case 'skip-question': layoutQ.skip(); break;
+    case 'stop-output': sendOut({ t: 'stop' }); endOutRun(); break;
+    case 'stop-local': stopTest(); break;
+    case 'close-fov': fov.close(); break;
+    case 'tests-tab': showTab('tests'); break;
+    case 'none': break;
+  }
+}
+(window as unknown as { __ggxrBack?: () => boolean }).__ggxrBack = () => { goBack(); return true; };
 
 // ---- tabs ------------------------------------------------------------------------------------------------------------
 let extOpen = false;
+/** Five tabs: Tests, Display (this screen and External display), Results (Scorecard, Measure), Media, More. */
 function showTab(name: string): void {
-  if (extOpen && name !== 'extdisplay') { extOpen = false; ext.close(); }
+  if (extOpen && name !== 'display') { extOpen = false; ext.close(); }
   for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('#tabs button'))) b.classList.toggle('on', b.dataset.tab === name);
-  for (const s of Array.from(document.querySelectorAll<HTMLElement>('#launcher main section'))) s.hidden = s.id !== `tab-${name}`;
-  if (name === 'controller') padView.render();
-  if (name === 'display') void refreshModes();
-  if (name === 'scores') renderScores(); // displays connected since
-  if (name === 'extdisplay' && !extOpen) { extOpen = true; void refreshModes().then(() => ext.open()); }
-  if (name === 'measure') renderMeasure(); // picks up an external display connected since; restarts the meter
-  else spl?.stop();
+  for (const s of Array.from(document.querySelectorAll<HTMLElement>('#launcher main .page'))) s.hidden = s.id !== `page-${name}`;
+  if (name === 'more') padView.render();
+  if (name === 'display') {
+    if (!extOpen) { extOpen = true; void refreshModes().then(() => ext.open()); } else void refreshModes();
+  }
+  if (name === 'results') { renderScores(); renderMeasure(); } // displays connected since; restarts the meter
+  if (name !== 'results' || !shows(viewMode, 'measure')) spl?.stop();
 }
 for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('#tabs button'))) b.addEventListener('click', () => showTab(b.dataset.tab ?? 'tests'));
 
 // ---- controller (Android handhelds, BT pads): launcher navigation, control panel, remap tab -----------------------------------
 const padView = createPadSettingsView(sharedPad(), $('tab-controller'));
 const TAB_ORDER = (): string[] => Array.from(document.querySelectorAll<HTMLButtonElement>('#tabs button')).map((b) => b.dataset.tab ?? 'tests');
-/** Every test in the order of the Tests tab (suites first, then by category): what LB / RB step through. */
-function orderedTestIds(): string[] {
-  const reg = ALL.filter((e) => !e.hidden && e.manifest.id !== 'sync-slate');
-  return [...reg.filter(isSuite), ...CAT_ORDER.flatMap((c) => reg.filter((e) => !isSuite(e) && e.manifest.category === c))].map((e) => e.manifest.id);
-}
+const orderedTestIds = (current?: string | null): string[] => launcherTestIds((id) => BY_ID.has(id), viewMode, current);
 const stick = new StickSender();
 let lsY: RepeatState | null = null;
-const outIsMedia = (): boolean => !!outRun && BY_ID.get(outRun.testId)?.manifest.category === 'media';
-setHintContext(() => (outRun ? (outIsMedia() ? 'media' : 'test') : 'launcher'));
+/** The mapping of the test on the external display (the current view of a suite). */
+const outMode = (): PadMode => padModeOf(outRun?.view ?? outRun?.testId);
+const currentTab = (): string => document.querySelector<HTMLButtonElement>('#tabs button.on')?.dataset.tab ?? 'tests';
+const layoutQ = initLayoutQuestion(sharedPad(), document.body);
+function padLayer(): Layer {
+  if (!$('keep').hidden) return { key: 'keep', root: $('keep') };
+  if (!$('fovmodal').hidden) return { key: 'fovmodal', root: $('fovmodal') };
+  return { key: PAGE_LAYER, root: $('launcher') };
+}
+const nav = new PadNav(padLayer, document, () => launcherPage(currentTab(), !!outRun, $));
+setHintContext(() => (outRun ? (outMode() === 'movie' ? 'movie' : outMode() === 'player' ? 'media' : 'test') : 'launcher'), () => {
+  if (outRun) return { views: (outRun.suite?.length ?? 0) > 1 };
+  const el = nav.focused();
+  return { kind: nav.engaged ? 'engaged' : !el ? 'none' : isValueControl(el) ? 'value' : 'button', back: currentTab() !== 'tests', swap: outputActive() };
+});
+let padWasOn = false;
+sharedPad().onChange(() => {
+  const on = sharedPad().connected;
+  document.documentElement.classList.toggle('pad-on', on);
+  if (on && !padWasOn) nav.arm();
+  padWasOn = on;
+});
 
 function stepOutTest(delta: -1 | 1): void {
-  const next = stepId(orderedTestIds(), outRun?.testId, delta);
-  if (next) startOutRun(next);
+  const next = stepId(orderedTestIds(outRun?.testId), outRun?.testId, delta);
+  if (next) startTest(next, 'output');
 }
 
 /** Controller frames while no test runs on this screen: the launcher, a dialog, or a test on the external display. */
 setIdlePadHandler({
-  sticksAsDirs: () => !outIsMedia(),
+  pollOpts: () => {
+    const media = !!outRun && outMode() !== 'test' && !keepRun;
+    return { sticksAsDirs: !media, media };
+  },
   frame(f, t) {
     const acts = f.actions;
-    if (power.running()) { if (acts.includes('b') || acts.includes('close')) power.cancel(); return; } // the pattern covers the launcher
-    // Dialogs first. The keep-or-revert dialog answers with A / B; the flash gate can only be cancelled (never passed) here.
-    if (keepRun) { for (const a of modePromptPad(acts)) { if (a === 'keep') keepRun.keep(); else keepRun?.revertNow(); } return; }
-    if (!$('pgate').hidden) { if (acts.includes('b') || acts.includes('close')) $('pgate-cancel').click(); return; }
-    if (!$('fovmodal').hidden) { if (acts.includes('b') || acts.includes('close')) fov.close(); return; }
-    if (outRun) {
+    const stopKey = acts.some((a) => a === 'b' || a === 'y' || a === 'close');
+    nav.sync();
+    layoutQ.maybeAsk();
+    if (layoutQ.el()) return; // the question takes the next button itself
+    if (power.running()) { if (stopKey) power.cancel(); return; } // the pattern covers the launcher
+    // Dialogs first. The flash gate can only be cancelled (never passed) here.
+    if (!$('pgate').hidden) { if (stopKey) $('pgate-cancel').click(); return; }
+    if (!keepRun && $('fovmodal').hidden && outRun) {
       const msg = stick.next(f.analog, t);
       if (msg) sendOut(msg);
       const st = outRun;
-      for (const a of outputActions(testEffects(acts, false), { suite: st.suite, view: st.view, stepView })) {
-        if (a.kind === 'send') sendOut(a.msg);
+      for (const a of outputActions(testEffects(acts, false, outMode()), { suite: st.suite, view: st.view, stepView })) {
+        if (a.kind === 'swap') void swapDisplays();
+        else if (a.kind === 'send') sendOut(a.msg);
         else if (a.kind === 'stop') { sendOut({ t: 'stop' }); endOutRun(); }
         else stepOutTest(a.delta);
       }
       return;
     }
-    // Launcher
+    // Launcher and its dialogs
     const y = stepRepeat(lsY, -f.analog.ry, t); lsY = y.state;
-    if (y.steps !== 0 && document.activeElement instanceof HTMLElement) adjustControl(document.activeElement, y.steps);
+    nav.adjust(y.steps);
+    const dialog = padLayer().key !== PAGE_LAYER;
     for (const fx of launcherEffects(acts)) {
+      nav.sync();
       switch (fx.kind) {
-        case 'focus': moveFocus($('launcher'), fx.dir); break;
-        case 'activate': { const el = document.activeElement; if (el instanceof HTMLElement && $('launcher').contains(el)) el.click(); else moveFocus($('launcher'), 'down'); break; }
+        case 'focus': nav.move(fx.dir); break;
+        case 'activate': nav.activate(); break;
+        case 'back': goBack(); break;
         case 'tab': {
-          const tabs = TAB_ORDER();
-          const cur = document.querySelector<HTMLButtonElement>('#tabs button.on')?.dataset.tab ?? 'tests';
-          const n = stepId(tabs, cur, fx.delta);
+          if (dialog) break;
+          const n = stepId(TAB_ORDER(), currentTab(), fx.delta);
           if (n) showTab(n);
           break;
         }
-        case 'goto': showTab(fx.tab); break;
+        case 'goto': if (!dialog) showTab(fx.tab); break;
+        case 'swap': void swapDisplays(); break;
       }
     }
   },
@@ -455,34 +627,26 @@ setIdlePadHandler({
 onPadNav((delta) => {
   if (!shimState().running) return;
   if (delta === 0) { stopTest(); return; }
-  const next = stepId(orderedTestIds(), localTestId, delta);
+  const next = stepId(orderedTestIds(localTestId), localTestId, delta);
   if (next) startTest(next, 'local');
 });
 
 // ---- Tests tab -------------------------------------------------------------------------------------------------------
-const CAT_LABEL: Record<TestCategory, string> = { pixel: 'Pixels', clarity: 'Clarity', motion: 'Motion', color: 'Colour', hdr: 'HDR', optics: 'Optics', audio: 'Audio', media: 'Media' };
-const CAT_ORDER: TestCategory[] = ['pixel', 'clarity', 'color', 'motion', 'optics', 'hdr', 'media', 'audio'];
-
 function renderTests(): void {
   const root = $('tab-tests');
   root.replaceChildren();
-  const reg = ALL.filter((e) => !e.hidden && e.manifest.id !== 'sync-slate');
-  const suites = reg.filter(isSuite);
-  if (suites.length) {
-    root.append(h('h2', {}, 'Suites'));
-    const g = h('div', { cls: 'grid' });
-    for (const e of suites) g.append(tile(e.manifest.id, e.manifest.title, `${e.manifest.views?.length ?? 0} views, Tab or swipe to switch`));
-    root.append(g);
-  }
-  for (const cat of CAT_ORDER) {
-    const list = reg.filter((e) => !isSuite(e) && e.manifest.category === cat);
+  const shown = new Set(orderedTestIds());
+  for (const group of CATALOG) {
+    const list = group.ids.filter((id) => shown.has(id)).map((id) => BY_ID.get(id)!);
     if (!list.length) continue;
-    root.append(h('h2', {}, CAT_LABEL[cat]));
+    root.append(h('h2', {}, group.title));
     const g = h('div', { cls: 'grid' });
     for (const e of list) {
       const notes: string[] = [];
+      if (isSuite(e)) notes.push(`${e.manifest.views?.length ?? 0} views`);
       if (e.manifest.needs?.includes('flash')) notes.push('flashing, warning first');
       if (e.manifest.needs?.includes('pack')) notes.push('uses media');
+      if (runsOnHandheld(e.manifest.id)) notes.push(ANDROID_TOUCH_NOTE);
       g.append(tile(e.manifest.id, e.manifest.title, notes.join(', ')));
     }
     root.append(g);
@@ -495,6 +659,18 @@ function tile(id: string, title: string, note: string): HTMLButtonElement {
   if (note) b.append(h('small', {}, note));
   b.addEventListener('click', () => startTest(id));
   return b;
+}
+
+// ---- View switch (top of the More tab) -------------------------------------------------------------------------------
+function showView(mode: ViewMode): void {
+  viewMode = mode;
+  saveView(localStorage, mode);
+  applyView(document, mode);
+  renderTests();
+  renderControl();
+}
+for (const b of Array.from(document.querySelectorAll<HTMLButtonElement>('[data-view]'))) {
+  b.addEventListener('click', () => showView(b.dataset.view as ViewMode));
 }
 
 // ---- Display tab -----------------------------------------------------------------------------------------------------
@@ -532,6 +708,11 @@ function renderDisplay(): void {
   }
   row(t, 'Display identity (EDID)', d?.product ? [d.product.manufacturerPnpId, d.product.name].filter(Boolean).join(' ') || 'reported, no name' : 'see External display (Android 12+)');
   root.append(t);
+  // The browser's own gamut and HDR queries, for this screen.
+  const colour = colourReadout(descriptor(), null);
+  const ct = h('table', { cls: 'kv' });
+  for (const r of [...colour.display, ...colour.screen]) row(ct, r.label, r.value);
+  root.append(h('h2', {}, 'Gamut and HDR'), ct, h('p', { cls: 'm' }, 'This app on Android may show colours only in sRGB, so these rows do not prove the display is sRGB-only.'));
 
   if (d && isNative()) {
     root.append(h('h2', {}, `Modes (${d.modes.length})`));
@@ -726,14 +907,15 @@ async function renderMedia(): Promise<void> {
   root.append(h('h2', {}, `Built in (${items.length})`));
   root.append(h('p', { cls: 'm' }, 'A small public set: HDR patterns, cadence clips, audio signals and short music. The full public pack is too big for the APK.'));
   root.append(mediaList(items));
-  root.append(h('h2', {}, `Your files (${ownMedia().length})`));
-  root.append(h('p', { cls: 'm' }, 'Pick videos, music or images on this device. They play in place and are never copied or uploaded. They play on this screen only, not on an external display.'));
-  const input = h('input', { type: 'file', multiple: true, accept: 'video/*,audio/*,image/*' });
-  input.style.display = 'none';
-  input.addEventListener('change', () => { if (input.files) addOwnFiles(input.files); void renderMedia(); });
-  root.append(input, h('div', { cls: 'row' }, button('Add files', () => input.click()), button('Clear', () => { clearOwnFiles(); void renderMedia(); }, 'btn alt')));
-  root.append(mediaList(ownMedia()));
+  root.append(h('h2', {}, 'My media'), h('div', { cls: 'row' },
+    button('Play my videos', () => startTest('movie-player', undefined, { filter: 'own' }), 'btn alt'),
+    button('Play my music', () => startTest('music-player', undefined, { filter: 'own' }), 'btn alt')), myMediaBox);
+  void myMedia.refresh();
 }
+
+// Built once, so a running copy keeps its progress bar while the tabs change.
+const myMediaBox = h('div');
+const myMedia = initMyMedia(myMediaApi, myMediaBox);
 
 function mediaList(items: readonly MediaItem[]): HTMLElement {
   const ul = h('ul', { cls: 'entries' });
@@ -780,6 +962,7 @@ const ext = new ExtDisplayPanel($('tab-extdisplay'), {
   refreshDisplays: refreshModes,
 }, calibration, testModes, localStorage);
 
+applyView(document, viewMode);
 renderTests();
 renderScores();
 renderAbout();
@@ -787,5 +970,5 @@ renderMeasure();
 renderConnect($('tab-connect'));
 void renderMedia();
 void refreshModes();
-void DisplayModes.addListener('displaysChanged', (e) => { displays = e.displays; renderDisplay(); if (!$('tab-scores').hidden && !power.running()) renderScores(); if (extOpen) ext.render(); }).catch(() => undefined);
+void DisplayModes.addListener('displaysChanged', (e) => { displays = e.displays; renderDisplay(); if (!$('page-results').hidden && !power.running()) renderScores(); if (extOpen) ext.render(); }).catch(() => undefined);
 void SecondScreen.status().then(applyOutStatus).catch(() => undefined);

@@ -3,9 +3,11 @@
   "title": "Audio",
   "category": "audio",
   "flavor": "both",
-  "description": "Live test signals (L/R/C, sweep, pink noise, phase, rattle) and Kenzo's music for speaker listening. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "summary": "Listen to music and test signals, and log speaker loudness.",
+  "description": "Music for speaker listening, live test signals, and the SPL log. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
   "views": [
+    "music-player",
     "audio-signals",
-    "music-player"
+    "spl-log"
   ]
 }

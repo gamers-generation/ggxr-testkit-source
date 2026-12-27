@@ -28,7 +28,7 @@ export interface ScorecardDeps {
 
 export interface ScorecardScreen { show(): void; reload(): Promise<void>; cards(): DeviceScorecard[]; qaSelectFirst(): void;
   /** A power measurement covers the screens; the controller can only stop it. */
-  powerRunning(): boolean; powerCancel(): void;
+  powerRunning(): boolean; powerCancel(): void; powerInProgress(): boolean;
   /** Controller LB / RB: previous / next of Card, History and Compare. */
   stepView(delta: -1 | 1): void }
 
@@ -249,6 +249,7 @@ export function initScorecard(d: ScorecardDeps): ScorecardScreen {
     if (m.link) grid.append(claimedRow('Video link', claimedNone(''), `${m.link.output} ${m.link.width}×${m.link.height} @ ${fx(m.link.hz)} Hz, ${m.link.bitsPerColor} bit, ${m.link.hdr ? 'HDR' : 'SDR'}${m.link.sdrWhiteNits !== undefined ? `, SDR white ${fx(m.link.sdrWhiteNits, 0)} nits` : ''}`, 'measured'));
     if (m.mode) grid.append(claimedRow('Last mode change', claimedNone(''), `${m.mode.from.w}×${m.mode.from.h} @ ${fx(m.mode.from.hz)} to ${m.mode.to.w}×${m.mode.to.h} @ ${fx(m.mode.to.hz)}, ${m.mode.kept ? 'kept' : 'reverted'}`, classOfKind('mode', { ...(m.mode.measuredHz !== undefined ? { measuredHz: m.mode.measuredHz } : {}) })));
     if (m.retention) grid.append(claimedRow('Image retention', claimedNone(''), `burn ${m.retention.burnSec} s, ${m.retention.matches.length} match${m.retention.matches.length === 1 ? '' : 'es'}, ${m.retention.ghostGoneSec === null ? 'not gone' : `gone after ${fx(m.retention.ghostGoneSec, 0)} s`}`, 'observed'));
+    if (m.touch) grid.append(claimedRow('Touchscreen', claimedNone(''), [m.touch.coveragePct !== undefined ? `${m.touch.coveragePct}% of the screen reached` : '', m.touch.maxTouches !== undefined ? `most touches at once ${m.touch.maxTouches}` : ''].filter(Boolean).join(', '), 'observed'));
     const gridSec = h('div', 'sec');
     gridSec.append(grid);
     const notes = h('textarea', 'sc-notes');
@@ -340,7 +341,7 @@ export function initScorecard(d: ScorecardDeps): ScorecardScreen {
   }
   void reload();
   return { show() { void reload(); }, reload, cards: () => cards, qaSelectFirst() { if (cards[0]) { key = cards[0].deviceKey; render(); } },
-    powerRunning: () => !!power?.running(), powerCancel: () => power?.cancel(),
+    powerRunning: () => !!power?.running(), powerCancel: () => power?.cancel(), powerInProgress: () => !!power?.inProgress(),
     stepView(delta) { const v = ['card', 'history', 'compare'] as const; view = v[(v.indexOf(view) + delta + v.length) % v.length]; render(); } };
 }
 

@@ -15,4 +15,10 @@ describe('LAN chip', () => {
     expect(lanChipText({ ...base, enabled: true, peers: [peer, peer] })).toBe('on · 2 peers');
     expect(lanChipText({ ...base, joined: { connected: true, addr: '1.2.3.4:47820', hostName: 'DESKTOP', clock: null, error: null } })).toBe('joined DESKTOP');
   });
+
+  it('says when the other device needs an update, on the host and on the peer', () => {
+    const e = 'Update the app on the other device';
+    expect(lanChipText({ ...base, enabled: true, peers: [peer], error: `${e}: A` })).toBe('on · 1 peer · update needed');
+    expect(lanChipText({ ...base, joined: { connected: true, addr: '1.2.3.4:47820', hostName: 'DESKTOP', clock: null, error: e } })).toBe('joined DESKTOP · update needed');
+  });
 });

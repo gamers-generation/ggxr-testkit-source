@@ -190,6 +190,7 @@ const mod: TestModule = {
     buildPanel(el);
     refresh();
   },
+  busy: () => (readings.length > 0 && readings.length < READINGS_NEEDED ? 'FOV readings are half done on this display (finish them or press N)' : null),
   update(params) { readParams(params); readings = []; panel?.querySelectorAll('input').forEach((i, k) => { i.value = String([inputs.distanceCm, inputs.widthCm, inputs.heightCm, inputs.viewDistM][k]); }); refresh(); },
   key(e) {
     const t = e.target as Element | null;

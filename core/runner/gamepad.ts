@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Controller engine (pure, unit-tested). Gamepad API "standard" mapping is positional:
-// buttons 0 south, 1 east, 2 west, 3 north, 4 LB, 5 RB, 6 LT, 7 RT, 8 Select/Back, 9 Start, 10/11 stick clicks,
+// buttons 0 south, 1 east, 2 west, 3 north, 4 LB, 5 RB, 6 LT, 7 RT, 8 Select/View/Create/-, 9 Start, 10/11 stick clicks,
 // 12-15 D-pad up/down/left/right; axes 0/1 left stick, 2/3 right stick.
 //
-// Action names are ROLES, not physical buttons: 'a' = confirm, 'b' = next, 'x' = previous, 'y' = alternate,
-// 'lb'/'rb' = previous/next test, 'start' = menu, 'select' = info/HUD, 'close' = hold-to-close. Which physical button
-// produces a role comes from PadConfig (default bindings, Nintendo A/B + X/Y swap, user remap).
+// Action names are ROLES, not physical buttons: 'a' = confirm, 'b' = next (Back in menus), 'x' = previous (Favourite in
+// lists), 'y' = Back, 'alt' = alternate view (LT), 'lb'/'rb' = previous/next view or test, 'start' = menu, 'select' =
+// info/HUD (RT by default), 'swap' = swap displays (Select by default). 'close' is not a button of its own: it is the
+// Select + Start chord. Which physical
+// button produces a role comes from PadConfig (default bindings, Nintendo A/B + X/Y swap, user remap).
+// One rule everywhere (P5.0 section 4): A does, Y goes back.
 import type { Gesture } from '../types';
 
 export type PadDir = 'left' | 'right' | 'up' | 'down';
-export type PadButton = 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'start' | 'select';
+export type PadButton = 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'alt' | 'start' | 'select' | 'swap';
 export type PadAction = PadDir | PadButton | 'close';
-/** Roles the user can bind to a button. 'close' is the hold-to-close button (may share a button with a tap role). */
-export type BindAction = PadButton | 'close';
+/** Roles the user can bind to a button. */
+export type BindAction = PadButton;
 /** Role -> button index in "Xbox label space" (0 A, 1 B, 2 X, 3 Y, ...), or null = unbound. */
 export type Bindings = Record<BindAction, number | null>;
 
@@ -20,15 +23,14 @@ export const DEAD_ZONE = 0.5;          // stick as D-pad
 export const ANALOG_DEAD_ZONE = 0.15;  // stick as analog value
 export const REPEAT_INITIAL_MS = 400;
 export const REPEAT_INTERVAL_MS = 120;
-export const CLOSE_HOLD_MS = 800;
 /** Physical buttons of the Select + Start close chord. */
 export const CHORD: readonly [number, number] = [8, 9];
 
-export const BUTTON_ROLES: readonly PadButton[] = ['a', 'b', 'x', 'y', 'lb', 'rb', 'start', 'select'];
-export const BIND_ROLES: readonly BindAction[] = [...BUTTON_ROLES, 'close'];
-export const DEFAULT_BINDINGS: Readonly<Bindings> = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, start: 9, select: 8, close: 1 };
+export const BIND_ROLES: readonly BindAction[] = ['a', 'b', 'x', 'y', 'lb', 'rb', 'alt', 'start', 'select', 'swap'];
+export const DEFAULT_BINDINGS: Readonly<Bindings> = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, alt: 6, start: 9, select: 7, swap: 8 };
 
-export interface PadConfig { bindings: Bindings; nintendo: boolean; sticksAsDirs: boolean }
+/** media: a player is on screen, so the sticks seek (not D-pad moves) and D-pad left / right seek like the stick. */
+export interface PadConfig { bindings: Bindings; nintendo: boolean; sticksAsDirs: boolean; media?: boolean }
 export const DEFAULT_CONFIG: PadConfig = { bindings: { ...DEFAULT_BINDINGS }, nintendo: false, sticksAsDirs: true };
 
 /** Nintendo layout: A/B and X/Y swap by position (0 <-> 1, 2 <-> 3). Self-inverse. */
@@ -44,16 +46,13 @@ export const NO_ANALOG: Analog = { lx: 0, ly: 0, rx: 0, ry: 0 };
 export interface PadTracker {
   dirs: Record<PadDir, number | null>;
   down: boolean[];            // physical button state
-  since: (number | null)[];   // press time of deferred buttons
-  consumed: boolean[];        // press already used (hold-close / chord / held at start): no tap on release
+  consumed: boolean[];        // press already used (chord / held at start): no tap on release
 }
 
 export interface PadStep {
   tracker: PadTracker | null;
   actions: PadAction[];
   analog: Analog;
-  /** 0..1 while the close button is held (1 fires 'close'), else 0. */
-  closeProgress: number;
 }
 
 const DIRS: PadDir[] = ['up', 'down', 'left', 'right'];
@@ -95,7 +94,7 @@ export function analogOf(s: PadSnapshot): Analog {
 }
 
 function emptyTracker(): PadTracker {
-  return { dirs: { left: null, right: null, up: null, down: null }, down: Array(NBTN).fill(false), since: Array(NBTN).fill(null), consumed: Array(NBTN).fill(false) };
+  return { dirs: { left: null, right: null, up: null, down: null }, down: Array(NBTN).fill(false), consumed: Array(NBTN).fill(false) };
 }
 
 /** Physical button index of a role (after the layout swap), or -1. */
@@ -104,16 +103,24 @@ export function physOf(cfg: PadConfig, role: BindAction): number {
   return i === null || i === undefined ? -1 : swapIdx(i, cfg.nintendo);
 }
 
-/** (previous state, current state, time) -> actions. Roles fire on press, except buttons that can also hold or chord
- *  (the close button, Select and Start): those fire when released, if the press did not turn into a close. Directions
- *  fire on press and then repeat (400 ms, then every 120 ms). The first sample after connect/focus only records state
- *  (nothing held fires). Pass cur = null when no pad is available: the tracker resets. */
+/** (previous state, current state, time) -> actions. Roles fire on press, except whatever role sits on the two close chord
+ *  buttons (Select and Start, by default swap and menu): that fires once when released, if the press did not turn into a
+ *  close. Directions fire on press and then repeat (400 ms,
+ *  then every 120 ms). The first sample after connect/focus only records state (nothing held fires). Pass cur = null when
+ *  no pad is available: the tracker resets. In media mode the left stick is not a D-pad, and D-pad left / right come out
+ *  as a fully pushed stick so that they seek exactly like it. */
 export function stepPad(prev: PadTracker | null, cur: PadSnapshot | null, now: number, cfg: PadConfig = DEFAULT_CONFIG): PadStep {
-  if (!cur) return { tracker: null, actions: [], analog: NO_ANALOG, closeProgress: 0 };
-  const held = heldDirs(cur, cfg.sticksAsDirs);
+  if (!cur) return { tracker: null, actions: [], analog: NO_ANALOG };
+  const held = heldDirs(cur, cfg.sticksAsDirs && !cfg.media);
   const next = emptyTracker();
   const actions: PadAction[] = [];
   const first = prev === null;
+  let analog = analogOf(cur);
+  if (cfg.media) {
+    const dx = first ? 0 : (cur.buttons[15] ? 1 : 0) - (cur.buttons[14] ? 1 : 0);
+    if (dx !== 0) analog = { lx: dx, ly: 0, rx: 0, ry: 0 };
+    held.left = false; held.right = false;
+  }
   for (const d of DIRS) {
     if (!held[d]) continue;
     const was = prev?.dirs[d] ?? null;
@@ -123,32 +130,22 @@ export function stepPad(prev: PadTracker | null, cur: PadSnapshot | null, now: n
     else next.dirs[d] = was;
   }
 
-  const closeIdx = physOf(cfg, 'close');
-  const deferred = new Set<number>([CHORD[0], CHORD[1], physOf(cfg, 'select'), physOf(cfg, 'start')]);
-  if (closeIdx >= 0) deferred.add(closeIdx);
-  deferred.delete(-1);
+  const deferred = new Set<number>(CHORD);
 
-  const rolesAt = (i: number): PadButton[] => BUTTON_ROLES.filter((r) => physOf(cfg, r) === i);
-  const fire = (i: number): void => { for (const r of rolesAt(i)) actions.push(r); };
-  let closeProgress = 0;
+  const fire = (i: number): void => { for (const r of BIND_ROLES) if (physOf(cfg, r) === i) actions.push(r); };
 
   for (let i = 0; i < NBTN; i++) {
     const down = !!cur.buttons[i];
     const was = !first && prev!.down[i];
     next.down[i] = down;
-    next.since[i] = prev?.since[i] ?? null;
     next.consumed[i] = prev?.consumed[i] ?? false;
     const pressed = down && !was;
     const released = !down && was;
     if (!deferred.has(i)) { if (pressed && !first) fire(i); continue; }
-    if (pressed || (down && first)) { next.since[i] = now; next.consumed[i] = first; }
-    if (down && i === closeIdx && !next.consumed[i]) {
-      const p = Math.min(1, (now - (next.since[i] ?? now)) / CLOSE_HOLD_MS);
-      if (p >= 1) { actions.push('close'); next.consumed[i] = true; } else closeProgress = Math.max(closeProgress, p);
-    }
+    if (pressed || (down && first)) next.consumed[i] = first;
     if (released) {
       if (!prev!.consumed[i]) fire(i);
-      next.since[i] = null; next.consumed[i] = false;
+      next.consumed[i] = false;
     }
   }
   // Select + Start chord: close at once, and neither button also taps.
@@ -157,27 +154,10 @@ export function stepPad(prev: PadTracker | null, cur: PadSnapshot | null, now: n
     actions.push('close');
     next.consumed[CHORD[0]] = true; next.consumed[CHORD[1]] = true;
   }
-  return { tracker: next, actions, analog: analogOf(cur), closeProgress };
+  return { tracker: next, actions, analog };
 }
 
-// --- analog helpers (scrub and value adjust) --------------------------------------------------------------------------
-
-export interface ScrubCfg { maxRate: number; accel: number; accelSec: number }
-/** Left stick: up to 30 s of media per second at full deflection, ramping to 2x after 1.5 s of holding. Right stick: fine. */
-export const SCRUB_COARSE: ScrubCfg = { maxRate: 30, accel: 2, accelSec: 1.5 };
-export const SCRUB_FINE: ScrubCfg = { maxRate: 2, accel: 1.5, accelSec: 1.5 };
-
-/** Speed multiplier from how long the stick has been held out (1 .. cfg.accel). */
-export const accelFactor = (heldSec: number, cfg: ScrubCfg): number => 1 + (cfg.accel - 1) * Math.min(1, Math.max(0, heldSec) / cfg.accelSec);
-
-/** Seconds to move for deflection v (-1..1, already dead-zoned), frame time dt (s) and time held (s). Proportional to v. */
-export const scrubDelta = (v: number, dtSec: number, heldSec: number, cfg: ScrubCfg): number => v * cfg.maxRate * dtSec * accelFactor(heldSec, cfg);
-
-export interface HoldState { heldSec: number }
-/** Track how long a stick has been out of the dead zone (resets on release). */
-export function trackHold(s: HoldState, v: number, dtSec: number): void {
-  s.heldSec = v !== 0 ? s.heldSec + dtSec : 0;
-}
+// --- analog helpers (value adjust) ----------------------------------------------------------------------------------
 
 /** Stick flick / hold auto-repeat for stepping values: first step when |v| crosses 0.5, then repeats; faster with
  *  deflection and with hold time. */
@@ -204,27 +184,43 @@ export type TestEffect =
   | { kind: 'close' }
   | { kind: 'hud' }
   | { kind: 'menu' }
+  | { kind: 'swap' }
   | { kind: 'key'; key: string; code: string }
   | { kind: 'view'; delta: -1 | 1 };  // previous/next test (or view of a suite)
 
-/** Actions -> effects in the test window. While the photosensitivity gate is open only a B tap (cancel) and the close
- *  hold / chord do anything: a controller can never pass the gate (that needs the on-screen button or Enter). */
-export function testEffects(actions: readonly PadAction[], gateOpen: boolean): TestEffect[] {
+/** Which mapping a test uses: 'movie' and 'player' are the media players ('movie' also has playlists on LB / RB). */
+export type PadMode = 'test' | 'player' | 'movie';
+export const padModeOf = (testId: string | null | undefined): PadMode =>
+  testId === 'movie-player' ? 'movie' : testId === 'music-player' || testId === 'hdr-patterns' ? 'player' : 'test';
+
+/** Actions -> effects in the test window. While the photosensitivity gate is open only B or Y (cancel), the Select + Start
+ *  chord and Swap displays (which moves the warning and leaves it up) do anything: a controller can never pass the gate
+ *  (that needs the on-screen button or Enter). In the players D-pad left / right arrive as stick values (stepPad). */
+export function testEffects(actions: readonly PadAction[], gateOpen: boolean, mode: PadMode = 'test'): TestEffect[] {
   const out: TestEffect[] = [];
   for (const a of actions) {
-    if (gateOpen) { if (a === 'b' || a === 'close') out.push({ kind: 'close' }); continue; }
+    if (gateOpen) {
+      if (a === 'b' || a === 'y' || a === 'close') out.push({ kind: 'close' });
+      else if (a === 'swap') out.push({ kind: 'swap' });
+      continue;
+    }
     switch (a) {
       case 'left': case 'x': out.push({ kind: 'gesture', gesture: 'swipe-right' }); break; // previous
       case 'right': case 'b': out.push({ kind: 'gesture', gesture: 'swipe-left' }); break;  // next
       case 'up': out.push({ kind: 'gesture', gesture: 'swipe-up' }); break;
       case 'down': out.push({ kind: 'gesture', gesture: 'swipe-down' }); break;
       case 'a': out.push({ kind: 'gesture', gesture: 'tap' }); break;
-      case 'close': out.push({ kind: 'close' }); break;
+      case 'y': case 'close': out.push({ kind: 'close' }); break;
       case 'select': out.push({ kind: 'hud' }); break;
-      case 'y': out.push({ kind: 'key', key: 't', code: 'KeyT' }); break;
+      case 'alt': if (mode === 'test') out.push({ kind: 'key', key: 't', code: 'KeyT' }); break;
       case 'start': out.push({ kind: 'menu' }); break;
-      case 'lb': out.push({ kind: 'view', delta: -1 }); break;
-      case 'rb': out.push({ kind: 'view', delta: 1 }); break;
+      case 'swap': out.push({ kind: 'swap' }); break;
+      case 'lb': case 'rb': {
+        const delta = a === 'lb' ? -1 : 1;
+        if (mode === 'movie') out.push({ kind: 'key', key: delta < 0 ? 'PageUp' : 'PageDown', code: delta < 0 ? 'PageUp' : 'PageDown' });
+        else out.push({ kind: 'view', delta });
+        break;
+      }
     }
   }
   return out;
@@ -233,29 +229,29 @@ export function testEffects(actions: readonly PadAction[], gateOpen: boolean): T
 // --- panel -----------------------------------------------------------------------------------------------------
 
 export type PanelEffect =
-  | { kind: 'move'; delta: -1 | 1 }      // previous / next test in the list
-  | { kind: 'focus'; delta: -1 | 1 }     // previous / next control of the settings form
-  | { kind: 'activate' }                 // A: press the focused control, else open the test
-  | { kind: 'view'; delta: -1 | 1 }      // previous / next view tab of a suite
-  | { kind: 'home' }                     // Start: menu (start screen)
-  | { kind: 'info' }                     // Select: info panel
+  | { kind: 'focus'; dir: PadDir }       // spatial focus across the whole panel
+  | { kind: 'activate' }                 // A
+  | { kind: 'back' }                     // B or Y
+  | { kind: 'favourite' }                // X
+  | { kind: 'view'; delta: -1 | 1 }      // previous / next view tab
+  | { kind: 'home' }                     // Start: the start screen
+  | { kind: 'info' }                     // the 'select' role (RT): info panel
   | { kind: 'close' }
-  | { kind: 'display'; delta: -1 | 1 };
+  | { kind: 'swap' };
 
 export function panelEffects(actions: readonly PadAction[]): PanelEffect[] {
   const out: PanelEffect[] = [];
   for (const a of actions) {
     switch (a) {
-      case 'up': case 'lb': out.push({ kind: 'move', delta: -1 }); break;
-      case 'down': case 'rb': out.push({ kind: 'move', delta: 1 }); break;
-      case 'left': out.push({ kind: 'focus', delta: -1 }); break;
-      case 'right': out.push({ kind: 'focus', delta: 1 }); break;
+      case 'up': case 'down': case 'left': case 'right': out.push({ kind: 'focus', dir: a }); break;
       case 'a': out.push({ kind: 'activate' }); break;
-      case 'x': out.push({ kind: 'view', delta: -1 }); break;
-      case 'b': out.push({ kind: 'view', delta: 1 }); break;
-      case 'y': out.push({ kind: 'display', delta: 1 }); break;
+      case 'b': case 'y': out.push({ kind: 'back' }); break;
+      case 'x': out.push({ kind: 'favourite' }); break;
+      case 'lb': out.push({ kind: 'view', delta: -1 }); break;
+      case 'rb': out.push({ kind: 'view', delta: 1 }); break;
       case 'start': out.push({ kind: 'home' }); break;
       case 'select': out.push({ kind: 'info' }); break;
+      case 'swap': out.push({ kind: 'swap' }); break;
       case 'close': out.push({ kind: 'close' }); break;
     }
   }

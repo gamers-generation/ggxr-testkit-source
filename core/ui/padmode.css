@@ -1,0 +1,22 @@
+/* While a controller is connected (html.pad-on, set by the panel and the Android launcher): text of at least 14 px,
+   targets of at least 44 px, a strong focus ring and no keyboard glyphs. Existing tokens only. */
+.pad-on :is(.mono, kbd, .flavor, .chip, .swap-why, .readout .lbl, .readout .rd-fig, .readout .rd-live, .pacing-warn, .path, .own-row button, .pack-notice, .pack-state, .pack-meta, .pack-prog, .pack-err, .pack-note, .update-notes),
+.pad-on :is(.test-item .sub.media-missing, .credit .lic, .credit .att, .credit .src, .credit-group, .credit-foot, h2.sub-h, .small, .info, input[type=number], .cat, .test-item .sub, details summary, .modes, .xr-tag, .kv .v, #touchpad small, .mi-sub),
+.pad-on :is(.start-display, button.big small, .run-status, .step-mark, .step-sub, .step-dur, .step-left, .step-slate, .inline, button.mini, fieldset.pl-set legend, .fld-l, .sc-row.sc-hd, .sc-c, .sc-m, .sc-when, .sc-kind, .sc-who, .qm-adv, .qm-fix),
+.pad-on :is(.sheet-head .when, .bench > div, .bench .h, .lan-note, .lan-l, table.peers, table.peers th, .sc-row.sc-hd .sc-m, .pad-screen .pad-h, .pad-mod, .val-class, .cmp-row.cmp-hd, .cmp-n, .cmp-v, .mm-btn, .mm-muted, .mm-help, .mm-verdict, .mm-folders),
+.pad-on :is(.pad-hints, .ph-key, .tile small, table.kv td + td, ul.entries li span.t, textarea.out, #out-pill, ul.modes, ul.modes small, label.slider .val, .pad-screen .pad-mod) { font-size: 14px; line-height: 20px; }
+
+.pad-on :is(button, select, textarea, summary, input:not([type=checkbox]):not([type=radio]), [role=button][tabindex]) { min-height: 44px; }
+.pad-on :is(button, select, summary) { min-width: 44px; }
+.pad-on :is(input[type=checkbox], input[type=radio]) { width: 44px; height: 44px; flex: none; }
+.pad-on .ph-key { min-height: 20px; min-width: 20px; }
+
+.pad-on :is(button, input, select, textarea, summary, a, [tabindex]):focus { outline: 3px solid var(--gg-ink, #8a9cf0); outline-offset: 2px; }
+.pad-on .pad-engaged:focus, .pad-on .pad-engaged { outline: 3px solid var(--warn, #d9a441); outline-offset: 2px; }
+
+.pad-on :is(kbd, .keys, .kbd-line) { display: none; }
+.pad-on #start p:has(kbd) { display: none; }
+
+/* The one-step layout question (core/ui/padlayout.ts); the Android launcher has no dialog styles of its own. */
+.pad-ask { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--scrim, rgba(0, 0, 0, .6)); }
+.pad-ask .modal-card { width: min(560px, 100%); background: var(--surface-2, #1c1e22); border: 1px solid var(--hairline-strong, rgba(236, 238, 242, .14)); border-radius: 14px; padding: 24px; }

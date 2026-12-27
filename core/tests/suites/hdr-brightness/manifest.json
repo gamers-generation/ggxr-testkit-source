@@ -1,0 +1,12 @@
+{
+  "id": "hdr-brightness",
+  "title": "HDR & brightness",
+  "category": "pixel",
+  "flavor": "both",
+  "summary": "Check how bright the screen gets as the white area grows, and how it handles HDR.",
+  "description": "White windows of set screen area (APL / ABL), and the HDR10 video patterns. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "apl-windows",
+    "hdr-patterns"
+  ]
+}

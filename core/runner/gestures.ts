@@ -101,6 +101,23 @@ export class GestureRecognizer {
   reset(): void { this.pts.clear(); this.multi = false; this.firedSingle = false; this.twoFired = false; }
 }
 
+/**
+ * The test window's pointer feed. While `off()` is true (a test that reads raw touches is mounted) nothing reaches the
+ * recogniser, so there is no swipe, tap, long-press or two-finger hold.
+ */
+export class GestureSurface {
+  constructor(private readonly r: GestureRecognizer, private readonly off: () => boolean) {}
+  down(id: number, x: number, y: number, t: number): boolean {
+    if (this.off()) { this.r.reset(); return false; }
+    this.r.pointerDown(id, x, y, t);
+    return true;
+  }
+  move(id: number, x: number, y: number): void { if (!this.off()) this.r.pointerMove(id, x, y); }
+  up(id: number, x: number, y: number, t: number): void { if (!this.off()) this.r.pointerUp(id, x, y, t); }
+  cancel(id: number): void { this.r.pointerCancel(id); }
+  tick(now: number): void { if (this.off()) this.r.reset(); else this.r.tick(now); }
+}
+
 /** Key synthesised when a module has `key` but no handling for the gesture. */
 export function gestureToKey(g: Gesture): { key: string; code: string } | null {
   switch (g) {

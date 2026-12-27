@@ -2,12 +2,15 @@
 // Types and IPC channel names shared by main, preload and renderers.
 import type { DeviceScorecard, DisplayIdentity, Flavor, Gesture, MediaItem, PackStatus, Playlist, ScoreEntry, SyncRun, ClockEstimate } from '../core/types';
 import type { CameraProfile } from '../core/fov/types';
+import type { MyMediaApi } from '../core/media/mymedia';
 import type { WindowsBattery } from '../core/power/readings';
 import type { SyncResult, PeerRunState } from './lan/coordinator';
 import type { RemoteState, PeerRole } from './lan/protocol';
+import type { SwapBlock } from './swap-logic';
 
 export type { SyncResult, PeerRunResult, PeerRunState } from './lan/coordinator';
 export type { RemoteState, PeerRole } from './lan/protocol';
+export type { SwapBlock } from './swap-logic';
 
 export interface DisplayDescriptor {
   id: number;
@@ -22,6 +25,8 @@ export interface DisplayDescriptor {
   internal: boolean;
   primary: boolean;
   rotation: number;
+  /** Whether this display has a touchscreen, when the OS says (or rules it out); undefined = unknown. */
+  touch?: boolean;
   /** Parsed from the EDID when it could be read and matched to this display. */
   identity?: DisplayIdentity;
 }
@@ -30,6 +35,8 @@ export interface RunTestPayload {
   testId: string;
   params: Record<string, unknown>;
   display: DisplayDescriptor;
+  /** Android swap: the snapshot() of the same test on the other screen. Never carries a warning acceptance. */
+  resume?: Record<string, unknown>;
   /** Set only by the headless shot mode. */
   shot?: { acceptFlash: boolean };
   /** Suite: the view to start on (default: the first). */
@@ -312,8 +319,34 @@ export interface PowerApi {
   onEvent(cb: (e: PowerEvent) => void): () => void;
 }
 
+/** Keyboard shortcut of Swap displays (handled in main, in the panel and the test window; not a global hotkey). */
+export const SWAP_SHORTCUT = 'Ctrl+Shift+S';
+/** null block = a swap is possible now. */
+export interface SwapStatus { block: SwapBlock | null }
+/** Swap displays (desktop app and, in its own way, Android). */
+export interface SwapApi {
+  /** Panel, test window: swap now. A refused swap comes back with its reason. */
+  request(): Promise<SwapStatus>;
+  /** Panel: the selected target display and what the panel itself is busy with. */
+  report(s: { target: number | null; blocks: SwapBlock[] }): void;
+  /** Test window: what the running test is busy with (null = nothing). */
+  reportTest(block: SwapBlock | null): void;
+  /** Panel: the button's state. */
+  onStatus(cb: (s: SwapStatus) => void): () => void;
+  /** Panel: a swap happened; `target` is the new target display. */
+  onMoved(cb: (m: { target: number }) => void): () => void;
+  /** Test window: it now shows on this display (the test keeps running). */
+  onDisplayMoved(cb: (d: DisplayDescriptor) => void): () => void;
+  /** Panel, test window: why a swap asked for by key, controller or remote did not happen. */
+  onNotice(cb: (text: string) => void): () => void;
+}
+
 export interface GgxrApi {
+  /** Set by the Android shim only. */
+  readonly platform?: 'android';
   flavor: Flavor;
+  /** Absent in the browser client. */
+  swap?: SwapApi;
   /** Estimated power; only the desktop app has it. */
   power?: PowerApi;
   listDisplays(): Promise<DisplayDescriptor[]>;
@@ -367,6 +400,14 @@ export interface GgxrApi {
   addOwnFolder(): Promise<MediaInfo>;
   removeOwnFolder(path: string): Promise<MediaInfo>;
   credits(): Promise<CreditRow[]>;
+  /** Panel: the "My media" section. */
+  myMediaState: MyMediaApi['myMediaState'];
+  myMediaRescan: MyMediaApi['myMediaRescan'];
+  myMediaAdd: MyMediaApi['myMediaAdd'];
+  myMediaCancel: MyMediaApi['myMediaCancel'];
+  myMediaOpenFolder(): void;
+  myMediaRemove: MyMediaApi['myMediaRemove'];
+  onMyMediaProgress: MyMediaApi['onMyMediaProgress'];
 
   // ---- pack manager (panel). Nothing here contacts the network unless downloads were turned on. ----
   packsSettings(): Promise<PackSettings>;
@@ -517,6 +558,13 @@ export const CH = {
   clearPackFolder: 'media:clear-pack',
   addOwnFolder: 'media:add-own',
   removeOwnFolder: 'media:remove-own',
+  myMediaState: 'mymedia:state',
+  myMediaRescan: 'mymedia:rescan',
+  myMediaAdd: 'mymedia:add',
+  myMediaCancel: 'mymedia:cancel',
+  myMediaOpenFolder: 'mymedia:open-folder',
+  myMediaRemove: 'mymedia:remove',
+  myMediaProgress: 'mymedia:progress',
   credits: 'media:credits',
   packsSettings: 'packs:settings',
   packsSetDownloads: 'packs:set-downloads',
@@ -576,6 +624,13 @@ export const CH = {
   modesPrompt: 'modes:prompt',
   modesOutcome: 'modes:outcome',
   linkGet: 'link:get',
+  swapRequest: 'swap:request',
+  swapReport: 'swap:report',
+  swapReportTest: 'swap:report-test',
+  swapStatus: 'swap:status',
+  swapMoved: 'swap:moved',
+  swapDisplayMoved: 'swap:display-moved',
+  swapNotice: 'swap:notice',
   saveImage: 'image:save',
   powerEnabled: 'power:enabled',
   powerSetEnabled: 'power:set-enabled',

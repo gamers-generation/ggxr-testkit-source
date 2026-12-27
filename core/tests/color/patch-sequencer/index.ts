@@ -93,6 +93,8 @@ const mod: TestModule = {
     refresh();
   },
 
+  busy: () => (opts.auto && !state.paused ? 'A patch sequence is running (press P to pause)' : null),
+
   update(params) {
     const keepIndex = state.index;
     readParams(params);

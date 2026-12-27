@@ -2,6 +2,7 @@
 package com.gamersgeneration.ggxr
 
 import android.content.Context
+import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
@@ -52,6 +53,22 @@ class DisplayModesPlugin : Plugin() {
     }
 
     // ---- methods -------------------------------------------------------------------------------------------------
+
+    /**
+     * Ask the system to leave edge swipes to the page (Touchscreen test), or give them back. Android 10+; the system may
+     * honour only part of a long edge, and the home gesture can never be excluded.
+     */
+    @PluginMethod
+    fun setEdgeExclusion(call: PluginCall) {
+        val on = call.getBoolean("on") == true
+        main.post {
+            val view = bridge.webView
+            if (view != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                view.systemGestureExclusionRects = if (on) listOf(Rect(0, 0, view.width, view.height)) else emptyList()
+            }
+            call.resolve()
+        }
+    }
 
     @PluginMethod
     fun getModes(call: PluginCall) {

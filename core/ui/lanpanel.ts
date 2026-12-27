@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // LAN popover (P4): host on/off, URL + PIN + QR, peers, and "Join a host".
 import type { DisplayDescriptor, GgxrApi, LanPeerInfo, LanStatus } from '../../app/shared';
+import { UPDATE_MESSAGE } from '../../app/lan/compat';
 import { pickerName } from '../../app/display-name';
 import { btn, checkbox, fmtMs, h, labelled, select, svgNode, textInput } from './dom';
 
@@ -13,10 +14,11 @@ const STATE_LABEL: Record<string, string> = { idle: 'idle', preparing: 'loading'
 /** Text of the top-bar chip: off / on with peers / joined. */
 export function lanChipText(s: LanStatus | null): string {
   if (!s) return 'off';
-  if (s.joined?.connected) return `joined ${s.joined.hostName ?? s.joined.addr ?? ''}`.trim();
+  const update = (e: string | null): string => (e?.startsWith(UPDATE_MESSAGE) ? ' · update needed' : '');
+  if (s.joined?.connected) return `joined ${s.joined.hostName ?? s.joined.addr ?? ''}`.trim() + update(s.joined.error);
   if (!s.enabled) return 'off';
   const n = s.peers.length;
-  return `on · ${n} peer${n === 1 ? '' : 's'}`;
+  return `on · ${n} peer${n === 1 ? '' : 's'}${update(s.error)}`;
 }
 
 export interface LanDeps {
@@ -123,6 +125,7 @@ export function initLan(d: LanDeps): LanPanel {
     if (j?.connected) {
       d.pop.append(h('div', '', `Joined ${j.hostName ?? j.addr ?? 'a host'} (${j.addr ?? ''})`));
       if (j.clock) d.pop.append(h('div', 'muted small', `Clock offset ${fmtMs(j.clock.offsetMs, 2)} · RTT ${fmtMs(j.clock.rttMs, 2)} · spread ${fmtMs(j.clock.spreadMs, 2)}`));
+      if (j.error) d.pop.append(h('div', 'warn small', j.error));
       d.pop.append(h('div', 'row', ''));
       (d.pop.lastElementChild as HTMLElement).append(btn('Leave', () => { void d.api.lanLeave().then(render); }));
     } else {

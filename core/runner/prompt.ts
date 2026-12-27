@@ -27,7 +27,8 @@ export function promptKey(p: QuickPrompt, key: string, sel: number): string | nu
   return null;
 }
 
-/** Controller: A = yes / confirm, B = no (yes-no) or back (rating), D-pad left / right = 1..5, Y = skip, X = back. */
+/** Controller: A = yes / pick, B = no, X = skip, Y = back one question. In a rating, the D-pad moves 1..5 and B does
+ *  nothing. Y on the first question does nothing (it must not close the check by accident). */
 export function promptPad(p: QuickPrompt, actions: readonly PadAction[], sel: number): PromptPadResult {
   const answers: string[] = [];
   const rest: PadAction[] = [];
@@ -37,13 +38,13 @@ export function promptPad(p: QuickPrompt, actions: readonly PadAction[], sel: nu
       if (a === 'left' || a === 'down') { cur = cur < 0 ? 2 : Math.max(0, cur - 1); continue; }
       if (a === 'right' || a === 'up') { cur = cur < 0 ? 2 : Math.min(RATING_COUNT - 1, cur + 1); continue; }
       if (a === 'a') { if (cur >= 0) answers.push(String(cur + 1)); continue; }
-      if (a === 'b') { if (p.canBack) answers.push('back'); continue; }
+      if (a === 'b') continue;
     } else if (p.kind === 'yn') {
       if (a === 'a') { answers.push('y'); continue; }
       if (a === 'b') { answers.push('n'); continue; }
     }
-    if (a === 'y') { answers.push('skip'); continue; }
-    if (a === 'x' && p.canBack) { answers.push('back'); continue; }
+    if (a === 'x') { answers.push('skip'); continue; }
+    if (a === 'y') { if (p.canBack) answers.push('back'); continue; }
     rest.push(a);
   }
   return { answers, sel: cur, rest };

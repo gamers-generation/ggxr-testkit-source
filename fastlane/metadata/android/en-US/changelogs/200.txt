@@ -1,0 +1,9 @@
+Version 0.2.0.
+
+- Shorter test list (16 entries, five groups); no pattern removed.
+- Controller everywhere: A selects, Y goes back, RT info. Media: A play, B/X next/previous, sticks seek.
+- Main settings first, the rest under More options. Five launcher tabs.
+- Simple (default) or Advanced view, in the More tab.
+- Touchscreen test: dead spots and multi-touch.
+- My media: your own videos and music.
+- Select button: swap a test between phone and external display.

@@ -39,9 +39,10 @@ export function initMediaPrompt(d: MediaPromptDeps): { maybeShow(s?: PackSetting
     const dl = btn('Download now', () => { void download(); }, 'primary');
     const folder = btn('Use a folder I already have', () => { void fromFolder(); });
     const later = btn('Later', () => { void answered().then(close); });
+    later.dataset.padBack = '';
     row.append(dl, folder, later);
     d.body.append(row);
-    note = h('div', 'pack-note muted', 'You can download it later from Media in the top bar.');
+    note = h('div', 'pack-note muted', 'You can download it later from Menu, Media.');
     d.body.append(note);
   }
 

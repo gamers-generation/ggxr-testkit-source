@@ -18,6 +18,7 @@
     button { min-height: 56px; padding: 0 16px; border: 1px solid var(--hairline-strong); border-radius: 12px; background: var(--surface-2); color: var(--text); font: 500 16px/24px var(--font-ui); touch-action: manipulation; transition: background-color var(--t) var(--ease), color var(--t) var(--ease); }
     button.pri { background: var(--gg); color: var(--on-gg); border-color: transparent; }
     button.warn { color: var(--bad); }
+    button:disabled { color: var(--text-3); }
     button.on { background: var(--selected); box-shadow: inset 0 0 0 1px var(--selected-ring); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
     .row > button { flex: 1 1 0; min-width: 96px; }
@@ -51,6 +52,12 @@
       <button id="pl-next" type="button">Next</button>
       <button class="warn" id="pl-stop" type="button">Stop</button>
     </div>
+  </section>
+
+  <section id="swap" hidden>
+    <h2>Displays</h2>
+    <div class="row"><button id="swap-btn" type="button">Swap displays</button></div>
+    <div class="pl" id="swap-why"></div>
   </section>
 
   <section id="current" hidden>

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, expect, it } from 'vitest';
 import {
-  accelFactor, analogOf, CLOSE_HOLD_MS, DEFAULT_CONFIG, heldDirs, panelEffects, radial, repeatInterval, SCRUB_COARSE, SCRUB_FINE, scrubDelta, snapshotOf, stepPad, stepRepeat,
-  swapIdx, testEffects, trackHold, type PadAction, type PadConfig, type PadSnapshot, type PadTracker, type RepeatState,
+  analogOf, DEFAULT_CONFIG, heldDirs, padModeOf, panelEffects, radial, repeatInterval, snapshotOf, stepPad, stepRepeat,
+  swapIdx, testEffects, type PadAction, type PadConfig, type PadSnapshot, type PadTracker, type RepeatState,
 } from './gamepad';
 
 function snap(over: { pressed?: number[]; x?: number; y?: number; rx?: number; ry?: number } = {}): PadSnapshot {
@@ -41,52 +41,29 @@ describe('stepPad: buttons', () => {
   it('X is previous and fires on press', () => {
     expect(stepPad(primed(), snap({ pressed: [2] }), 5).actions).toEqual(['x']);
   });
-  it('B (next) and Start/Select fire when released, because they can also hold or chord', () => {
+  it('B fires on press (no hold-to-close); Start and Select fire on release because they chord', () => {
     const r = run([...tap(1, 10), ...tap(9, 200), ...tap(8, 400)], primed());
-    expect(r).toEqual([[70, ['b']], [260, ['start']], [460, ['select']]]);
+    expect(r).toEqual([[10, ['b']], [260, ['start']], [460, ['swap']]]);
   });
   it('a button held when first seen never fires', () => {
     expect(run([[0, snap({ pressed: [1] })], [100, snap({ pressed: [1] })], [200, idle]])).toEqual([]);
   });
 });
 
-describe('stepPad: hold to close', () => {
-  it('holding B for 0.8 s closes once and then does not also fire next', () => {
-    const seq: [number, PadSnapshot][] = [];
-    for (let t = 10; t <= 1500; t += 10) seq.push([t, snap({ pressed: [1] })]);
-    seq.push([1510, idle]);
-    const r = run(seq, primed());
-    expect(r).toEqual([[810, ['close']]]); // pressed at 10, +800
-  });
-  it('a short press is a plain next and never closes', () => {
-    expect(run(tap(1, 10, CLOSE_HOLD_MS - 50), primed())).toEqual([[10 + CLOSE_HOLD_MS - 50, ['b']]]);
-  });
-  it('closeProgress ramps 0..1 while held and is 0 otherwise', () => {
-    const tr0 = primed();
-    const a = stepPad(tr0, snap({ pressed: [1] }), 100);
-    expect(a.closeProgress).toBe(0);
-    const b = stepPad(a.tracker, snap({ pressed: [1] }), 100 + CLOSE_HOLD_MS / 2);
-    expect(b.closeProgress).toBeCloseTo(0.5, 5);
-    const c = stepPad(b.tracker, snap({ pressed: [1] }), 100 + CLOSE_HOLD_MS);
-    expect(c.actions).toEqual(['close']);
-    expect(c.closeProgress).toBe(0); // done
-    expect(stepPad(c.tracker, idle, 2000).closeProgress).toBe(0);
+describe('stepPad: closing', () => {
+  it('holding any single button never closes', () => {
+    for (const i of [0, 1, 2, 3]) {
+      const seq: [number, PadSnapshot][] = [];
+      for (let t = 10; t <= 3000; t += 10) seq.push([t, snap({ pressed: [i] })]);
+      expect(run(seq, primed()).flatMap(([, a]) => a)).not.toContain('close');
+    }
   });
   it('Select + Start closes at once and neither also taps', () => {
     const r = run([[10, snap({ pressed: [8] })], [20, snap({ pressed: [8, 9] })], [30, snap({ pressed: [9] })], [40, idle]], primed());
     expect(r).toEqual([[20, ['close']]]);
   });
-  it('Nintendo layout holds the physical east button... which is its A label, so hold-close moves with the swap', () => {
-    // bindings.close = label B (1) -> physical 0 (south, printed B) on Nintendo
-    const seq: [number, PadSnapshot][] = [];
-    for (let t = 10; t <= 900; t += 10) seq.push([t, snap({ pressed: [0] })]);
-    expect(run(seq, primed(NIN), NIN)).toEqual([[810, ['close']]]);
-  });
-  it('an unbound close button disables hold-close', () => {
-    const cfg: PadConfig = { ...DEFAULT_CONFIG, bindings: { ...DEFAULT_CONFIG.bindings, close: null } };
-    const seq: [number, PadSnapshot][] = [[10, snap({ pressed: [1] })]];
-    for (let t = 20; t <= 1500; t += 100) seq.push([t, snap({ pressed: [1] })]);
-    expect(run(seq, primed(cfg), cfg)).toEqual([[10, ['b']]]); // B is a plain press again, nothing ever closes
+  it('LT is the alternate view', () => {
+    expect(stepPad(primed(), snap({ pressed: [6] }), 5).actions).toEqual(['alt']);
   });
 });
 
@@ -98,15 +75,14 @@ describe('stepPad: layouts and bindings', () => {
   it('Nintendo: the east button (printed A) is confirm, the north button (printed X) is previous', () => {
     expect(stepPad(primed(NIN), snap({ pressed: [1] }), 5, NIN).actions).toEqual(['a']);
     expect(stepPad(primed(NIN), snap({ pressed: [3] }), 5, NIN).actions).toEqual(['x']);
-    expect(stepPad(primed(NIN), snap({ pressed: [0] }), 5, NIN).actions).toEqual([]); // south (printed B) = next, on release
-    expect(run(tap(0, 10), primed(NIN), NIN)).toEqual([[70, ['b']]]);
+    expect(stepPad(primed(NIN), snap({ pressed: [0] }), 5, NIN).actions).toEqual(['b']); // south (printed B) = next / back
   });
   it('a remapped role follows its new button, the old one does nothing', () => {
     const cfg: PadConfig = { ...DEFAULT_CONFIG, bindings: { ...DEFAULT_CONFIG.bindings, a: 4, lb: 0 } };
     expect(stepPad(primed(cfg), snap({ pressed: [4] }), 5, cfg).actions).toEqual(['a']);
     expect(stepPad(primed(cfg), snap({ pressed: [0] }), 5, cfg).actions).toEqual(['lb']);
   });
-  it('a role bound to a button that is not Select/Start/close fires on press', () => {
+  it('a role bound to a button that is not Select/Start fires on press', () => {
     const cfg: PadConfig = { ...DEFAULT_CONFIG, bindings: { ...DEFAULT_CONFIG.bindings, y: 10 } };
     expect(stepPad(primed(cfg), snap({ pressed: [10] }), 5, cfg).actions).toEqual(['y']);
   });
@@ -153,7 +129,6 @@ describe('stepPad: directions and sticks', () => {
     const r = stepPad(primed(), null, 5);
     expect(r.tracker).toBeNull();
     expect(r.actions).toEqual([]);
-    expect(r.closeProgress).toBe(0);
   });
 });
 
@@ -171,22 +146,27 @@ describe('analog', () => {
     const a = analogOf(snap({ x: 1, ry: -1 }));
     expect(a).toEqual({ lx: 1, ly: 0, rx: 0, ry: -1 });
   });
-  it('scrub speed is proportional to deflection and ramps with hold time', () => {
-    expect(scrubDelta(0.5, 0.1, 0, SCRUB_COARSE)).toBeCloseTo(0.5 * 30 * 0.1, 6);
-    expect(scrubDelta(-1, 0.1, 0, SCRUB_COARSE)).toBeCloseTo(-3, 6);
-    expect(scrubDelta(1, 0.1, 0, SCRUB_FINE)).toBeLessThan(scrubDelta(1, 0.1, 0, SCRUB_COARSE) / 10);
-    expect(accelFactor(0, SCRUB_COARSE)).toBe(1);
-    expect(accelFactor(0.75, SCRUB_COARSE)).toBeCloseTo(1.5, 6);
-    expect(accelFactor(10, SCRUB_COARSE)).toBe(2);
-    expect(scrubDelta(1, 0.1, 5, SCRUB_COARSE)).toBeCloseTo(6, 6);
-    expect(scrubDelta(0, 0.1, 5, SCRUB_COARSE)).toBe(0);
+});
+
+describe('media mode (players)', () => {
+  const media: PadConfig = { ...DEFAULT_CONFIG, media: true };
+  it('the left stick is not a D-pad: no actions, only the analog value', () => {
+    const r = stepPad(primed(media), snap({ x: 1 }), 5, media);
+    expect(r.actions).toEqual([]);
+    expect(r.analog.lx).toBe(1);
+    expect(stepPad(primed(media), snap({ y: -1 }), 5, media).actions).toEqual([]);
   });
-  it('trackHold counts seconds out of the dead zone and resets on release', () => {
-    const h = { heldSec: 0 };
-    trackHold(h, 0.4, 0.5); trackHold(h, 0.4, 0.5);
-    expect(h.heldSec).toBe(1);
-    trackHold(h, 0, 0.5);
-    expect(h.heldSec).toBe(0);
+  it('D-pad left / right come out as a fully pushed stick (they seek), up / down stay actions (volume)', () => {
+    const l = stepPad(primed(media), snap({ pressed: [14] }), 5, media);
+    expect(l.actions).toEqual([]);
+    expect(l.analog).toEqual({ lx: -1, ly: 0, rx: 0, ry: 0 });
+    expect(stepPad(primed(media), snap({ pressed: [15] }), 5, media).analog.lx).toBe(1);
+    expect(stepPad(primed(media), snap({ pressed: [12] }), 5, media).actions).toEqual(['up']);
+    expect(stepPad(primed(media), snap({ pressed: [13] }), 5, media).actions).toEqual(['down']);
+    expect(stepPad(null, snap({ pressed: [15] }), 0, media).analog.lx).toBe(0); // held when first seen
+  });
+  it('the three players use it; every other test does not', () => {
+    expect(['movie-player', 'music-player', 'hdr-patterns', 'gradients', null].map((id) => padModeOf(id))).toEqual(['movie', 'player', 'player', 'test', 'test']);
   });
 });
 
@@ -226,35 +206,78 @@ describe('snapshotOf', () => {
 });
 
 describe('testEffects', () => {
-  it('maps the test-window controls', () => {
-    const e = testEffects(['left', 'right', 'up', 'down', 'a', 'x', 'b', 'close', 'select', 'y', 'start', 'lb', 'rb'], false);
+  it('maps the test-window controls: A does, Y goes back', () => {
+    const e = testEffects(['left', 'right', 'up', 'down', 'a', 'x', 'b', 'y', 'close', 'select', 'alt', 'start', 'lb', 'rb'], false);
     expect(e).toEqual([
       { kind: 'gesture', gesture: 'swipe-right' }, { kind: 'gesture', gesture: 'swipe-left' },
       { kind: 'gesture', gesture: 'swipe-up' }, { kind: 'gesture', gesture: 'swipe-down' },
       { kind: 'gesture', gesture: 'tap' },
       { kind: 'gesture', gesture: 'swipe-right' }, { kind: 'gesture', gesture: 'swipe-left' }, // X previous, B next
-      { kind: 'close' }, { kind: 'hud' },
+      { kind: 'close' }, { kind: 'close' }, { kind: 'hud' },
       { kind: 'key', key: 't', code: 'KeyT' }, { kind: 'menu' },
       { kind: 'view', delta: -1 }, { kind: 'view', delta: 1 },
     ]);
   });
-  it('no controller action can pass the flash gate: with the gate open only a B tap (cancel) and the close hold have any effect', () => {
-    const all: PadAction[] = ['left', 'right', 'up', 'down', 'a', 'b', 'x', 'y', 'lb', 'rb', 'start', 'select', 'close'];
-    for (const a of all) {
-      const e = testEffects([a], true);
-      expect(e).toEqual(a === 'b' || a === 'close' ? [{ kind: 'close' }] : []);
+  it('players: LT does nothing; LB / RB step views in Audio and playlists in the Movie player', () => {
+    expect(testEffects(['alt', 'lb', 'rb'], false, 'player')).toEqual([{ kind: 'view', delta: -1 }, { kind: 'view', delta: 1 }]);
+    expect(testEffects(['lb', 'rb'], false, 'movie')).toEqual([{ kind: 'key', key: 'PageUp', code: 'PageUp' }, { kind: 'key', key: 'PageDown', code: 'PageDown' }]);
+  });
+  it('flash warning: A does nothing, B and Y cancel; a controller can never accept it', () => {
+    const all: PadAction[] = ['left', 'right', 'up', 'down', 'a', 'b', 'x', 'y', 'lb', 'rb', 'alt', 'start', 'select', 'close'];
+    for (const mode of ['test', 'player', 'movie'] as const) {
+      for (const a of all) {
+        const e = testEffects([a], true, mode);
+        expect(e).toEqual(a === 'b' || a === 'y' || a === 'close' ? [{ kind: 'close' }] : []);
+      }
     }
     expect(testEffects(['a', 'start', 'select'], true)).toEqual([]);
   });
 });
 
 describe('panelEffects', () => {
-  it('moves through the list, activates, switches views and display, home, info, close', () => {
-    expect(panelEffects(['up', 'down', 'lb', 'rb', 'left', 'right', 'a', 'x', 'b', 'y', 'start', 'select', 'close'])).toEqual([
-      { kind: 'move', delta: -1 }, { kind: 'move', delta: 1 }, { kind: 'move', delta: -1 }, { kind: 'move', delta: 1 },
-      { kind: 'focus', delta: -1 }, { kind: 'focus', delta: 1 }, { kind: 'activate' },
-      { kind: 'view', delta: -1 }, { kind: 'view', delta: 1 }, { kind: 'display', delta: 1 },
+  it('moves the focus, activates, goes back (B and Y), favourites, switches views, home, info, close', () => {
+    expect(panelEffects(['up', 'down', 'left', 'right', 'a', 'b', 'y', 'x', 'lb', 'rb', 'alt', 'start', 'select', 'close'])).toEqual([
+      { kind: 'focus', dir: 'up' }, { kind: 'focus', dir: 'down' }, { kind: 'focus', dir: 'left' }, { kind: 'focus', dir: 'right' },
+      { kind: 'activate' }, { kind: 'back' }, { kind: 'back' }, { kind: 'favourite' },
+      { kind: 'view', delta: -1 }, { kind: 'view', delta: 1 },
       { kind: 'home' }, { kind: 'info' }, { kind: 'close' },
     ]);
+  });
+});
+
+describe('swap displays binding', () => {
+  it('is Select by default, info is RT, and both reach the panel and the test window', () => {
+    expect(DEFAULT_CONFIG.bindings.swap).toBe(8);
+    expect(DEFAULT_CONFIG.bindings.select).toBe(7);
+    expect(testEffects(['swap'], false)).toEqual([{ kind: 'swap' }]);
+    expect(panelEffects(['swap'])).toEqual([{ kind: 'swap' }]);
+  });
+  it('behind the photosensitivity warning can move it but never confirm it', () => {
+    const e = testEffects(['a', 'start', 'select', 'swap', 'x'], true);
+    expect(e).toEqual([{ kind: 'swap' }]);
+  });
+  const all = (seq: [number, PadSnapshot][], cfg: PadConfig = DEFAULT_CONFIG) => run(seq, primed(cfg), cfg).flatMap(([, a]) => a);
+  it('Select alone swaps once, on release', () => {
+    expect(run(tap(8, 10), primed())).toEqual([[70, ['swap']]]);
+  });
+  it('holding Select never repeats the swap', () => {
+    const seq: [number, PadSnapshot][] = [];
+    for (let t = 10; t <= 3000; t += 10) seq.push([t, snap({ pressed: [8] })]);
+    expect(all(seq)).toEqual([]);
+    expect(all([...seq, [3010, idle], [3020, idle]])).toEqual(['swap']);
+  });
+  it('Select + Start closes and never swaps, in both press orders and with staggered release', () => {
+    for (const nintendo of [false, true]) {
+      const cfg: PadConfig = { ...DEFAULT_CONFIG, nintendo };
+      for (const [first, second] of [[8, 9], [9, 8]]) {
+        for (const left of [8, 9]) {
+          expect(all([[10, snap({ pressed: [first!] })], [20, snap({ pressed: [8, 9] })], [200, snap({ pressed: [left] })], [400, idle]], cfg)).toEqual(['close']);
+        }
+      }
+      expect(all([[10, snap({ pressed: [8, 9] })], [50, idle]], cfg)).toEqual(['close']); // both in one sample
+    }
+  });
+  it('RT shows info on press', () => {
+    expect(stepPad(primed(), snap({ pressed: [7] }), 5).actions).toEqual(['select']);
   });
 });

@@ -4,6 +4,7 @@
 import type { DisplayDescriptor, GgxrApi, MeasuredHz, QuickPrompt } from '../../app/shared';
 import type { RemoteState } from '../../app/shared';
 import { friendlyName } from '../../app/display-name';
+import type { ColourReadout } from './colour-readout';
 import { btn, h } from './dom';
 import {
   ASKED_STEPS, QUICK_STEPS, analyse, applyKey, freshTarget, promptFor, scoreData, summaryText,
@@ -25,6 +26,8 @@ export interface QuickDeps {
   onRunning(running: boolean): void;
   onChange(): void;
   appVersion?: string;
+  /** Gamut, HDR and EDID readout for the report. */
+  colour?(d: DisplayDescriptor): ColourReadout;
 }
 
 export interface QuickCheck {
@@ -174,7 +177,7 @@ export function initQuickCheck(q: QuickDeps): QuickCheck {
     const res = analyse(inp);
     const at = new Date();
     const pw = await powerOf(display);
-    const meta = { ...(pw ? { power: pw } : {}), at: at.toISOString(), ...(q.appVersion ? { appVersion: q.appVersion } : {}), flavor: __GGXR_FLAVOR__ };
+    const meta = { ...(pw ? { power: pw } : {}), ...(q.colour ? { colour: q.colour(display) } : {}), at: at.toISOString(), ...(q.appVersion ? { appVersion: q.appVersion } : {}), flavor: __GGXR_FLAVOR__ };
     let saved: { dir: string; htmlPath: string; jsonPath: string } | null = null;
     try {
       const r = await api.reportSave({ deviceName: inp.display.name, stem: reportStem(at, inp.display.name), html: reportHtml(inp, res, meta), json: JSON.stringify(reportJson(inp, res, meta), null, 2) });
@@ -229,7 +232,7 @@ export function initQuickCheck(q: QuickDeps): QuickCheck {
       back.disabled = askedNumber() <= 1;
       nav.append(back, btn('Skip', () => onKey('skip')));
       root.append(nav);
-      root.append(h('div', 'muted small', 'In the test window: Y or N, or 1 to 5. S skips and Backspace goes back. Controller: A is yes, B is no, D-pad then A for 1 to 5.'));
+      root.append(h('div', 'muted small', 'In the test window: Y or N, or 1 to 5. S skips and Backspace goes back. Controller: A is yes, B is no, X skips, Y goes back one question; for 1 to 5 use the D-pad, then A.'));
     }
     root.append(h('div', 'row'));
     (root.lastElementChild as HTMLElement).append(btn('End now', () => { void finish(false); }));

@@ -2,17 +2,21 @@
 import type { Gesture, MediaItem, TestContext, TestModule } from '../../../types';
 import { emptyPackScreen, FULL, h, MONO, releaseMedia } from '../../media/_shared/dom';
 import {
-  clampVolume, EMPTY_PACK_MESSAGE, fmtDuration, makeSupports, pickVariant, stepPlaylist, variantUrl,
+  clampVolume, EMPTY_PACK_MESSAGE, filterByTag, fmtDuration, makeSupports, pickVariant, stepPlaylist, variantUrl,
 } from '../../media/_shared/playlist';
+import { alignToHost, isMissing, missingMessage, readSyncList } from '../../../media/sync-list';
 import { PhaseSync } from '../../media/_shared/phase';
 import { fmtDb, meterFill, meterFromSamples, peakHold } from '../_shared/levels';
+import { SeekStepper, seekTarget } from '../../../runner/seek';
+import { createPlayBar, type PlayBar } from '../../media/_shared/playbar';
+import { SYNC_SEEK_MESSAGE } from '../../media/_shared/videoplayer';
 
 export const FADE_MS = 1000;
 export const VOLUME_STEP = 0.05;
 
-/** Tracks of the pack: audio items tagged 'music'. */
-export const listTracks = (ctx: Pick<TestContext, 'mediaItems'>): MediaItem[] =>
-  ctx.mediaItems({ kind: 'audio', tag: 'music' });
+/** Audio items tagged 'music': the pack's and the user's own. `filter` 'own' = only "My media". */
+export const listTracks = (ctx: Pick<TestContext, 'mediaItems'>, filter = 'all'): MediaItem[] =>
+  filterByTag(ctx.mediaItems({ kind: 'audio', tag: 'music' }), filter);
 
 /** Fade-in volume at `elapsedMs` towards `target` (never above target, never above 1). */
 export function fadeVolume(elapsedMs: number, target: number, fadeMs = FADE_MS): number {
@@ -36,7 +40,11 @@ let meterTimer: ReturnType<typeof setInterval> | null = null;
 let hold = { db: -120, ageMs: 0 };
 let buf: Float32Array | null = null;
 let msg = '';
+let filter = 'all';
+let syncList: ReturnType<typeof readSyncList> = null;
 let sync: PhaseSync | null = null;
+let bar: PlayBar | null = null;
+const seeker = new SeekStepper();
 let ui: { title: HTMLElement; info: HTMLElement; rmsBar: HTMLElement; peakBar: HTMLElement; readout: HTMLElement } | null = null;
 
 function clearFade(): void { if (fadeTimer) clearInterval(fadeTimer); fadeTimer = null; }
@@ -77,6 +85,12 @@ async function loadTrack(analyse = true): Promise<void> {
   sync?.stop(); sync = null;
   releaseMedia(audio); audio = null; closeAc();
   msg = '';
+  if (isMissing(item)) {
+    msg = missingMessage(item.title);
+    ctx.log('missing-media', { title: item.title });
+    render();
+    return;
+  }
   const probe = h('audio');
   const p = await pickVariant(item, { hdrActive: false, supports: makeSupports(probe, 'audio', (globalThis as any).navigator) });
   if (tok !== token || !ctx) return;
@@ -95,6 +109,8 @@ async function loadTrack(analyse = true): Promise<void> {
   el.addEventListener('ended', () => { if (tok === token && !loop) step(1); });
   el.src = url;
   audio = el;
+  const r = ctx.resume?.item === item.id && typeof ctx.resume.time === 'number' ? ctx.resume : null;
+  if (r) { delete ctx.resume; el.currentTime = r.time as number; }
   if (analyse) { try { attachAnalyser(el); } catch { closeAc(); } } else msg = 'Meter unavailable for this source';
   ctx.log('track', { id: item.id, codec: p.variant?.codec, meter: !!analyser });
   try {
@@ -109,7 +125,7 @@ async function loadTrack(analyse = true): Promise<void> {
       sync = new PhaseSync(el as any, { t0Ms: c.startAtMs as number, now: () => performance.now(), frameSec: 0.01, log: (n, d) => c.log(n, d) });
       sync.start();
       fadeIn(el);
-    } else { await el.play(); fadeIn(el); }
+    } else if (r?.paused !== true) { await el.play(); fadeIn(el); }
   } catch { msg = 'Playback did not start (press Space)'; }
   render();
 }
@@ -158,22 +174,44 @@ function setVolume(v: number): boolean {
   return true;
 }
 
+/** Step seek. Play or pause stays as it is; a synced run cannot move on its own. */
+function seek(seconds: number): void {
+  if (!ctx || !audio) return;
+  if (typeof ctx.startAtMs === 'number') { bar?.show(SYNC_SEEK_MESSAGE); return; }
+  audio.currentTime = seekTarget(audio.currentTime, seconds, audio.duration);
+  bar?.show('');
+}
+
+/** After any input: the playback bar. */
+function shown(used: boolean): boolean {
+  if (used) bar?.show('');
+  return used;
+}
+
+function playlist(c: TestContext): MediaItem[] {
+  return syncList ? alignToHost(c.mediaItems({ kind: 'audio', tag: 'music' }), syncList, 'audio') : listTracks(c, filter);
+}
+
 const mod: TestModule = {
   mount(el, context) {
     ctx = context; token = 0; msg = ''; hold = { db: -120, ageMs: 0 };
     volume = clampVolume(typeof context.params.volume === 'number' ? context.params.volume : 0.5);
     loop = context.params.loop === true;
-    tracks = listTracks(context);
-    index = 0;
+    filter = typeof context.params.filter === 'string' ? context.params.filter : 'all';
+    syncList = readSyncList(context.params);
+    tracks = playlist(context);
+    index = Math.max(0, tracks.findIndex((t) => t.id === context.resume?.item));
+    if (typeof context.resume?.volume === 'number') volume = clampVolume(context.resume.volume);
     if (tracks.length === 0) {
       emptyEl = emptyPackScreen(el);
-      context.hud(EMPTY_PACK_MESSAGE);
+      context.hud(filter === 'own' ? 'No music in My media: add some in the Media menu' : EMPTY_PACK_MESSAGE);
+      if (filter === 'own') emptyEl.textContent = 'No music in My media: add some in the Media menu';
       return;
     }
     root = h('div', `${FULL}display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;` +
       'background:#0b0b0b;color:#eee;font-family:system-ui,sans-serif;text-align:center;padding:4vw');
     const title = h('div', 'font-weight:800;font-size:6vw');
-    const info = h('div', `font-size:2vw;color:#9fd;${MONO}`);
+    const info = h('div', `font-size:2vw;color:#9fd;white-space:pre-wrap;${MONO}`);
     const track = h('div', 'position:relative;width:70vw;height:4vh;background:#222;border-radius:4px;overflow:hidden');
     const rmsBar = h('div', 'position:absolute;left:0;top:0;bottom:0;width:0;background:#4c8');
     const peakBar = h('div', 'position:absolute;top:0;bottom:0;width:3px;left:0;background:#fd4');
@@ -182,6 +220,12 @@ const mod: TestModule = {
     root.append(title, info, track, readout);
     el.appendChild(root);
     ui = { title, info, rmsBar, peakBar, readout };
+    seeker.reset();
+    bar = createPlayBar(root, () => {
+      const it = tracks[index];
+      if (!it) return null;
+      return { title: it.title, position: audio?.currentTime ?? 0, duration: audio?.duration || it.durationSec || NaN };
+    });
     meterTimer = setInterval(meterTick, 50);
     render();
     void loadTrack();
@@ -190,6 +234,14 @@ const mod: TestModule = {
   update(params) {
     if (!ctx) return;
     ctx.params = params;
+    const next = readSyncList(params);
+    const nextFilter = typeof params.filter === 'string' ? params.filter : 'all';
+    if (nextFilter !== filter) {
+      filter = nextFilter;
+      syncList = next;
+      const list = playlist(ctx);
+      if (list.length > 0 && ui) { tracks = list; index = 0; void loadTrack(); }
+    }
     volume = clampVolume(typeof params.volume === 'number' ? params.volume : volume);
     loop = params.loop === true;
     if (audio) { audio.loop = loop; if (!fadeTimer) audio.volume = volume; }
@@ -199,21 +251,36 @@ const mod: TestModule = {
   key(e) {
     if (e.ctrlKey || e.metaKey || e.altKey || !ctx || tracks.length === 0) return false;
     switch (e.key) {
-      case 'ArrowRight': return step(1);
-      case 'ArrowLeft': return step(-1);
-      case ' ': case 'Spacebar': return togglePause();
-      case 'ArrowUp': return setVolume(volume + VOLUME_STEP);
-      case 'ArrowDown': return setVolume(volume - VOLUME_STEP);
+      case 'ArrowRight': return shown(step(1));
+      case 'ArrowLeft': return shown(step(-1));
+      case ' ': case 'Spacebar': return shown(togglePause());
+      case 'ArrowUp': return shown(setVolume(volume + VOLUME_STEP));
+      case 'ArrowDown': return shown(setVolume(volume - VOLUME_STEP));
       default: return false;
     }
   },
 
+  /** Controller sticks (and D-pad left / right): seek in steps. Always claimed, so the sticks never change settings. */
+  pad(e) {
+    const d = seeker.step(e, e.dtSec);
+    if (d !== 0) seek(d);
+    return true;
+  },
+
   gesture(g: Gesture) {
     if (!ctx || tracks.length === 0) return false;
-    if (g === 'swipe-left') return step(1);
-    if (g === 'swipe-right') return step(-1);
-    if (g === 'tap') return togglePause();
+    if (g === 'swipe-left') return shown(step(1));
+    if (g === 'swipe-right') return shown(step(-1));
+    if (g === 'tap') return shown(togglePause());
+    if (g === 'swipe-up') return shown(setVolume(volume + VOLUME_STEP));
+    if (g === 'swipe-down') return shown(setVolume(volume - VOLUME_STEP));
     return false;
+  },
+
+  snapshot() {
+    const it = tracks[index];
+    if (!it || !audio) return null;
+    return { item: it.id, time: audio.currentTime || 0, paused: audio.paused, volume, localOnly: audio.src.startsWith('blob:') };
   },
 
   unmount() {
@@ -222,6 +289,7 @@ const mod: TestModule = {
     clearFade();
     if (meterTimer) clearInterval(meterTimer);
     meterTimer = null;
+    bar?.hide(); bar = null;
     releaseMedia(audio); audio = null;
     closeAc();
     root?.remove(); emptyEl?.remove();

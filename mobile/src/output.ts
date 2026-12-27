@@ -3,8 +3,8 @@
 // messages (output-protocol.ts) through the SecondScreen plugin, and this page reports state, logs, Hz and the flash gate
 // back. The JavaScript interface `GGXROutput` exists only in the Presentation's WebView (SecondScreenPlugin.kt).
 // Order matters: ./shim installs window.ggxr before the test host module evaluates.
-import { defaultDescriptor, onShimState, onTestLog, onViewChanged, runTest, sendGesture, setDisplayProvider, setParams, setView, stopTest } from './shim';
-import { remoteAnalog, remoteHud, remoteKey } from '../../core/runner/host';
+import { defaultDescriptor, onTestBusy, onShimState, onTestLog, onViewChanged, runTest, sendGesture, setDisplayProvider, setParams, setView, stopTest } from './shim';
+import { hostSnapshot, remoteAnalog, remoteHud, remoteKey } from '../../core/runner/host';
 import badgeUrl from '../../core/assets/brand/gg_badge_small.png';
 import { encodeMsg, parseToOutput, type FromOutput, type OutputDisplay } from './output-protocol';
 import { applyLut } from './calibration';
@@ -21,7 +21,7 @@ function post(m: FromOutput): void {
 let display: OutputDisplay | null = null;
 setDisplayProvider(() => {
   const d = defaultDescriptor();
-  const base = { ...d, internal: false, label: 'External display' };
+  const base = { ...d, internal: false, label: 'External display', touch: false };
   return display ? { ...base, label: display.label, pixels: { width: display.width, height: display.height }, refreshRate: Math.round(display.hz) || d.refreshRate } : base;
 });
 
@@ -36,6 +36,7 @@ onShimState((s) => {
 });
 onTestLog((event, data, testId) => post({ t: 'log', event, data, testId }));
 onViewChanged((suite, view) => post({ t: 'view', suite, view }));
+onTestBusy((block) => post({ t: 'busy', block }));
 
 // The flash gate is the test host's own (#gate). Nobody can tap the glasses, so the phone shows the same warning and
 // answers here by pressing the gate's own buttons; nothing else can pass it (swipes never do).
@@ -48,9 +49,10 @@ new MutationObserver(() => post({ t: 'gate', shown: !gate.hidden })).observe(gat
   switch (m.t) {
     case 'run':
       display = m.display ?? display;
-      runTest(m.testId, m.params, m.view);
+      runTest(m.testId, m.params, m.view, { ...(m.viewParams ? { viewParams: m.viewParams } : {}), ...(m.resume ? { resume: m.resume } : {}) });
       break;
     case 'stop': stopTest(); break;
+    case 'snapshot': post({ t: 'snapshot', snap: hostSnapshot() }); break;
     case 'params': setParams(m.params); break;
     case 'view': setView(m.view); break;
     case 'gesture': sendGesture(m.gesture); break;

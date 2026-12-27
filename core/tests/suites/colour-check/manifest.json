@@ -1,11 +1,14 @@
 {
   "id": "colour-check",
-  "title": "Colour",
+  "title": "Colour & gamma",
   "category": "color",
   "flavor": "both",
-  "description": "Colour bars with skin tones, and the gamut / HDR indicator. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "summary": "Check colour bars, smooth gradients, gamma and wide colour.",
+  "description": "Colour bars with skin tones, banding ramps, the gamma check and the wide colour swatches. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
   "views": [
     "color-bars",
-    "gamut-hdr-info"
+    "gradients",
+    "gamma-check",
+    "wide-colour"
   ]
 }

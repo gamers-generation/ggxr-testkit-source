@@ -39,6 +39,13 @@ export interface Pick {
 
 /** First supported variant (best first). HDR variants are skipped when HDR is not active. */
 export async function pickVariant(item: MediaItem, env: PickEnv): Promise<Pick> {
+  // The user's own file has one variant and its codec may be impossible to ask about in advance (a bare container
+  // type): try it, and let the player's error say when it does not play. The My media list gives the codec verdict.
+  const own = item.licenseId === 'own' ? item.variants[0] : undefined;
+  if (own) {
+    const off = own.hdr && !env.hdrActive;
+    return { variant: own, sdrFallback: false, hdrOnlyWhileOff: off, message: off ? 'HDR is off on this display: this HDR file will not look right' : '' };
+  }
   let sawHdr = false;
   let hdrCandidate: MediaVariant | null = null;
   for (const v of item.variants) {

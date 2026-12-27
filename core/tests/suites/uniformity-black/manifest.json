@@ -1,13 +1,13 @@
 {
   "id": "uniformity-black",
-  "title": "Uniformity & black level",
+  "title": "Uniformity & black",
   "category": "pixel",
   "flavor": "both",
-  "description": "Grey uniformity fields, near-black and white clipping steps, and mura / burn-in fields. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "summary": "See uneven greys, lost shadow or highlight detail, and image retention.",
+  "description": "Grey and tinted fields, near-black and white clipping steps, and image retention. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
   "views": [
     "uniformity",
     "near-black-white",
-    "mura-burnin",
     "image-retention"
   ]
 }

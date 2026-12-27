@@ -3,6 +3,7 @@
 import { ASKED_STEPS, fmtHz, summaryText, type Issue, type QuickInput, type QuickResult } from './quickcheck';
 import { CLASS_LABEL } from './scorecard';
 import type { PowerReport } from '../power/data';
+import type { ColourReadout } from './colour-readout';
 import tokensCss from './tokens.css?raw';
 import badge48 from '../assets/brand/gg_badge_48.png?inline';
 
@@ -42,6 +43,8 @@ export interface ReportMeta {
   flavor?: string;
   /** The Estimated power section; left out while that section is turned off. */
   power?: PowerReport;
+  /** Gamut, HDR and EDID text readout of the display. */
+  colour?: ColourReadout;
 }
 
 /** File name stem: "2026-11-21 1430 VITURE Beast" with characters Windows does not allow removed. */
@@ -74,6 +77,7 @@ export function reportJson(input: QuickInput, result: QuickResult, meta: ReportM
     issueCount: result.issueCount,
     issues: result.issues,
     facts: result.facts,
+    ...(meta.colour ? { colour: meta.colour } : {}),
     ...(meta.power ? { power: meta.power } : {}),
   };
 }
@@ -94,6 +98,8 @@ export function reportHtml(input: QuickInput, result: QuickResult, meta: ReportM
     const text = a === undefined ? (Object.prototype.hasOwnProperty.call(input.answers, s.id) ? 'skipped' : 'not reached') : typeof a === 'number' ? `${a} of 5` : a ? 'yes' : 'no';
     return `<tr><th>${esc(s.question)}</th><td class="v">${esc(text)}</td></tr>`;
   }).join('');
+  const cr = meta.colour;
+  const colour = cr ? `<h2>Gamut, HDR and EDID</h2><table>${[...cr.display, ...cr.screen].map((r) => `<tr><th>${esc(r.label)}</th><td class="v">${esc(r.value)}</td></tr>`).join('')}</table>${cr.note ? `<p class="adv">${esc(cr.note)}</p>` : ''}` : '';
   const pw = meta.power;
   const power = pw ? `<h2>Estimated power</h2><table>${pw.rows.length
     ? pw.rows.map((r) => `<tr><th>${esc(r.label)}${r.detail ? `<div class="adv">${esc(r.detail)}</div>` : ''}</th><td class="v">${esc(r.value)}</td><td class="v">${esc(CLASS_LABEL[r.cls])}</td><td class="v">${esc(localDay(r.at))}</td></tr>`).join('')
@@ -144,6 +150,7 @@ footer{margin-top:48px;color:var(--text-3);font-size:12px}
 <table class="bench"><thead><tr><th></th><th class="r">Measured</th><th class="r">Native or claimed</th></tr></thead><tbody>${bench}</tbody></table>
 <h2>Issues</h2><ul>${issues}</ul>
 <h2>Details</h2><table>${facts}</table>
+${colour}
 ${power}
 <h2>Your answers</h2><table>${answers}</table>
 <footer>Saved by GGXR Test Kit. The serial number, when known, is masked.</footer>

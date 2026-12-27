@@ -7,7 +7,7 @@ import { CH, type DisplayDescriptor, type QuickPrompt } from './shared';
 import { wallMs } from '../core/runner/syncclock';
 import { slateTotalMs } from '../core/runner/overlay';
 import { withoutPower } from '../core/power/data';
-import { fixtureCards, fixtureLan, fixturePacks, fixtureUpdates, fixtureGpu, withPowerFixture, fixturePlaylists, fixtureProfiles } from './shot-fixtures';
+import { fixtureCards, fixtureLan, fixtureMyMedia, fixturePacks, fixtureUpdates, fixtureGpu, withPowerFixture, fixturePlaylists, fixtureProfiles, fixtureModes, fixtureLink } from './shot-fixtures';
 
 export interface ShotOptions {
   test: string;
@@ -202,6 +202,9 @@ async function panelShot(opts: ShotOptions, deps: ShotDeps, win: BrowserWindow, 
   ipcMain.handle(CH.updatesSetEnabled, () => updatesFixture);
   ipcMain.handle(CH.updatesDownload, () => updatesFixture);
   ipcMain.handle(CH.updatesOpenPage, () => false);
+  // "My media" fixture: nothing is read from or written to the real folder.
+  ipcMain.handle(CH.myMediaState, () => fixtureMyMedia());
+  ipcMain.handle(CH.myMediaRescan, () => fixtureMyMedia());
   // Fixture data for the P4 screens (nothing is read from or written to the real user data).
   let cards = fixtureCards();
   // Estimated power fixtures: GGXR_SHOT_POWER=on | gpu | added | old (toggle off, but the saved data contains power) | history | compare.
@@ -228,12 +231,10 @@ async function panelShot(opts: ShotOptions, deps: ShotDeps, win: BrowserWindow, 
   ipcMain.handle(CH.reportSave, () => ({ ok: true }));
   ipcMain.handle(CH.showInFolder, () => true);
   // Fixture mode list and link line so the panel captures show the sections (nothing is ever applied in shot mode).
-  ipcMain.handle(CH.modesList, () => ({
-    supported: true, device: '\\\\.\\DISPLAY2', current: { w: 1920, h: 1080, hz: 60, bpp: 32 },
-    modes: [120, 90, 60].map((hz) => ({ w: 1920, h: 1080, hz, bpp: 32 })).concat([{ w: 1280, h: 720, hz: 60, bpp: 32 }]),
-  }));
+  const shotDisplay = (id: unknown) => deps.descriptors().find((d) => d.id === id);
+  ipcMain.handle(CH.modesList, (_e, id) => fixtureModes(shotDisplay(id)));
   ipcMain.handle(CH.modesApply, () => ({ ok: false, error: 'Shot mode never changes a display.' }));
-  ipcMain.handle(CH.linkGet, () => ({ supported: true, link: { output: 'DisplayPort', targetName: 'Fixture', width: 1920, height: 1080, hz: 119.998, scanLine: 'progressive', bitsPerColor: 10, hdr: false, hdrSupported: true, colorEncoding: 'RGB', sdrWhiteNits: 240 } }));
+  ipcMain.handle(CH.linkGet, (_e, id) => fixtureLink(shotDisplay(id)));
   // GGXR_SHOT_GRAPHIC=<png path>: presses Export graphic and keeps what would have been saved.
   ipcMain.handle(CH.saveImage, (_e, _name, b64) => { if (process.env.GGXR_SHOT_GRAPHIC) fs.writeFileSync(process.env.GGXR_SHOT_GRAPHIC, Buffer.from(String(b64), 'base64')); return null; });
   const query: Record<string, string> = {};
@@ -266,6 +267,12 @@ async function panelShot(opts: ShotOptions, deps: ShotDeps, win: BrowserWindow, 
       await win.webContents.executeJavaScript(`[...document.querySelectorAll('#screen-scorecard button')].find((b) => b.textContent === 'Export graphic')?.click(); undefined`);
       await new Promise((r) => setTimeout(r, 1500));
     }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  // GGXR_SHOT_MYMEDIA=1: scroll the Media popover to "My media"; =help also opens its help text.
+  if (process.env.GGXR_SHOT_MYMEDIA) {
+    if (process.env.GGXR_SHOT_MYMEDIA === 'help') await win.webContents.executeJavaScript(`document.querySelector('#mymedia-box .mm-q')?.click(); undefined`);
+    await win.webContents.executeJavaScript(`document.getElementById('mymedia-box')?.previousElementSibling?.scrollIntoView({ block: 'start' }); undefined`);
     await new Promise((r) => setTimeout(r, 300));
   }
   const img = await win.webContents.capturePage();

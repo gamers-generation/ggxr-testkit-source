@@ -2,6 +2,7 @@
 // Shootout playlists (P4): the built-in preset, validation of stored playlists, and the SyncRun built from a step.
 // Pure: no DOM, no Electron.
 import type { Playlist, PlaylistStep, SyncRun } from '../types';
+import { resolveRef } from '../tests/aliases';
 
 export const PRESET_ID = 'preset-shootout-standard';
 
@@ -20,11 +21,11 @@ export function presetPlaylist(): Playlist {
     id: PRESET_ID,
     title: 'Shootout standard',
     steps: [
-      s('solid-color', 10, 'White', { params: { color: '#ffffff' } }),
-      s('solid-color', 10, 'Black', { params: { color: '#000000' } }),
+      s('pixels', 10, 'White', { view: 'dead-pixel-hunt', params: { color: '#ffffff', loupe: false } }),
+      s('pixels', 10, 'Black', { view: 'dead-pixel-hunt', params: { color: '#000000', loupe: false } }),
       s('uniformity-black', 15, 'Uniformity and black', { view: 'uniformity', params: { level: '20', zones: false } }),
-      s('text-clarity', 15, 'Text clarity', { params: { theme: 'light' } }),
-      s('chart-native', 15, 'Native resolution chart', { params: { theme: 'light' } }),
+      s('sharpness-text', 15, 'Text clarity', { view: 'text-clarity', params: { theme: 'light' } }),
+      s('sharpness-text', 15, 'Native resolution chart', { view: 'chart-native', params: { theme: 'light' } }),
       s('motion-clarity', 20, 'Motion clarity (pursuit)', { view: 'pursuit', params: { speed: '960', bg: 'checker', lock: true } }),
       s('frame-timing', 15, 'Frame timing', { view: 'refresh-meter' }),
       s('movie-player', 20, 'Movie clip'),
@@ -34,6 +35,9 @@ export function presetPlaylist(): Playlist {
     slate: { ...DEFAULT_SLATE },
   };
 }
+
+/** Settings a playlist step starts from where they differ from the manifest: filmed A/B takes need the clip ID card. */
+export const shootoutDefaults = (testId: string): Record<string, unknown> => (testId === 'movie-player' ? { idCard: true } : {});
 
 export const isPreset = (p: Playlist): boolean => p.id === PRESET_ID;
 
@@ -62,6 +66,11 @@ export function sanitizeStep(v: unknown): PlaylistStep | null {
   if (isObj(v.params)) step.params = { ...v.params };
   if (typeof v.label === 'string' && v.label.trim()) step.label = v.label.slice(0, 80);
   if (typeof v.slate === 'boolean') step.slate = v.slate;
+  // Steps saved by older versions: the id, view and params they mean now.
+  const r = resolveRef(step);
+  step.testId = r.testId;
+  if (r.view) step.view = r.view;
+  if (r.params) step.params = r.params;
   return step;
 }
 
@@ -126,7 +135,7 @@ export function buildSyncRun(p: Playlist, index: number, o: BuildOpts): SyncRun 
   const title = stepTitle(step, o.titleOf);
   const device = p.overlay.deviceLabel.trim() || o.fallbackDeviceLabel?.trim() || '';
   const text = device ? `${device} · ${title}` : title;
-  const run: SyncRun = { runId: o.runId, testId: step.testId, params: { ...(step.params ?? {}) } };
+  const run: SyncRun = { runId: o.runId, testId: step.testId, params: { ...shootoutDefaults(step.testId), ...(step.params ?? {}) } };
   if (step.view) run.view = step.view;
   if (step.slate !== false) run.slate = { flash: p.slate.flash, beep: p.slate.beep, countdownSec: p.slate.countdownSec, label: text };
   if (p.overlay.show) run.overlay = { text, corner: p.overlay.corner, showClock: p.overlay.showClock };

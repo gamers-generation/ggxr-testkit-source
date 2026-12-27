@@ -2,6 +2,7 @@
 // Phone remote: connects to the host's LAN WebSocket as role 'remote', shows RemoteState and sends remote commands.
 import '../core/ui/tokens.css';
 import { GestureRecognizer } from '../core/runner/gestures';
+import { appInfo } from '../app/lan/compat';
 import { encode, parseMessage, PROTOCOL_VERSION, WS_PATH, type RemoteState } from '../app/lan/protocol';
 
 const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
@@ -25,7 +26,7 @@ function connect(): void {
   setStatus('Connecting', false);
   const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${WS_PATH}`);
   ws = sock;
-  sock.onopen = () => send({ t: 'hello', v: PROTOCOL_VERSION, name: 'Phone remote', role: 'remote', caps: ['touch'] });
+  sock.onopen = () => send({ t: 'hello', v: PROTOCOL_VERSION, name: 'Phone remote', role: 'remote', caps: ['touch'], ...appInfo() });
   sock.onmessage = (ev) => {
     if (typeof ev.data !== 'string') return;
     const m = parseMessage(ev.data);
@@ -65,6 +66,9 @@ function render(): void {
     const p = s.playlist;
     $('pl-info').textContent = `${p.title} · step ${p.step} of ${p.steps}${p.running ? (p.remainingSec !== undefined ? ` · ${Math.round(p.remainingSec)} s left` : ' · running') : ' · stopped'}`;
   }
+  $('swap').hidden = !s?.swap;
+  ($('swap-btn') as HTMLButtonElement).disabled = !s?.swap?.ok;
+  $('swap-why').textContent = s?.swap?.reason ?? '';
   const cur = $('current');
   cur.hidden = !s?.current;
   if (s?.current) {
@@ -107,6 +111,7 @@ $('pl-next').addEventListener('click', () => cmd('playlist-next'));
 $('prev').addEventListener('click', () => cmd('padNav', { delta: -1 }));
 $('next').addEventListener('click', () => cmd('padNav', { delta: 1 }));
 $('close').addEventListener('click', () => cmd('closeTest'));
+$('swap-btn').addEventListener('click', () => cmd('swap-displays'));
 
 // Swipe pad: the same recogniser the test window uses; gestures go to the host's test window (and its synced peers).
 const pad = $('pad');

@@ -10,10 +10,10 @@ import { glyphKind } from './padhints';
 export interface PadSettingsUi { open(): void; close(): void; isOpen(): boolean }
 
 const FIXED: [string, string][] = [
-  ['D-pad', 'Move through the list and tests, previous and next item'],
-  ['Left stick', 'Scrub media (speed follows how far you push); in menus, moves like the D-pad'],
-  ['Right stick', 'Fine scrub in media; changes the focused value (up and down) and moves between values (left and right)'],
-  ['Select + Start', 'Close the test (same as holding the Close button)'],
+  ['D-pad and left stick', 'Move the focus, or step through a test. A engages a slider or list, left and right change it'],
+  ['Right stick', 'Changes the focused value (up and down); left and right move to the next one'],
+  ['In the players', 'Either stick: left and right seek 1 s, up and down seek 10 s; hold to repeat. D-pad left and right seek 1 s, up and down change the volume'],
+  ['Select + Start', 'Close the test'],
 ];
 
 /** The controller screen's content (layout, remap rows, reset). Used by the panel's dialog and the Android launcher tab. */

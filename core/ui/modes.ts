@@ -73,7 +73,7 @@ export interface ModesUi {
   refresh(): void;
   /** True while the "Keep this mode?" dialog is up (the panel's controller handling must stand back). */
   promptActive(): boolean;
-  /** Controller actions while the dialog is up: A keeps, B reverts. */
+  /** Controller actions for the dialog: A keeps, B or Y reverts. */
   padActions(actions: readonly PadAction[]): void;
   /** Feed the live Hz measurement (kept for the 'mode' entry). */
   noteMeasured(m: MeasuredHz | null): void;
@@ -265,7 +265,7 @@ export function initModes(d: ModesDeps): ModesUi {
       renderModes(); renderLink(); void readModes(); void readLink();
     },
     promptActive: () => prompt !== null,
-    /** Controller actions while the "Keep this mode?" dialog is up (the panel polls the pad once and hands them over): A keeps, B reverts. */
+    /** Controller actions while the "Keep this mode?" dialog is up (the panel polls the pad once and hands them over): A keeps, B or Y reverts. */
     padActions(actions: readonly PadAction[]): void { if (prompt) for (const a of modePromptPad(actions)) answer(a); },
     noteMeasured(m): void { lastMeasured = m ? { hz: m.hz, at: Date.now(), displayId: m.displayId } : null; },
   };

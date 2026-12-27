@@ -3,6 +3,8 @@
 // The native SecondScreen plugin only carries JSON strings: phone -> output with evaluateJavascript, output -> phone with
 // a JavaScript interface. Both sides validate everything with parseToOutput / parseFromOutput; nothing else is trusted.
 import type { Gesture } from '../../core/types';
+import { parseBlock, type SwapBlock } from '../../app/swap-logic';
+import type { TestSnapshot } from './swap';
 import { validLut, type Lut } from './calibration';
 
 export const GESTURES: readonly Gesture[] = ['swipe-left', 'swipe-right', 'swipe-up', 'swipe-down', 'tap', 'long-press'];
@@ -12,7 +14,9 @@ export interface OutputDisplay { label: string; width: number; height: number; h
 
 // ---- phone -> output ----
 export type ToOutput =
-  | { t: 'run'; testId: string; params: Record<string, unknown>; view?: string; display?: OutputDisplay }
+  | { t: 'run'; testId: string; params: Record<string, unknown>; view?: string; display?: OutputDisplay; viewParams?: Record<string, Record<string, unknown>>; resume?: Record<string, unknown> }
+  /** Swap displays: ask for the running test as it is now. */
+  | { t: 'snapshot' }
   | { t: 'stop' }
   | { t: 'params'; params: Record<string, unknown> }
   | { t: 'view'; view: string }
@@ -28,6 +32,9 @@ export type ToOutput =
 
 // ---- output -> phone ----
 export type FromOutput =
+  | { t: 'snapshot'; snap: TestSnapshot | null }
+  /** What the running test is busy with (Swap displays is blocked then). */
+  | { t: 'busy'; block: SwapBlock | null }
   /** The output page is loaded and its test host is ready. Size in device pixels. */
   | { t: 'ready'; w: number; h: number; dpr: number }
   | { t: 'state'; running: boolean; testId: string | null }
@@ -56,6 +63,19 @@ function parseDisplay(v: unknown): OutputDisplay | null {
   return { label: v.label, width: Math.round(v.width), height: Math.round(v.height), hz: v.hz };
 }
 
+function parseSnapshot(v: unknown): TestSnapshot | null {
+  if (!isObj(v) || !isId(v.testId) || !isObj(v.params)) return null;
+  if (v.view !== undefined && !isId(v.view)) return null;
+  if (v.viewParams !== undefined && !(isObj(v.viewParams) && Object.values(v.viewParams).every(isObj))) return null;
+  if (v.resume !== undefined && !isObj(v.resume)) return null;
+  return {
+    testId: v.testId, params: v.params,
+    ...(v.view !== undefined ? { view: v.view as string } : {}),
+    ...(v.viewParams !== undefined ? { viewParams: v.viewParams as Record<string, Record<string, unknown>> } : {}),
+    ...(v.resume !== undefined ? { resume: v.resume as Record<string, unknown> } : {}),
+  };
+}
+
 export function parseToOutput(raw: unknown): ToOutput | null {
   const j = parse(raw);
   if (!j) return null;
@@ -65,8 +85,11 @@ export function parseToOutput(raw: unknown): ToOutput | null {
       if (j.view !== undefined && !isId(j.view)) return null;
       let display: OutputDisplay | undefined;
       if (j.display !== undefined) { const d = parseDisplay(j.display); if (!d) return null; display = d; }
-      return { t: 'run', testId: j.testId, params: j.params, ...(j.view !== undefined ? { view: j.view as string } : {}), ...(display ? { display } : {}) };
+      const s = parseSnapshot(j);
+      if (!s) return null;
+      return { t: 'run', ...s, ...(display ? { display } : {}) };
     }
+    case 'snapshot': return { t: 'snapshot' };
     case 'stop': return { t: 'stop' };
     case 'params': return isObj(j.params) ? { t: 'params', params: j.params } : null;
     case 'view': return isId(j.view) ? { t: 'view', view: j.view } : null;
@@ -92,6 +115,16 @@ export function parseFromOutput(raw: unknown): FromOutput | null {
   const j = parse(raw);
   if (!j) return null;
   switch (j.t) {
+    case 'snapshot': {
+      if (j.snap === null) return { t: 'snapshot', snap: null };
+      const snap = parseSnapshot(j.snap);
+      return snap ? { t: 'snapshot', snap } : null;
+    }
+    case 'busy': {
+      if (j.block === null) return { t: 'busy', block: null };
+      const block = parseBlock(j.block);
+      return block ? { t: 'busy', block } : null;
+    }
     case 'ready': return isNum(j.w) && isNum(j.h) && isNum(j.dpr) && j.w > 0 && j.h > 0 && j.dpr > 0 ? { t: 'ready', w: j.w, h: j.h, dpr: j.dpr } : null;
     case 'state':
       if (typeof j.running !== 'boolean') return null;

@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Scorecard (P4): pure logic. Device keys, score-event ingestion, summaries, CSV / JSON export and import.
 // The main process keeps the store (userData/scorecard.json); the panel edits copies. No DOM, no Electron.
+import { testIdOf } from '../tests/aliases';
 import type { DeviceScorecard, DisplayIdentity, FovResult, LinkInfo, ModeResult, RetentionResult, ScoreEntry, ScoreKind, ValueClass } from '../types';
 import { SCORE_EVENT_PREFIX } from '../types';
 import { classOfPower, isPowerData, powerLatest, powerSummary, TOO_SMALL, type PowerLatest } from '../power/data';
 
-export const SCORE_KINDS: readonly ScoreKind[] = ['quick-check', 'fov', 'spl', 'nits', 'colour', 'timing', 'note', 'mode', 'link', 'retention', 'power'];
+export const SCORE_KINDS: readonly ScoreKind[] = ['quick-check', 'fov', 'spl', 'nits', 'colour', 'timing', 'note', 'mode', 'link', 'retention', 'power', 'touch'];
 
 /** Entry kinds as people say them. */
 export const KIND_LABEL: Record<ScoreKind, string> = {
   fov: 'FOV', spl: 'SPL', nits: 'Nits', colour: 'Colour', 'quick-check': 'Quick check', note: 'Note', timing: 'Timing',
-  mode: 'Mode change', link: 'Link', retention: 'Retention', power: 'Power',
+  mode: 'Mode change', link: 'Link', retention: 'Retention', power: 'Power', touch: 'Touch',
 };
 
 /**
@@ -23,7 +24,7 @@ export function classOfKind(kind: ScoreKind, data: Record<string, unknown> = {})
     case 'spl': case 'nits': case 'colour': case 'timing': case 'link': return 'measured';
     case 'fov': return data.method === 'B' ? 'measured' : 'observed';
     case 'mode': return typeof data.measuredHz === 'number' ? 'measured' : 'observed';
-    case 'quick-check': case 'retention': case 'note': return 'observed';
+    case 'quick-check': case 'retention': case 'note': case 'touch': return 'observed';
     case 'power': return classOfPower(data);
   }
 }
@@ -165,7 +166,7 @@ export class ScoreIngestor {
 export function parseEntry(v: unknown): ScoreEntry | null {
   if (!isObj(v) || typeof v.id !== 'string' || typeof v.at !== 'string' || !(SCORE_KINDS as readonly string[]).includes(String(v.kind)) || !isObj(v.data)) return null;
   if (v.kind === 'power' && !isPowerData(v.data)) return null;
-  return { id: v.id, at: v.at, kind: v.kind as ScoreKind, ...(typeof v.testId === 'string' ? { testId: v.testId } : {}), data: v.data };
+  return { id: v.id, at: v.at, kind: v.kind as ScoreKind, ...(typeof v.testId === 'string' ? { testId: testIdOf(v.testId) } : {}), data: v.data };
 }
 
 function parseClaimed(v: unknown): DeviceScorecard['claimed'] | undefined {
@@ -242,6 +243,8 @@ export interface Measured {
   link?: LinkInfo;
   mode?: ModeResult;
   retention?: RetentionResult;
+  /** Latest of each Touchscreen view. */
+  touch?: { coveragePct?: number; maxTouches?: number };
   /** Estimated power and meter readings (only present while that section is turned on). */
   power?: PowerLatest;
 }
@@ -264,6 +267,11 @@ export function measuredOf(card: DeviceScorecard): Measured {
   if (md && isObj(md.data.from) && isObj(md.data.to)) m.mode = md.data as unknown as ModeResult;
   const rt = latest(card, 'retention');
   if (rt && isNum(rt.data.burnSec) && Array.isArray(rt.data.matches)) m.retention = rt.data as unknown as RetentionResult;
+  const byTime = card.entries.filter((e) => e.kind === 'touch').sort((a, b) => a.at.localeCompare(b.at));
+  for (const e of byTime) {
+    if (isNum(e.data.coveragePct)) (m.touch ??= {}).coveragePct = e.data.coveragePct;
+    if (isNum(e.data.maxTouches)) (m.touch ??= {}).maxTouches = e.data.maxTouches;
+  }
   const n = latest(card, 'nits');
   if (n) { m.nitsPeak = numOf(n.data.peak); m.nitsFull = numOf(n.data.fullField); }
   const c = latest(card, 'colour');
@@ -294,6 +302,7 @@ export function entrySummary(e: ScoreEntry): string {
       const mt = Array.isArray(d.matches) ? d.matches.length : 0;
       return `Retention: burn ${isNum(d.burnSec) ? d.burnSec : '?'} s, ${mt} match${mt === 1 ? '' : 'es'}, ${isNum(d.ghostGoneSec) ? `gone after ${f1(d.ghostGoneSec)} s` : 'not gone'}`;
     }
+    case 'touch': return isNum(d.coveragePct) ? `Touch: ${f1(d.coveragePct)}% of the screen reached` : `Touch: most touches at once ${f1(d.maxTouches)}`;
     case 'power': return isPowerData(d) ? powerSummary(d) : 'Power';
     case 'note': return String(d.text ?? d.value ?? 'Note').slice(0, 120);
   }

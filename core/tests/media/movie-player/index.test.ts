@@ -35,7 +35,7 @@ describe('movie-player manifest', () => {
     const keys = manifest.params.map((p) => p.key);
     expect(keys).toEqual(['filter', 'loop', 'muted', 'volume', 'idCard']);
     const filter = manifest.params[0] as { options: { value: string }[] };
-    expect(filter.options.map((o) => o.value)).toEqual(['all', 'mv', 'movie', 'demo', 'hdr', 'sdr', 'reference']);
+    expect(filter.options.map((o) => o.value)).toEqual(['all', 'mv', 'movie', 'demo', 'hdr', 'sdr', 'reference', 'own']);
     expect(manifest.params.find((p) => p.key === 'muted')!.default).toBe(false);
   });
 });

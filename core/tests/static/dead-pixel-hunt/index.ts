@@ -2,7 +2,7 @@
 import type { TestContext, TestModule } from '../../../types';
 import { gestureDelta, keyDelta } from '../_shared/stepper';
 import type { RGB3 } from '../_shared/frame';
-import { PRESETS, nextIndex, parseHex, prevIndex, presetIndexForKey } from '../solid-color/colors';
+import { PRESETS, parseHex, presetIndexForColor, presetIndexForKey, stepIndex, toHex, type RGB } from './colors';
 import {
   ZOOMS, copyOrShow, exportJson, loadMarks, loupePlacement, marksSummary, pixelOf, renderField, renderLoupe,
   saveMarks, storageKey, toggleMark, type Pt,
@@ -13,7 +13,10 @@ let over: HTMLCanvasElement | null = null;
 let gb: CanvasRenderingContext2D | null = null;
 let go: CanvasRenderingContext2D | null = null;
 let ctx: TestContext | null = null;
-let colorIdx = 0;
+let color: RGB = { r: 255, g: 255, b: 255 };
+let loupe = false;
+let host: HTMLElement | null = null;
+let prevHostBg = '';
 let zoomIdx = 1;
 let marks: Pt[] = [];
 let pos: Pt | null = null;
@@ -29,7 +32,9 @@ const dims = (): [number, number] => [
   Math.max(1, Math.round((ctx?.display.width ?? 1) * dpr)),
   Math.max(1, Math.round((ctx?.display.height ?? 1) * dpr)),
 ];
-const rgbOf = (): RGB3 => { const c = parseHex(PRESETS[colorIdx].hex)!; return [c.r, c.g, c.b]; };
+const rgbOf = (): RGB3 => [color.r, color.g, color.b];
+/** Rings are part of the hunt: with the loupe off the field is the plain colour. */
+const shownMarks = (): readonly Pt[] => (loupe ? marks : []);
 const store = (): Storage | undefined => (typeof localStorage === 'undefined' ? undefined : localStorage);
 
 function hud(force = false): void {
@@ -37,9 +42,11 @@ function hud(force = false): void {
   const now = Date.now();
   if (!force && now - lastHud < 40) return;
   lastHud = now;
-  const c = PRESETS[colorIdx];
+  const i = presetIndexForColor(color);
+  const tag = i >= 0 ? PRESETS[i].key : 'custom';
+  if (!loupe) { ctx.hud(`${tag}  ${toHex(color)}  (${color.r},${color.g},${color.b})  loupe off${msg ? `  | ${msg}` : ''}`); return; }
   const p = pos ? `pixel ${pos.x},${pos.y}` : 'pixel -,-';
-  ctx.hud(`${c.key} ${c.hex}  ${ZOOMS[zoomIdx]}x  ${p}  ${marksSummary(marks)}${msg ? `  | ${msg}` : ''}`);
+  ctx.hud(`${tag} ${toHex(color)}  ${ZOOMS[zoomIdx]}x  ${p}  ${marksSummary(marks)}${msg ? `  | ${msg}` : ''}`);
 }
 
 function drawBase(): void {
@@ -49,14 +56,16 @@ function drawBase(): void {
   if (base.height !== h) base.height = h;
   if (over && (over.width !== w || over.height !== h)) { over.width = w; over.height = h; }
   gb.imageSmoothingEnabled = false;
-  gb.putImageData(new ImageData(renderField(w, h, rgbOf(), marks) as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
+  gb.putImageData(new ImageData(renderField(w, h, rgbOf(), shownMarks()) as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
+  if (host) host.style.background = toHex(color);
+  base.style.cursor = loupe ? 'crosshair' : '';
 }
 
 function drawLoupe(): void {
   if (!over || !go) return;
   const [w, h] = dims();
   go.clearRect(0, 0, w, h);
-  if (!pos) return;
+  if (!loupe || !pos) return;
   const rgb = rgbOf();
   const z = ZOOMS[zoomIdx];
   const lp = renderLoupe((x, y) => (x < 0 || y < 0 || x >= w || y >= h ? null : pixelOf(rgb, marks, x, y)), pos.x, pos.y, z);
@@ -97,8 +106,21 @@ async function exportMarks(): Promise<void> {
   hud(true);
 }
 
-function setColor(i: number): boolean { colorIdx = i; msg = ''; redraw(); return true; }
-function stepColor(d: 1 | -1): boolean { return setColor(d > 0 ? nextIndex(colorIdx) : prevIndex(colorIdx)); }
+function setColor(i: number): boolean {
+  color = parseHex(PRESETS[i].hex)!;
+  msg = '';
+  ctx?.log('color', { hex: PRESETS[i].hex });
+  redraw();
+  return true;
+}
+function stepColor(d: 1 | -1): boolean { return setColor(stepIndex(presetIndexForColor(color), d)); }
+function setLoupe(on: boolean): boolean {
+  loupe = on;
+  if (ctx) ctx.params.loupe = on; // a later settings change must not undo it
+  msg = '';
+  redraw();
+  return true;
+}
 function stepZoom(d: number): boolean {
   zoomIdx = Math.max(0, Math.min(ZOOMS.length - 1, zoomIdx + d));
   drawLoupe(); hud(true);
@@ -108,13 +130,15 @@ function stepZoom(d: number): boolean {
 const mod: TestModule = {
   mount(el, context) {
     ctx = context;
+    host = el;
+    prevHostBg = el.style.background;
     dpr = context.display.dpr || 1;
     const mk = (extra: string): HTMLCanvasElement => {
       const c = document.createElement('canvas');
       c.style.cssText = `display:block;width:100vw;height:100vh;margin:0;padding:0;border:0;${extra}`;
       return c;
     };
-    base = mk('touch-action:none;cursor:crosshair');
+    base = mk('touch-action:none');
     over = mk('position:fixed;left:0;top:0;pointer-events:none');
     const b = base.getContext('2d', { alpha: false, colorSpace: 'srgb' } as CanvasRenderingContext2DSettings);
     const o = over.getContext('2d', { colorSpace: 'srgb' } as CanvasRenderingContext2DSettings);
@@ -123,9 +147,11 @@ const mod: TestModule = {
     el.appendChild(base);
     el.appendChild(over);
     const p = context.params;
-    const hex = typeof p.color === 'string' ? p.color.toLowerCase() : '';
-    const found = PRESETS.findIndex((x) => x.hex === hex);
-    colorIdx = found >= 0 ? found : 6; // default white
+    // Older versions saved these two actions as tick boxes: a stored `true` must not run anything.
+    p.exportMarks = false;
+    p.clearMarks = false;
+    color = parseHex(p.color) ?? parseHex('#ffffff')!;
+    loupe = p.loupe === true;
     const zi = ZOOMS.indexOf(Number(p.zoom) as (typeof ZOOMS)[number]);
     zoomIdx = zi >= 0 ? zi : 1;
     pos = null; msg = '';
@@ -144,6 +170,7 @@ const mod: TestModule = {
     const move = (e: PointerEvent) => { pos = at(e); drawLoupe(); hud(); };
     const down = (e: PointerEvent) => {
       pos = at(e);
+      if (!loupe) return;
       if (e.pointerType === 'mouse' && (e.button === 0 || e.button === undefined)) mark();
       else { drawLoupe(); hud(true); }
     };
@@ -165,9 +192,8 @@ const mod: TestModule = {
   },
 
   update(params) {
-    const hex = typeof params.color === 'string' ? params.color.toLowerCase() : '';
-    const found = PRESETS.findIndex((x) => x.hex === hex);
-    if (found >= 0) colorIdx = found;
+    color = parseHex(params.color) ?? color;
+    if (typeof params.loupe === 'boolean') loupe = params.loupe;
     const zi = ZOOMS.indexOf(Number(params.zoom) as (typeof ZOOMS)[number]);
     if (zi >= 0) zoomIdx = zi;
     const clear = params.clearMarks === true, exp = params.exportMarks === true;
@@ -180,7 +206,8 @@ const mod: TestModule = {
   key(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
     const k = e.key;
-    if (e.shiftKey && k.startsWith('Arrow')) {
+    if (k === 'l' || k === 'L') return setLoupe(!loupe);
+    if (loupe && e.shiftKey && k.startsWith('Arrow')) {
       const [w, h] = dims();
       const p = pos ?? { x: w >> 1, y: h >> 1 };
       const dx = k === 'ArrowLeft' ? -1 : k === 'ArrowRight' ? 1 : 0;
@@ -193,8 +220,8 @@ const mod: TestModule = {
     if (d !== 0) return stepColor(d);
     const pi = presetIndexForKey(k);
     if (pi >= 0) return setColor(pi);
-    if (k === 'm' || k === 'M' || k === 'Enter') return mark();
-    if (k === 'z' || k === 'Z') return stepZoom(zoomIdx === ZOOMS.length - 1 ? -(ZOOMS.length - 1) : 1);
+    if (loupe && (k === 'm' || k === 'M' || k === 'Enter')) return mark();
+    if (k === 'z' || k === 'Z') return !loupe ? setLoupe(true) : stepZoom(zoomIdx === ZOOMS.length - 1 ? -(ZOOMS.length - 1) : 1);
     if (k === 'e' || k === 'E') { void exportMarks(); return true; }
     if (k === 'C') { clearMarks(); return true; }
     if (k === 'Backspace' || k === 'Delete') {
@@ -204,13 +231,14 @@ const mod: TestModule = {
     return false;
   },
 
-  /** swipe-left/tap = next colour, swipe-right = previous, swipe-up/down = zoom, long-press = mark at last touch. */
+  /** swipe-left/tap = next colour, swipe-right = previous, swipe-up = loupe on / zoom in, swipe-down = zoom out / loupe off,
+   *  long-press = mark at last touch (loupe on). */
   gesture(g) {
     const d = gestureDelta(g);
     if (d !== 0) return stepColor(d);
-    if (g === 'swipe-up') return stepZoom(1);
-    if (g === 'swipe-down') return stepZoom(-1);
-    if (g === 'long-press') return mark();
+    if (g === 'swipe-up') return loupe ? stepZoom(1) : setLoupe(true);
+    if (g === 'swipe-down') return !loupe ? false : zoomIdx === 0 ? setLoupe(false) : stepZoom(-1);
+    if (g === 'long-press') return loupe ? mark() : false;
     return false;
   },
 
@@ -219,6 +247,8 @@ const mod: TestModule = {
     onResize = null;
     for (const f of cleanup.splice(0)) f();
     base?.remove(); over?.remove();
+    if (host) host.style.background = prevHostBg;
+    host = null;
     base = null; over = null; gb = null; go = null; ctx = null; pos = null;
   },
 };

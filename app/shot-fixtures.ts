@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Fixture data for `npm run shot` panel captures (Shootout, Scorecard, LAN, camera profiles). Shot mode only.
+import { WINDOWS_LIMITS, type MyMediaState } from '../core/media/mymedia';
 import path from 'node:path';
 import QRCode from 'qrcode';
 import type { DeviceScorecard, ScoreEntry } from '../core/types';
 import type { CameraProfile } from '../core/fov/types';
 import { copyPlaylist, presetPlaylist } from '../core/ui/playlist';
 import type { PackStatus } from '../core/types';
-import type { GpuResult, LanStatus, PackSettings, UpdateState } from './shared';
+import type { DisplayDescriptor, GpuResult, LanStatus, LinkResult, ModeListResult, PackSettings, UpdateState } from './shared';
 
 const at = (m: number): string => new Date(Date.UTC(2026, 10, 21, 9, m)).toISOString();
 const entry = (id: string, m: number, kind: ScoreEntry['kind'], data: Record<string, unknown>, testId?: string): ScoreEntry => ({ id, at: at(m), kind, ...(testId ? { testId } : {}), data });
@@ -46,7 +47,7 @@ export async function fixtureLan(): Promise<LanStatus> {
       { id: 'p3', name: 'Phone remote', role: 'remote', addr: '192.168.1.52', offsetMs: null, rttMs: 7.5, spreadMs: null, lastErrorMs: null, state: 'idle' },
     ],
     joined: null,
-    lastRun: { runId: 'r1', testId: 'solid-color', startAtHostWallMs: 0, peers: [], spreadMs: 6.4, stragglers: [] },
+    lastRun: { runId: 'r1', testId: 'pixels', startAtHostWallMs: 0, peers: [], spreadMs: 6.4, stragglers: [] },
     error: null,
   };
 }
@@ -134,3 +135,36 @@ export function withPowerFixture(cards: DeviceScorecard[]): DeviceScorecard[] {
 }
 
 export const fixtureGpu = (): GpuResult => ({ ok: true, gpus: [{ name: 'NVIDIA GeForce RTX 4050 Laptop GPU', watts: 6.1, plusMinus: 1, updates: 8, seconds: 9 }, { name: 'AMD graphics' }] });
+
+/** "My media" rows for the panel capture: a playable clip, an HDR one, one nothing can decode, and a song. */
+export function fixtureMyMedia(): MyMediaState {
+  const mb = 1024 * 1024;
+  return {
+    dir: 'C:\\Apps\\GGXR Test Kit\\data\\my-media', usedBytes: 301 * mb, limits: WINDOWS_LIMITS,
+    entries: [
+      { id: 'own:1', title: 'Beach walk', kind: 'video', bytes: 84 * mb, probe: { container: 'mp4', hdr: 'sdr', durationSec: 62, video: { codec: 'h264', codecString: 'avc1.640028', width: 1920, height: 1080, fps: 60, bitDepth: 8, transfer: 1 }, audio: { codec: 'aac', codecString: 'mp4a.40.2' } } },
+      { id: 'own:2', title: 'City at night (HDR)', kind: 'video', bytes: 210 * mb, probe: { container: 'mp4', hdr: 'pq', durationSec: 95, video: { codec: 'hevc', codecString: 'hvc1.2.4.L153.B0', width: 3840, height: 2160, fps: 59.94, bitDepth: 10, transfer: 16 }, audio: { codec: 'aac', codecString: 'mp4a.40.2' } } },
+      { id: 'own:3', title: 'Old camcorder tape', kind: 'video', bytes: 2 * mb, probe: { container: 'mp4', hdr: 'unknown', video: { codec: 'mpeg4', codecString: 'mp4v.20.9', width: 720, height: 576 } } },
+      { id: 'own:4', title: 'My demo song', kind: 'audio', bytes: 5 * mb, probe: { container: 'mp3', hdr: 'unknown', durationSec: 201, audio: { codec: 'mp3', codecString: 'mp4a.6B' } } },
+    ],
+  };
+}
+
+/** Fallback when shot mode knows no display. */
+const NO_DISPLAY = { pixels: { width: 1920, height: 1080 }, refreshRate: 60 };
+
+/** Mode list of the selected display: its own size at its rate (and 60 Hz), plus 720p. Nothing is ever applied. */
+export function fixtureModes(d: Pick<DisplayDescriptor, 'pixels' | 'refreshRate'> = NO_DISPLAY): ModeListResult {
+  const { width: w, height: h } = d.pixels;
+  const hz = d.refreshRate || 60;
+  const rates = [...new Set([hz, 60])].sort((a, b) => b - a);
+  return {
+    supported: true, device: '\\\\.\\DISPLAY2', current: { w, h, hz, bpp: 32 },
+    modes: [...rates.map((r) => ({ w, h, hz: r, bpp: 32 })), { w: 1280, h: 720, hz: 60, bpp: 32 }],
+  };
+}
+
+/** The link line of the selected display: same size and rate as the display itself, so captures show no mismatch. */
+export function fixtureLink(d: Pick<DisplayDescriptor, 'pixels' | 'refreshRate'> = NO_DISPLAY): LinkResult {
+  return { supported: true, link: { output: 'DisplayPort', targetName: 'Fixture', width: d.pixels.width, height: d.pixels.height, hz: d.refreshRate || 60, scanLine: 'progressive', bitsPerColor: 10, hdr: false, hdrSupported: true, colorEncoding: 'RGB', sdrWhiteNits: 240 } };
+}

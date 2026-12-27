@@ -46,7 +46,7 @@ describe('PadInput', () => {
     input.poll(0); fp.held.add(0);
     expect(input.poll(10)).toMatchObject({ actions: [], connected: false });
   });
-  it('turns button presses into roles and exposes analog and the close ring', () => {
+  it('turns button presses into roles and exposes analog', () => {
     const { fp, input } = setup();
     input.poll(0);
     fp.held.add(0);
@@ -54,9 +54,8 @@ describe('PadInput', () => {
     fp.held.clear(); fp.held.add(1); fp.axes[2] = 1;
     const f = input.poll(20);
     expect(f.analog.rx).toBe(1);
-    const mid = input.poll(20 + 400);
-    expect(mid.closeProgress).toBeCloseTo(0.5, 1);
-    expect(input.poll(20 + 800).actions).toEqual(['close']);
+    expect(f.actions).toEqual(['b']); // on press
+    expect(input.poll(20 + 800).actions).toEqual([]);
   });
   it('auto layout follows the connected pad id; a Nintendo pad swaps A and B', () => {
     const { fp, input } = setup('Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)');
@@ -67,9 +66,7 @@ describe('PadInput', () => {
     input.setLayout('xbox');
     expect(input.layout).toBe('xbox');
     fp.held.clear(); input.poll(20); fp.held.add(1);
-    input.poll(30);
-    fp.held.clear();
-    expect(input.poll(40).actions).toEqual(['b']); // Xbox: east is B (next, on release)
+    expect(input.poll(30).actions).toEqual(['b']); // Xbox: east is B
   });
   it('sticksAsDirs: false frees the left stick for scrubbing', () => {
     const { fp, input } = setup();
@@ -118,6 +115,30 @@ describe('PadInput', () => {
     expect(got).toBeNull();
     cancel();
     expect(input.isCapturing).toBe(false);
+  });
+  it('asks once which button is marked A, taking the raw button; PlayStation pads are not asked', () => {
+    const { fp, input, st } = setup('Odin Controller');
+    input.poll(0);
+    expect(input.needsLayoutQuestion).toBe(true);
+    let got: number | null = null;
+    input.capture((i) => { got = i; }, true);
+    input.poll(1);
+    fp.held.add(1);
+    input.poll(2);
+    expect(got).toBe(1);
+    input.answerLayout('nintendo');
+    expect(input.layout).toBe('nintendo');
+    expect(input.needsLayoutQuestion).toBe(false);
+    expect(JSON.parse(st.m.get(STORAGE_KEY)!)).toMatchObject({ layout: 'nintendo', asked: true });
+    input.reset();
+    expect(input.needsLayoutQuestion).toBe(false); // Reset keeps the answer "was asked"
+    expect(setup('DualSense Wireless Controller 054c').input.needsLayoutQuestion).toBe(false);
+  });
+  it('a skipped question leaves the layout automatic and is not asked again', () => {
+    const { input } = setup();
+    input.answerLayout(null);
+    expect(input.getSettings().layout).toBe('auto');
+    expect(input.needsLayoutQuestion).toBe(false);
   });
   it('demo mode shows a layout without any pad', () => {
     const input = new PadInput({ getPads: () => [], storage: mem(), target: null });

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, it, expect } from 'vitest';
-import { LEVELS, levelCode, render, zoneLines } from './render';
+import { FIELDS, LEVELS, levelCode, render, zoneLines } from './render';
 import { pixelAt } from '../_shared/frame';
 import { installFakeDom, SIZES } from '../_shared/testdom';
 import manifest from './manifest.json';
@@ -55,11 +55,38 @@ describe('uniformity', () => {
       mod.key!(K('ArrowLeft')); mod.key!(K('ArrowLeft')); mod.key!(K('ArrowLeft'));
       expect(env.huds.at(-1)).toContain('5%  code 13');
       mod.key!(K('ArrowLeft'));
-      expect(env.huds.at(-1)).toContain('100%  code 255');
+      expect(env.huds.at(-1)).toContain('Blue 64  (0,0,64)');
+      mod.key!(K('1'));
+      expect(env.huds.at(-1)).toContain('Grey 16  (16,16,16)');
+      mod.key!(K('4'));
+      expect(env.huds.at(-1)).toContain('50%  code 128');
+      mod.key!(K('6'));
+      expect(env.huds.at(-1)).toContain('Green 32  (0,32,0)');
       mod.key!(K('z'));
       expect(env.huds.at(-1)).toContain('zones on');
       expect(env.canvases[0].puts.at(-1)!.w).toBe(1920);
       mod.unmount();
     } finally { env.restore(); }
   });
+});
+
+describe('mura and burn-in fields (moved into uniformity)', () => {
+  const WANT: [string, number, number, number][] = [
+    ['grey16', 16, 16, 16], ['grey32', 32, 32, 32], ['grey64', 64, 64, 64], ['50', 128, 128, 128], ['red32', 32, 0, 0],
+    ['green32', 0, 32, 0], ['blue32', 0, 0, 32], ['red64', 64, 0, 0], ['green64', 0, 64, 0], ['blue64', 0, 0, 64],
+  ];
+  it('each identical grey once, every code documented', () => {
+    expect(new Set(FIELDS.map((f) => f.rgb.join(','))).size).toBe(FIELDS.length);
+    for (const [, r, g, b] of WANT) expect(manifest.description).toContain(`(${r},${g},${b})`);
+    expect(manifest.params[0].options!.map((o) => o.value).sort()).toEqual(FIELDS.map((f) => f.value).sort());
+  });
+  for (const [w, h] of SIZES) {
+    it(`${w}x${h}: every pixel of each field is the exact code`, () => {
+      for (const [value, r, g, b] of WANT) {
+        const d = render(w, h, { level: FIELDS.findIndex((f) => f.value === value), zones: false });
+        const want = new Uint32Array(new Uint8Array([r, g, b, 255]).buffer)[0];
+        expect(new Uint32Array(d.buffer).every((v) => v === want), value).toBe(true);
+      }
+    });
+  }
 });

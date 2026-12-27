@@ -3,13 +3,15 @@
 // `ggxr` API that core/runner/host.ts needs, but driven by the on-device launcher instead of a LAN host.
 // - run/stop come from the launcher (mobile/src/main.ts), not a WebSocket.
 // - media items come from the small public subset bundled in the APK (www/media/public, see scripts/android-media.mjs)
-//   plus files the user picks on the device (blob: URLs, never copied anywhere).
+//   plus "My media": the user's files copied into the app's private storage (mobile/src/my-media.ts), never uploaded.
 // - score:* events are filed into a localStorage scorecard (mobile/src/scores.ts).
 // Electron-only parts of the API (EDID, display picker, packs, updates, LAN host) are absent: calls are no-ops.
 import type { DisplayDescriptor, GgxrApi, HzReport, RunTestPayload } from '../../app/shared';
 import type { Gesture, MediaItem } from '../../core/types';
+import type { SwapBlock } from '../../app/swap-logic';
 import { setMediaBase } from '../../core/runner/media';
 import { installNativePad } from './nativepad';
+import { savedMyMedia } from './my-media-store';
 
 type Cb<T> = (v: T) => void;
 
@@ -26,6 +28,11 @@ const sets = {
   gesture: new Set<Cb<never>>(),
   stop: new Set<() => void>(),
 };
+const swapListeners = new Set<() => void>();
+const busyListeners = new Set<Cb<SwapBlock | null>>();
+/** Swap displays asked for by the controller in a test on this screen. */
+export function onSwapRequest(cb: () => void): () => void { swapListeners.add(cb); return () => { swapListeners.delete(cb); }; }
+export function onTestBusy(cb: Cb<SwapBlock | null>): () => void { busyListeners.add(cb); return () => { busyListeners.delete(cb); }; }
 const padNavListeners = new Set<Cb<-1 | 0 | 1>>();
 export function onPadNav(cb: Cb<-1 | 0 | 1>): () => void { padNavListeners.add(cb); return () => { padNavListeners.delete(cb); }; }
 const stateListeners = new Set<Cb<ShimState>>();
@@ -36,7 +43,6 @@ let hostIsReady = false;
 let pendingRun: RunTestPayload | null = null;
 
 let bundled: MediaItem[] | null = null;
-const own: MediaItem[] = [];
 let display: () => DisplayDescriptor = defaultDescriptor;
 
 function set(p: Partial<ShimState>): void {
@@ -61,8 +67,8 @@ export function defaultDescriptor(): DisplayDescriptor {
 export function setDisplayProvider(fn: () => DisplayDescriptor): void { display = fn; }
 
 /** Start a test (or suite) full screen. */
-export function runTest(testId: string, params: Record<string, unknown> = {}, view?: string): void {
-  const payload: RunTestPayload = { testId, params, display: display(), ...(view ? { view } : {}) };
+export function runTest(testId: string, params: Record<string, unknown> = {}, view?: string, extra: Pick<RunTestPayload, 'viewParams' | 'resume'> = {}): void {
+  const payload: RunTestPayload = { testId, params, display: display(), ...(view ? { view } : {}), ...extra };
   set({ running: true, testId });
   if (!hostIsReady) { pendingRun = payload; return; }
   for (const f of sets.run) f(payload);
@@ -102,32 +108,15 @@ async function loadBundled(): Promise<MediaItem[]> {
 }
 
 export async function bundledMedia(): Promise<MediaItem[]> { return loadBundled(); }
-export const ownMedia = (): readonly MediaItem[] => own;
-
-/** Files picked on the device: played from blob: URLs in place, never copied or uploaded. */
-export function addOwnFiles(files: FileList | File[]): number {
-  let n = 0;
-  for (const f of Array.from(files)) {
-    const kind = f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : f.type.startsWith('image/') ? 'image' : null;
-    if (!kind) continue;
-    own.push({
-      id: `own-${Date.now().toString(36)}-${own.length}`, title: f.name, kind, purpose: 'own', tags: ['own'], loop: true,
-      variants: [{ file: URL.createObjectURL(f), bytes: f.size, codec: '', mime: f.type, hdr: false }], licenseId: 'own',
-    } as MediaItem);
-    n++;
-  }
-  return n;
-}
-export function clearOwnFiles(): void {
-  for (const it of own) for (const v of it.variants) URL.revokeObjectURL(v.file);
-  own.length = 0;
-}
+/** Saved by the launcher and read fresh each time, so the external display's page (same origin) sees it too. */
+export const ownMedia = (): MediaItem[] => savedMyMedia();
 
 // ---- the API object --------------------------------------------------------------------------------------------------
 
 const noop = (): void => undefined;
 const partial: Partial<GgxrApi> = {
   flavor: 'public',
+  platform: 'android',
   onRunTest: (cb) => { sets.run.add(cb); return () => { sets.run.delete(cb); }; },
   onParams: (cb) => { sets.params.add(cb); return () => { sets.params.delete(cb); }; },
   onSetView: (cb) => { sets.view.add(cb); return () => { sets.view.delete(cb); }; },
@@ -149,12 +138,22 @@ const partial: Partial<GgxrApi> = {
   // Controller in a test on this screen: -1 / +1 = previous / next test, 0 = back to the launcher's test list.
   padNav: (delta) => { for (const f of padNavListeners) f(delta); },
   closeTest: () => stopTest(),
-  mediaItems: async () => [...(await loadBundled()), ...own],
+  mediaItems: async () => [...(await loadBundled()), ...ownMedia()],
   syncReady: noop,
   syncRevealed: noop,
   getDisplayInfo: async () => display(),
   listDisplays: async () => [display()],
   defaultDisplayId: async () => 0,
+  // The launcher (or, on the output page, the phone) decides and moves the test; see swap.ts.
+  swap: {
+    request: async () => { for (const f of swapListeners) f(); return { block: null }; },
+    report: noop,
+    reportTest: (b) => { for (const f of busyListeners) f(b); },
+    onStatus: () => noop,
+    onMoved: () => noop,
+    onDisplayMoved: () => noop,
+    onNotice: () => noop,
+  },
 };
 
 /** Installs window.ggxr. Runs when this module evaluates, so it is in place before core/runner/host.ts (main.ts imports this first). */

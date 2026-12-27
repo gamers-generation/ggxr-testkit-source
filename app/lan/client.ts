@@ -6,6 +6,7 @@ import { EventEmitter } from 'node:events';
 import { WebSocket } from 'ws';
 import type { ClockEstimate, Gesture, SyncRun } from '../../core/types';
 import { ClockSyncer, hostToLocal, localToHost, wallMs } from '../../core/runner/syncclock';
+import { appInfo } from './compat';
 import { encode, parseMessage, PROTOCOL_VERSION, WS_PATH, type HostToPeer, type PeerDisplay, type PeerRole } from './protocol';
 
 /** The local start time is (re)computed this long before the start so the latest clock offset is used. */
@@ -49,6 +50,8 @@ export class LanClient extends EventEmitter {
   private readonly wall: () => number;
   private manualClose = false;
   private startTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The host sent no version: it is 0.1.3 / 0.1.4. */
+  oldHost = false;
 
   constructor(private readonly o: LanClientOpts) {
     super();
@@ -84,7 +87,7 @@ export class LanClient extends EventEmitter {
       this.ws = ws;
       ws.on('open', () => {
         const display = this.o.display?.();
-        this.sendRaw({ t: 'hello', v: PROTOCOL_VERSION, pin, name: this.o.name, role: this.o.role ?? 'app-client', caps: this.o.caps ?? ['canvas', 'video', 'audio'], ...(display ? { display } : {}) });
+        this.sendRaw({ t: 'hello', v: PROTOCOL_VERSION, pin, name: this.o.name, role: this.o.role ?? 'app-client', caps: this.o.caps ?? ['canvas', 'video', 'audio'], ...(display ? { display } : {}), ...appInfo() });
       });
       ws.on('message', (data) => {
         const text = data.toString('utf8');
@@ -120,6 +123,7 @@ export class LanClient extends EventEmitter {
     if (!m) return;
     switch (m.t) {
       case 'welcome':
+        this.oldHost = !m.ids;
         this.set({ connected: true, hostName: m.hostName, flavor: m.flavor, error: null });
         this.syncer = new ClockSyncer({
           wall: this.wall,
@@ -133,7 +137,7 @@ export class LanClient extends EventEmitter {
         onWelcome();
         break;
       case 'pong': this.syncer?.onPong(m.t0, m.t1, m.t2); break;
-      case 'prepare': this.emit('prepare', m.run as SyncRun, this.toLocal(m.provisionalHostWallMs)); break;
+      case 'prepare': if (this.st.error) this.set({ error: null }); this.emit('prepare', m.run as SyncRun, this.toLocal(m.provisionalHostWallMs)); break;
       case 'start': this.scheduleStart(m.runId, m.atHostWallMs); break;
       case 'stop': this.clearStart(); this.emit('stop', m.runId); break;
       case 'view': this.emit('view', m.view); break;

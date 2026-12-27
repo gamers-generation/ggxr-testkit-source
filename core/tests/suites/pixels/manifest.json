@@ -1,0 +1,12 @@
+{
+  "id": "pixels",
+  "title": "Pixels",
+  "category": "pixel",
+  "flavor": "both",
+  "summary": "Plain colour screens to find dead or stuck pixels, with a fixer for stuck ones.",
+  "description": "Full-screen colours with a magnifier loupe for dead and stuck pixels, and the stuck-pixel fixer (flashing view). Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "views": [
+    "dead-pixel-hunt",
+    "stuck-pixel-fixer"
+  ]
+}

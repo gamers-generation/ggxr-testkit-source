@@ -38,7 +38,7 @@ describe('own media scan', () => {
     expect(s.items.length).toBe(10);
     for (const it of s.items) {
       expect(it.id).toMatch(/^own:[0-9a-f]{10}$/);
-      expect(it.tags).toEqual(['own']);
+      expect(it.tags).toEqual(it.kind === 'audio' ? ['own', 'music'] : ['own']);
       expect(it.licenseId).toBe('own');
     }
     expect(s.items.find((i) => i.title === 'j')?.variants[0].file).toBe('sub/j.mp4');

@@ -1,6 +1,6 @@
 {
   "id": "apl-windows",
-  "title": "APL / ABL windows",
+  "title": "Brightness windows",
   "category": "pixel",
   "flavor": "both",
   "description": "Centred white window (255,255,255) on a black (0,0,0) surround for average-picture-level and auto-brightness-limiter checks (measure peak white vs window size). Sizes are percent of screen AREA: 1, 2, 5, 10, 25, 50, 100. The window keeps the display aspect: width = round(W*sqrt(a)), height = round(a*W*H/width), position floor((W-width)/2), floor((H-height)/2); pixel count is within half a column (+-1 row/col) of a*W*H, and 100% is exactly W x H. Optional grey surround variant: surround code 64 (64,64,64) instead of 0. The percentage is shown in the HUD only; the optional label param draws it on the pattern (code 160 on the surround, 0 inside the window). Touch: swipe left or tap = next size, swipe right = previous, swipe up or down = toggle grey surround.",

@@ -75,6 +75,7 @@ const mod: TestModule = {
       if (st.s !== state) apply(st); else draw(false);
     }, 250);
   },
+  busy: () => (state && state.phase !== 'done' ? 'The image retention test is timing this display' : null),
   update(params) {
     if (!state) return;
     const n = normParams(params);

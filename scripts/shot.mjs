@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Headless QA capture. Full list of flags: scripts/README.md.
-// Control panel capture (no test window): npm run shot -- --panel --size 1920x1080 --out qa-shots/ui/panel.png [--select <testId>] [--popover]
+// Control panel capture (no test window): npm run shot -- --panel --size 1920x1080 --out qa-shots/ui/panel.png [--select <testId>] [--popover|--media-popover|--menu|--about-popover]
 // P4 screens (fixture data): npm run shot -- --screen shootout|scorecard|lan|quick|fov --size 1280x720 --out qa-shots/p4/x.png
 // npm run shot -- --test solid-color --size 1920x1080 --params '{"color":"#ff0000"}' --out qa-shots/x.png [--dpr 1]
 // Playlist overlay / slate on a test: --overlay '{"text":"VITURE Beast","corner":"tl","showClock":true}' --slate '{"countdownSec":3}' --slate-at 3.5
@@ -81,7 +81,7 @@ if (screen === 'quick' && !quickFixture && get('quick-step') === undefined) die(
 const slateAtArg = get('slate-at');
 
 const payload = JSON.stringify({
-  view, panel: panel || !!screen, select, popover: args.includes('--media-popover') ? 'media' : args.includes('--popover') ? 'display' : '',
+  view, panel: panel || !!screen, select, popover: args.includes('--media-popover') ? 'media' : args.includes('--menu') ? 'menu' : args.includes('--about-popover') ? 'about' : args.includes('--popover') ? 'display' : '',
   test: test ?? '', width: Number(m[1]), height: Number(m[2]), dpr, params, out: path.resolve(out), timeoutMs, acceptFlash: args.includes('--accept-flash'),
   screen, overlay: json('overlay'), slate: json('slate'), slateAt: slateAtArg === undefined ? undefined : Number(slateAtArg),
   quickFixture, prompt: json('prompt'), fovPhoto: get('fov-photo') ? path.resolve(get('fov-photo')) : undefined, fovTab: get('fov-tab'), fovDist: get('fov-dist'),

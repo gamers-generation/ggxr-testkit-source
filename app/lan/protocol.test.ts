@@ -61,3 +61,11 @@ describe('protocol validation', () => {
     expect(allowedFromPeer('app-client', 'ping')).toBe(true);
   });
 });
+
+describe('swap displays over the remote', () => {
+  it('is a remote command and carries the button state', () => {
+    expect(parseRemoteState({ tests: [], swap: { ok: false, reason: 'one display' } })?.swap).toEqual({ ok: false, reason: 'one display' });
+    expect(parseRemoteState({ tests: [], swap: { ok: 'yes' } })).toBeNull();
+    expect(parseMessage(encode({ t: 'remote', cmd: 'swap-displays' } as never))).not.toBeNull();
+  });
+});

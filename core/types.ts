@@ -4,18 +4,26 @@
 export type TestCategory =
   | 'pixel' | 'clarity' | 'motion' | 'color' | 'hdr' | 'optics' | 'audio' | 'media';
 
-/** pack: plays files from the media pack, so the panel marks it when no pack is installed. */
-export type TestNeed = 'hdr' | 'audio' | 'motion' | 'flash' | 'pack';
+/** touch: only listed when the display that shows the test has a touchscreen (core/tests/touch.ts).
+ *  pack: plays files from the media pack, so the panel marks it when no pack is installed. */
+export type TestNeed = 'hdr' | 'audio' | 'motion' | 'flash' | 'pack' | 'touch';
 
 export type Flavor = 'local' | 'public';
 
+/** Settings disclosure: `advanced` sits under "More options"; `showIf` hides a setting that has no effect unless another
+ *  setting has this value (an array = any of these). */
+export interface ParamDisclosure { advanced?: true; showIf?: { key: string; equals: unknown } }
+
 /** Drives the auto-generated settings UI in the control panel. */
-export type ParamSpec =
+export type ParamSpec = ParamDisclosure & (
   | { key: string; label: string; type: 'number'; default: number; min?: number; max?: number; step?: number }
   | { key: string; label: string; type: 'boolean'; default: boolean }
   | { key: string; label: string; type: 'color'; default: string }            // '#rrggbb'
   | { key: string; label: string; type: 'select'; default: string; options: { value: string; label: string }[] }
-  | { key: string; label: string; type: 'text'; default: string };
+  | { key: string; label: string; type: 'text'; default: string }
+  /** A button, not a stored value: pressing it sends the key as true, then false. */
+  | { key: string; label: string; type: 'action' }
+);
 
 export interface TestManifest {
   id: string; title: string;
@@ -24,6 +32,8 @@ export interface TestManifest {
   params?: ParamSpec[];            // drive the auto-generated settings UI
   flavor?: 'both' | 'local';       // default 'both' ('private' is still read as 'local')
   description?: string;
+  /** One plain sentence under the title (panel). The full description stays under Info. */
+  summary?: string;
   hotkeys?: Record<string, string>; // key -> human description
   /** Suite: a merged test made of other tests shown as views (ids, in order). A suite has no index.ts.
    *  Tests listed in any suite's `views` are hidden from the panel list but stay loadable by id. */
@@ -42,6 +52,17 @@ export interface TestModule {
    *  rescaled to -1..1, y down is positive). A module that defines this owns the left stick: it no longer acts as a D-pad.
    *  Return true if used. Buttons arrive as gestures / keys. */
   pad?(e: PadEvent): boolean;
+  /** A timed measurement is running: why, as one sentence (Swap displays is blocked then). null = not measuring. */
+  busy?(): string | null;
+  /** Swap displays moved the running test to another display: start statistics about the display again. */
+  displayChanged?(): void;
+  /** Where the test is (media item and position), to continue on another screen (Android: ctx.resume there). */
+  snapshot?(): Record<string, unknown> | null;
+  /** The test reads raw touches itself: the runner's swipe, tap, long-press and two-finger-hold handling is off while it
+   *  is mounted. Controller and panel-remote gestures still arrive; swipe-left / right step through the views. */
+  rawTouch?: boolean;
+  /** The test window is about to close (file a result now: a closed window never calls unmount). */
+  closing?(): void;
   unmount(): void;
 }
 
@@ -71,6 +92,8 @@ export interface DisplayInfo {
   hz: number;                      // reported refresh rate (0 if unknown)
   hdr: boolean;
   gamut: string;                   // 'srgb' | 'p3' | 'rec2020'
+  /** The display showing the test has a touchscreen. */
+  touch?: boolean;
   identity?: DisplayIdentity;
 }
 
@@ -81,11 +104,17 @@ export interface TestContext {
   /** Items of the active media pack (empty when no pack is installed). */
   mediaItems(filter?: { kind?: MediaKind; tag?: string; hdr?: boolean }): MediaItem[];
   hud(text: string): void;
+  /** Close the test (an on-screen button). Absent outside the test window. */
+  close?(): void;
+  /** Show a HUD line for a moment even when the HUD is off. Absent outside the test window (unit tests). */
+  flashHud?(text: string): void;
   log(event: string, data?: unknown): void;
   /** P4: shared time zero, in this window's performance.now() milliseconds (LAN sync and playlist steps).
    *  Tests with time-based content (motion, video, audio) use it as t=0 when set, so every synced device is in phase.
    *  It can be slightly in the future at mount (content waits for it). Undefined = start on your own clock as before. */
   startAtMs?: number;
+  /** The snapshot() of the same test on the screen it was moved from. */
+  resume?: Record<string, unknown>;
 }
 
 /** A test discovered by the plug-in loader. */
@@ -103,6 +132,8 @@ export interface MediaVariant {
   mime: string;                    // e.g. 'video/mp4; codecs="hvc1.2.4.L153.B0"' for canPlayType
   hdr: boolean;                    // true = HDR10 (PQ, BT.2020, 10-bit)
   width?: number; height?: number; fps?: number; bitDepth?: number;
+  /** "My media" only: the file does not say whether it is HDR (hdr is then false). */
+  hdrUnknown?: boolean;
   bytes: number;
 }
 
@@ -131,7 +162,7 @@ export interface MediaPackManifest {
 /** Scorecard results are sent with ctx.log('score:<kind>', data). The main process files them under the
  *  current target display (see DeviceScorecard). Legacy events 'fov-result' and 'spl' are mapped too. */
 export const SCORE_EVENT_PREFIX = 'score:';
-export type ScoreKind = 'quick-check' | 'fov' | 'spl' | 'nits' | 'colour' | 'timing' | 'note' | 'mode' | 'link' | 'retention' | 'power';
+export type ScoreKind = 'quick-check' | 'fov' | 'spl' | 'nits' | 'colour' | 'timing' | 'note' | 'mode' | 'link' | 'retention' | 'power' | 'touch';
 
 /** Whether a value came from an instrument or timing (measured), was judged by eye (observed), or was worked out from
  *  sensors that do not measure it directly (estimated: battery and GPU power). */

@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import { describe, expect, it } from 'vitest';
+// @ts-expect-error plain ESM script without types
+import { addBanner, missingFiles, namedFiles } from './release-pages.mjs';
+
+describe('release pages', () => {
+  it('finds release file names however the page writes them', () => {
+    const body = '- `GGXR-Test-Kit-Lite-0.1.1.exe` (106 MB)\n- GGXR Test Kit Setup 0.1.1.exe\n- `GGXR-Test-Kit-Setup-0.1.1.exe.blockmap`\n- `latest.yml` and `pack-manifest.json`';
+    expect(namedFiles(body).sort()).toEqual(['GGXR-Test-Kit-Lite-0.1.1.exe', 'GGXR-Test-Kit-Setup-0.1.1.exe', 'GGXR-Test-Kit-Setup-0.1.1.exe.blockmap', 'latest.yml', 'pack-manifest.json'].sort());
+  });
+  it('reports a named file the release no longer has', () => {
+    const body = 'Download `GGXR-Test-Kit-0.1.1.zip` or `GGXR-Test-Kit-Lite-0.1.1.zip`.';
+    expect(missingFiles(body, ['GGXR-Test-Kit-Lite-0.1.1.zip'])).toEqual(['GGXR-Test-Kit-0.1.1.zip']);
+    expect(missingFiles(body, ['GGXR-Test-Kit-0.1.1.zip', 'GGXR-Test-Kit-Lite-0.1.1.zip'])).toEqual([]);
+  });
+  it('ignores names inside the quoted banner', () => {
+    expect(missingFiles('> The `GGXR-Test-Kit-0.1.2.apk` is gone.\n\nNothing else.', [])).toEqual([]);
+  });
+  it('does not count words like "the latest release" as files', () => {
+    expect(namedFiles('Use the latest release. Settings stay in a data folder next to the exe.')).toEqual([]);
+  });
+  it('adds the banner once', () => {
+    const once = addBanner('Notes', 'https://x/latest', 'The zip is gone.');
+    expect(once).toBe('> **Old version.** Use the [latest release](https://x/latest) instead.\n> The zip is gone.\n\nNotes');
+    expect(addBanner(once, 'https://x/latest')).toBe(once);
+  });
+});

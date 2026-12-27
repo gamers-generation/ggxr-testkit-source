@@ -1,0 +1,488 @@
+{
+ "audio-signals": {
+  "params": {
+   "signal": [
+    "channel",
+    "sweep",
+    "rattle",
+    "pink",
+    "polarity"
+   ],
+   "level": "number",
+   "sweepSec": "number",
+   "rattleSec": "number"
+  }
+ },
+ "music-player": {
+  "params": {
+   "volume": "number",
+   "loop": "boolean"
+  }
+ },
+ "spl-log": {
+  "params": {}
+ },
+ "chart-native": {
+  "params": {
+   "theme": [
+    "light",
+    "dark"
+   ]
+  }
+ },
+ "chromatic-aberration": {
+  "params": {
+   "spacing": "number"
+  }
+ },
+ "edge-sharpness": {
+  "params": {
+   "inset": "number",
+   "theme": [
+    "light",
+    "dark"
+   ]
+  }
+ },
+ "geometry": {
+  "params": {
+   "cell": "number"
+  }
+ },
+ "line-pairs": {
+  "params": {}
+ },
+ "text-clarity": {
+  "params": {
+   "theme": [
+    "light",
+    "dark"
+   ]
+  }
+ },
+ "color-bars": {
+  "params": {
+   "variant": [
+    "bars75",
+    "bars100"
+   ],
+   "skin": "boolean",
+   "near": "boolean"
+  }
+ },
+ "gamut-hdr-info": {
+  "params": {}
+ },
+ "patch-sequencer": {
+  "params": {
+   "set": [
+    "grey10",
+    "grey5",
+    "primsec100",
+    "primsec75",
+    "primsec-both",
+    "colorchecker",
+    "saturation",
+    "custom"
+   ],
+   "mode": [
+    "full",
+    "window"
+   ],
+   "windowArea": [
+    "10",
+    "18",
+    "25"
+   ],
+   "surround": [
+    "black",
+    "grey50"
+   ],
+   "dwell": "number",
+   "auto": "boolean",
+   "loop": "boolean",
+   "syncMs": "number",
+   "custom": "text"
+  }
+ },
+ "hdr-patterns": {
+  "params": {
+   "loop": "boolean",
+   "muted": "boolean",
+   "volume": "number"
+  }
+ },
+ "movie-player": {
+  "params": {
+   "filter": [
+    "all",
+    "mv",
+    "movie",
+    "demo",
+    "hdr",
+    "sdr",
+    "reference"
+   ],
+   "loop": "boolean",
+   "muted": "boolean",
+   "volume": "number",
+   "idCard": "boolean"
+  }
+ },
+ "cadence-24p": {
+  "params": {
+   "fps": [
+    "23.976",
+    "24",
+    "25"
+   ],
+   "speed": "number"
+  }
+ },
+ "frame-skip-grid": {
+  "params": {
+   "cells": [
+    "auto",
+    "60",
+    "120",
+    "144",
+    "240"
+   ]
+  }
+ },
+ "latency-flash": {
+  "params": {
+   "mode": [
+    "full",
+    "corner"
+   ],
+   "corner": [
+    "tl",
+    "tr",
+    "bl",
+    "br"
+   ],
+   "patchPx": "number",
+   "holdMs": "number",
+   "schedule": "boolean",
+   "intervalMs": "number",
+   "rapid": "boolean"
+  }
+ },
+ "persistence": {
+  "params": {
+   "speed": [
+    "480",
+    "960",
+    "1920",
+    "custom"
+   ],
+   "customSpeed": "number",
+   "bfi": [
+    "off",
+    "half",
+    "quarter"
+   ],
+   "size": "number"
+  }
+ },
+ "pursuit": {
+  "params": {
+   "speed": [
+    "480",
+    "960",
+    "1920",
+    "custom"
+   ],
+   "customSpeed": "number",
+   "lock": "boolean",
+   "bg": [
+    "black",
+    "grey",
+    "checker",
+    "photo",
+    "text"
+   ],
+   "tracking": "boolean",
+   "size": "number"
+  }
+ },
+ "refresh-meter": {
+  "params": {}
+ },
+ "sync-slate": {
+  "params": {
+   "countdownSec": "number",
+   "label": "text",
+   "flash": "boolean",
+   "beep": "boolean",
+   "beepDb": "number",
+   "holdSec": "number"
+  }
+ },
+ "sync-track": {
+  "params": {
+   "speed": [
+    "480",
+    "960",
+    "1920",
+    "custom"
+   ],
+   "customSpeed": "number",
+   "lock": "boolean",
+   "dir": [
+    "right",
+    "left"
+   ],
+   "markerPitch": "number",
+   "tickPitch": "number"
+  }
+ },
+ "vrr-sweep": {
+  "params": {
+   "holdSec": "number",
+   "speed": "number",
+   "maxHz": "number"
+  }
+ },
+ "dimming-steps": {
+  "params": {
+   "steps": "number",
+   "start": "number"
+  }
+ },
+ "fov-camera": {
+  "params": {
+   "view": [
+    "measure",
+    "board"
+   ],
+   "markerPct": "number",
+   "cols": "number",
+   "rows": "number"
+  }
+ },
+ "fov-overlay": {
+  "params": {
+   "distanceCm": "number",
+   "markerWidthCm": "number",
+   "markerHeightCm": "number",
+   "viewDistM": "number"
+  }
+ },
+ "reflections": {
+  "params": {
+   "shape": [
+    "box",
+    "ring",
+    "dots",
+    "text",
+    "godrays"
+   ],
+   "size": "number",
+   "pos": [
+    "centre",
+    "edge",
+    "corner"
+   ],
+   "brightness": "number"
+  }
+ },
+ "sbs-3d": {
+  "params": {
+   "mode": [
+    "full",
+    "half"
+   ],
+   "disparity": "number"
+  }
+ },
+ "stray-light": {
+  "params": {
+   "variant": [
+    "white-on-black",
+    "black-on-white"
+   ],
+   "width": "number",
+   "height": "number"
+  }
+ },
+ "apl-windows": {
+  "params": {
+   "size": [
+    "1",
+    "2",
+    "5",
+    "10",
+    "25",
+    "50",
+    "100"
+   ],
+   "surround": [
+    "black",
+    "grey"
+   ],
+   "label": "boolean"
+  }
+ },
+ "dead-pixel-hunt": {
+  "params": {
+   "color": [
+    "#ff0000",
+    "#00ff00",
+    "#0000ff",
+    "#00ffff",
+    "#ff00ff",
+    "#ffff00",
+    "#ffffff",
+    "#000000"
+   ],
+   "zoom": [
+    "4",
+    "8",
+    "16"
+   ],
+   "exportMarks": "boolean",
+   "clearMarks": "boolean"
+  }
+ },
+ "gamma-check": {
+  "params": {
+   "view": [
+    "all",
+    "1.8",
+    "2",
+    "2.2",
+    "2.4",
+    "2.6"
+   ]
+  }
+ },
+ "gradients": {
+  "params": {
+   "channel": [
+    "grey",
+    "red",
+    "green",
+    "blue"
+   ],
+   "mode": [
+    "stepped",
+    "dither"
+   ],
+   "direction": [
+    "h",
+    "v"
+   ]
+  }
+ },
+ "image-retention": {
+  "params": {
+   "burnMin": [
+    "1",
+    "2",
+    "5",
+    "10"
+   ],
+   "blockPx": "number",
+   "greyCode": "number",
+   "startPhase": [
+    "burn",
+    "check"
+   ]
+  }
+ },
+ "mura-burnin": {
+  "params": {
+   "view": "number"
+  }
+ },
+ "near-black-white": {
+  "params": {
+   "view": [
+    "near-black",
+    "near-white",
+    "pluge-0",
+    "pluge-16"
+   ]
+  }
+ },
+ "solid-color": {
+  "params": {
+   "color": "color"
+  }
+ },
+ "stuck-pixel-fixer": {
+  "params": {
+   "rate": "number",
+   "minutes": "number",
+   "patchSize": "number",
+   "fullscreen": "boolean"
+  }
+ },
+ "uniformity": {
+  "params": {
+   "level": [
+    "5",
+    "10",
+    "20",
+    "50",
+    "75",
+    "100"
+   ],
+   "zones": "boolean"
+  }
+ },
+ "audio-check": {
+  "views": [
+   "audio-signals",
+   "music-player"
+  ]
+ },
+ "colour-check": {
+  "views": [
+   "color-bars",
+   "gamut-hdr-info"
+  ]
+ },
+ "frame-timing": {
+  "views": [
+   "refresh-meter",
+   "frame-skip-grid"
+  ]
+ },
+ "glare-reflections": {
+  "views": [
+   "reflections",
+   "stray-light"
+  ]
+ },
+ "gradients-gamma": {
+  "views": [
+   "gradients",
+   "gamma-check"
+  ]
+ },
+ "motion-clarity": {
+  "views": [
+   "pursuit",
+   "persistence",
+   "sync-track"
+  ]
+ },
+ "sharpness-geometry": {
+  "views": [
+   "line-pairs",
+   "geometry",
+   "chromatic-aberration"
+  ]
+ },
+ "uniformity-black": {
+  "views": [
+   "uniformity",
+   "near-black-white",
+   "mura-burnin",
+   "image-retention"
+  ]
+ }
+}

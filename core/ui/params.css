@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Settings disclosure (core/ui/params.ts): the panel, the playlist editor and the Android control panel. */
+.param[hidden], #ctl-params .param[hidden], details.more-options[hidden] { display: none; }
+details.more-options { margin: 0; }
+details.more-options > summary { cursor: pointer; min-height: 32px; display: list-item; line-height: 32px; font-size: 13px; color: var(--text-2); }
+details.more-options > summary.changed { color: var(--gg-ink); }
+details.more-options > .param { margin-top: 12px; }
+.reset-params { margin-top: 12px; }

@@ -1,0 +1,5 @@
+Version 0.1.4.
+
+- My media: add your own videos and music. They are kept on the phone and survive restarts.
+- Your own music now shows in the Music player.
+- Swap displays: move a running test between the phone and the external display.

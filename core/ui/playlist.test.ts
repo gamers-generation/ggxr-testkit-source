@@ -9,7 +9,7 @@ const manifests = import.meta.glob('../tests/*/*/manifest.json', { eager: true, 
 const modules = import.meta.glob('../tests/*/*/index.ts') as Record<string, () => Promise<unknown>>;
 const registry = buildRegistry(manifests, modules, 'local', () => undefined);
 const byId = new Map(registry.map((e) => [e.manifest.id, e]));
-const titleOf = (id: string): string => byId.get(id)?.manifest.title ?? id;
+const titleOf = (id: string, view?: string): string => byId.get(view ?? id)?.manifest.title ?? id;
 
 describe('preset', () => {
   const p = presetPlaylist();
@@ -35,7 +35,7 @@ describe('preset', () => {
   });
   it('covers the requested tests', () => {
     const ids = p.steps.map((s) => s.testId + (s.view ? `:${s.view}` : ''));
-    for (const want of ['solid-color', 'uniformity-black', 'text-clarity', 'chart-native', 'motion-clarity:pursuit', 'frame-timing', 'movie-player', 'audio-check']) {
+    for (const want of ['pixels:dead-pixel-hunt', 'uniformity-black', 'sharpness-text:text-clarity', 'sharpness-text:chart-native', 'motion-clarity:pursuit', 'frame-timing', 'movie-player', 'audio-check']) {
       expect(ids.some((x) => x.startsWith(want)), want).toBe(true);
     }
     expect(totalDurationSec(p)).toBeGreaterThan(100);
@@ -95,7 +95,7 @@ describe('sync run from a step', () => {
     q.overlay.deviceLabel = '';
     q.steps[0].label = undefined;
     const r = buildSyncRun(q, 0, { runId: 'r3', titleOf, fallbackDeviceLabel: 'Display 2' });
-    expect(r.overlay!.text).toBe(`Display 2 · ${titleOf('solid-color')}`);
+    expect(r.overlay!.text).toBe(`Display 2 · ${titleOf('pixels', 'dead-pixel-hunt')}`);
   });
 });
 

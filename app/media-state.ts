@@ -10,11 +10,14 @@ import { discoverPack, looksLikeLocalPackPath, type DiscoveryEnv, type FsLike, t
 import { ownUrl, packUrl, type MediaRoots, type PackName } from './media-protocol';
 import { addOwnFolder, parseSettings, removeOwnFolder, type MediaSettings } from './media-settings';
 import { scanOwnFolder, type OwnScan } from './own-media';
+import { cleanParts, ensureMyMedia, ProbeCache, usedBytes } from './my-media';
 
 export interface MediaStateDeps {
   flavor: Flavor;
   settingsFile: string;
   env: Omit<DiscoveryEnv, 'flavor' | 'userDir'>;
+  /** The "My media" folder (created here). Absent in most tests. */
+  myMediaDir?: string;
 }
 
 export const realFs: FsLike = {
@@ -40,6 +43,9 @@ export class MediaState {
   private mergeWarnings: string[] = [];
   private shared = 0;
   private own: OwnScan[] = [];
+  private mine: OwnScan | null = null;
+  private readonly probes = new ProbeCache();
+  private probing: Promise<void> = Promise.resolve();
 
   constructor(private deps: MediaStateDeps) {}
 
@@ -83,7 +89,49 @@ export class MediaState {
       }
       for (const w of this.mergeWarnings) console.warn(`[media] ${w}`);
     }
-    this.own = this.settings.ownFolders.filter((d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } }).map(scanOwnFolder);
+    this.scanOwn();
+  }
+
+  /** Re-read "My media" and the linked folders (not the packs), then probe any new files. */
+  scanOwn(): void {
+    const dirs = this.settings.ownFolders.filter((d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } });
+    const mineDir = this.deps.myMediaDir;
+    if (mineDir) {
+      try { ensureMyMedia(mineDir); } catch (err) { console.warn('[media] could not create My media:', String(err)); }
+    }
+    const scan = (): void => {
+      this.mine = mineDir ? scanOwnFolder(mineDir, this.probes.get) : null;
+      // A linked folder that overlaps "My media" must not list the same file twice.
+      const seen = new Set(this.mine?.items.map((i) => i.id));
+      this.own = dirs.map((d) => scanOwnFolder(d, this.probes.get)).map((o) => ({ ...o, items: o.items.filter((i) => !seen.has(i.id) && !!seen.add(i.id)) }));
+    };
+    scan();
+    const files = this.ownScans().flatMap((o) => o.items.map((i) => path.join(o.dir, i.variants[0].file)));
+    this.probing = this.probing.then(async () => {
+      const stats = files.flatMap((file) => { try { const s = fs.statSync(file); return [{ file, bytes: s.size, mtimeMs: s.mtimeMs }]; } catch { return []; } });
+      if (await this.probes.fill(stats)) scan();
+    }).catch((err) => console.warn('[media] probe failed:', String(err)));
+  }
+
+  /** Resolves when the user's files have been probed (codec, HDR, length). */
+  ready(): Promise<void> { return this.probing; }
+
+  private ownScans(): OwnScan[] { return this.mine ? [this.mine, ...this.own] : this.own; }
+
+  /** The files in "My media", with where each one is on disk. */
+  myMedia(): { dir: string; usedBytes: number; entries: { item: MediaItem; path: string; bytes: number }[] } | null {
+    const m = this.mine;
+    if (!m) return null;
+    return { dir: m.dir, usedBytes: usedBytes(m.dir), entries: m.items.map((item) => ({ item, path: path.join(m.dir, item.variants[0].file), bytes: item.variants[0].bytes })) };
+  }
+
+  probeOf(file: string): ReturnType<ProbeCache['get']> {
+    try { const s = fs.statSync(file); return this.probes.get(file, s.size, s.mtimeMs); } catch { return undefined; }
+  }
+
+  rescanMyMedia(): void {
+    if (this.deps.myMediaDir) cleanParts(this.deps.myMediaDir);
+    this.scanOwn();
   }
 
   private save(): void {
@@ -121,7 +169,7 @@ export class MediaState {
   removeOwn(dir: string): void { this.settings = removeOwnFolder(this.settings, dir); this.save(); this.reload(); }
 
   roots(): MediaRoots {
-    return { packs: new Map(this.loaded.map((l) => [l.name, l.pack.dir])), own: new Map(this.own.map((o) => [o.hash, o.dir])) };
+    return { packs: new Map(this.loaded.map((l) => [l.name, l.pack.dir])), own: new Map(this.ownScans().map((o) => [o.hash, o.dir])) };
   }
 
   /** Items for the test window: variant files rewritten to ggxr-media:// URLs. */
@@ -130,7 +178,7 @@ export class MediaState {
     for (const l of this.loaded) {
       for (const it of l.items) out.push({ ...it, variants: it.variants.map((v) => ({ ...v, file: packUrl(l.name, v.file) })) });
     }
-    for (const o of this.own) {
+    for (const o of this.ownScans()) {
       for (const it of o.items) out.push({ ...it, variants: it.variants.map((v) => ({ ...v, file: ownUrl(o.hash, v.file) })) });
     }
     return out;
@@ -149,7 +197,7 @@ export class MediaState {
       searched: this.searched,
       userPackDir: this.settings.packDir ?? null,
       ownFolders: this.own.map((o) => ({ path: o.dir, items: o.items.length, truncated: o.truncated })),
-      ownItems: this.own.reduce((n, o) => n + o.items.length, 0),
+      ownItems: this.ownScans().reduce((n, o) => n + o.items.length, 0),
     };
   }
 

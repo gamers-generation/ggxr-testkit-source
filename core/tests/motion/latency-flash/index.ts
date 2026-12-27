@@ -82,6 +82,7 @@ export function createLatencyFlash(): TestModule {
       ctx.hud(IDLE_HINT);
       clock = startFrameClock(onFrame);
     },
+    busy: () => (flash.options.auto ? 'A scheduled latency flash run is in progress' : null),
     update(params) { readParams(params); paint(); },
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;

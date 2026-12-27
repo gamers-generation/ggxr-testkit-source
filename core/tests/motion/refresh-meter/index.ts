@@ -195,6 +195,7 @@ export function createRefreshMeter(): TestModule {
       stage = createStage(el, context, layout);
       clock = startFrameClock(onFrame);
     },
+    displayChanged() { doReset(lastFrame); },
     update() { /* no params */ },
     key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return false;

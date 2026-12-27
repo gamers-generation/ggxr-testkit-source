@@ -1,6 +1,6 @@
 {
   "id": "sync-track",
-  "title": "Pursuit-camera sync track",
+  "title": "Camera sync track",
   "category": "motion",
   "needs": ["motion"],
   "flavor": "both",
@@ -15,8 +15,8 @@
         { "value": "custom", "label": "Custom (below)" }
       ]
     },
-    { "key": "customSpeed", "label": "Custom speed (device px/s)", "type": "number", "default": 720, "min": 1, "max": 20000, "step": 10 },
-    { "key": "lock", "label": "Lock to refresh (integer px/frame)", "type": "boolean", "default": true },
+    { "key": "customSpeed", "showIf": { "key": "speed", "equals": "custom" }, "label": "Custom speed (device px/s)", "type": "number", "default": 720, "min": 1, "max": 20000, "step": 10 },
+    { "key": "lock", "advanced": true, "label": "Lock to refresh (integer px/frame)", "type": "boolean", "default": true },
     {
       "key": "dir", "label": "Direction", "type": "select", "default": "right",
       "options": [
@@ -24,8 +24,8 @@
         { "value": "left", "label": "Right to left" }
       ]
     },
-    { "key": "markerPitch", "label": "Marker spacing (device px)", "type": "number", "default": 96, "min": 8, "max": 2000, "step": 8 },
-    { "key": "tickPitch", "label": "Tick spacing (device px, 0 = auto)", "type": "number", "default": 0, "min": 0, "max": 2000, "step": 1 }
+    { "key": "markerPitch", "advanced": true, "label": "Marker spacing (device px)", "type": "number", "default": 96, "min": 8, "max": 2000, "step": 8 },
+    { "key": "tickPitch", "advanced": true, "label": "Tick spacing (device px, 0 = auto)", "type": "number", "default": 0, "min": 0, "max": 2000, "step": 1 }
   ],
   "hotkeys": {
     "ArrowRight": "Faster (480 / 960 / 1920)",

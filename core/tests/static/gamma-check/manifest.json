@@ -1,6 +1,6 @@
 {
   "id": "gamma-check",
-  "title": "Gamma check",
+  "title": "Gamma",
   "category": "pixel",
   "flavor": "both",
   "description": "Estimates the display's effective gamma by comparing a 50% black and white mix against a solid grey. Each row has five columns (after a labelled left margin of 16% of width): solid grey, 1 px alternating lines, solid grey, 1 px checkerboard, solid grey. Lines are 255 on even device rows and 0 on odd rows; the checkerboard is 255 where (x+y) is even, else 0. The solid grey code equals the luminance of the 50% mix for a power-law gamma: code = round(255*0.5^(1/gamma)): gamma 1.8 = 174 (174,174,174); 2.0 = 180 (180,180,180); 2.2 = 186 (186,186,186); 2.4 = 191 (191,191,191); 2.6 = 195 (195,195,195). The row where the solid and the fine pattern look equally bright (squint, or step back) is the display's effective gamma. View it at 1:1 device pixels: any scaling, sharpening or subpixel filtering invalidates the result. View 0 shows all five rows; views 1 to 5 show one gamma full height. Touch: swipe left or tap = next view, swipe right = previous.",

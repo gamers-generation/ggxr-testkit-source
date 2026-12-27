@@ -179,6 +179,7 @@ export function createCadence(): TestModule {
       stage = createStage(el, context, layout);
       clock = startFrameClock(onFrame);
     },
+    displayChanged() { tracker.reset(); lockedHz = 0; periodMs = reportedHz() > 0 ? 1000 / reportedHz() : 1000 / 60; },
     update(params) {
       const prevFps = fps;
       readParams(params);

@@ -82,7 +82,7 @@ export const QUICK_COLORS = ['#ffffff', '#000000', '#ff0000', '#00ff00', '#0000f
 export const QUICK_STEPS: readonly QuickStep[] = [
   { id: 'timing', kind: 'timing', title: 'Frame timing', testId: 'frame-timing', view: 'refresh-meter', seconds: 10, question: 'Measuring the frame rate for 10 seconds. Nothing to do.' },
   {
-    id: 'pixels', kind: 'colors', title: 'Dead or stuck pixels', testId: 'solid-color', params: { color: '#ffffff' },
+    id: 'pixels', kind: 'colors', title: 'Dead or stuck pixels', testId: 'pixels', view: 'dead-pixel-hunt', params: { color: '#ffffff', loupe: false },
     colors: QUICK_COLORS, secondsEach: 3, problemWhen: true,
     question: 'Do you see any dead or stuck pixels?', hint: 'Look for dots that stay dark or the wrong colour while the screen cycles white, black, red, green, blue.',
   },
@@ -95,19 +95,19 @@ export const QUICK_STEPS: readonly QuickStep[] = [
     question: 'Rate motion clarity, 1 to 5.', hint: '1 = heavy blur or double images, 5 = clean and sharp. Follow the moving square with your eyes.',
   },
   {
-    id: 'edges', kind: 'yn', title: 'Edge sharpness', testId: 'edge-sharpness', problemWhen: false,
+    id: 'edges', kind: 'yn', title: 'Edge sharpness', testId: 'sharpness-text', view: 'edge-sharpness', problemWhen: false,
     question: 'Are the corners as sharp as the centre?', hint: 'Compare the text and lines in the corners with the middle.',
   },
   {
-    id: 'text', kind: 'rating', title: 'Text clarity', testId: 'text-clarity', params: { theme: 'light' },
+    id: 'text', kind: 'rating', title: 'Text clarity', testId: 'sharpness-text', view: 'text-clarity', params: { theme: 'light' },
     question: 'Rate text clarity, 1 to 5.', hint: '1 = hard to read, 5 = crisp even at the smallest size.',
   },
   {
-    id: 'banding', kind: 'yn', title: 'Banding in gradients', testId: 'gradients-gamma', view: 'gradients', params: { channel: 'grey', mode: 'stepped', direction: 'h' }, problemWhen: true,
+    id: 'banding', kind: 'yn', title: 'Banding in gradients', testId: 'colour-check', view: 'gradients', params: { channel: 'grey', mode: 'stepped', direction: 'h' }, problemWhen: true,
     question: 'Do you see bands or steps in the gradient?', hint: 'A smooth display shows a smooth ramp.',
   },
   {
-    id: 'glare', kind: 'yn', title: 'Glare and reflections', testId: 'glare-reflections', view: 'reflections', problemWhen: true,
+    id: 'glare', kind: 'yn', title: 'Glare and reflections', testId: 'geometry-reflections', view: 'reflections', problemWhen: true,
     question: 'Do you see glare or reflections that get in the way?', hint: 'Look for ghost images or halos around the bright shape.',
   },
 ];

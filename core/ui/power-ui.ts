@@ -31,6 +31,8 @@ export interface PowerSection {
   el: HTMLElement;
   /** A measurement step is running and the pattern is up. */
   running(): boolean;
+  /** A measurement is under way: a step running, or the wait between the two steps of the added draw. */
+  inProgress(): boolean;
   cancel(): void;
   /** Forgets everything (toggle turned off). */
   reset(): void;
@@ -288,6 +290,7 @@ export function initPowerSection(host: PowerHost, timing?: RunTiming): PowerSect
   return {
     el,
     running: () => !!run?.active,
+    inProgress: () => !!run && (run.active || run.phase === 'swap'),
     cancel,
     reset() {
       gen++;

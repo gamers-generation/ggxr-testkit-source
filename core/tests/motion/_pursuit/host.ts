@@ -242,6 +242,15 @@ export function createMotionTest(def: MotionDef): TestModule {
       doLayout();
       clock = startFrameClock(onFrame);
     },
+    displayChanged() {
+      if (!ctx) return;
+      win = new IntervalWindow(480);
+      periodMs = 0;
+      info.measuredHz = 0;
+      info.mismatch = false;
+      info.hz = ctx.display.hz > 0 ? ctx.display.hz : 60;
+      doLayout();
+    },
     update(p) { setParams(p); },
     key(e) {
       if (!scene || e.ctrlKey || e.metaKey || e.altKey) return false;

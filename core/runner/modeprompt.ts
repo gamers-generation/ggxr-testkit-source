@@ -12,12 +12,12 @@ export function modePromptKey(key: string): ModeAnswer | null {
   return null;
 }
 
-/** Controller: A keeps, B reverts. While the prompt is up no other pad action reaches the test. */
+/** Controller: A keeps, B or Y reverts. While the prompt is up no other pad action reaches the test. */
 export function modePromptPad(actions: readonly PadAction[]): ModeAnswer[] {
   const out: ModeAnswer[] = [];
   for (const a of actions) {
     if (a === 'a') out.push('keep');
-    else if (a === 'b') out.push('revert');
+    else if (a === 'b' || a === 'y') out.push('revert');
   }
   return out;
 }
@@ -36,7 +36,7 @@ export function promptText(p: ModePrompt, nowWallMs: number): PromptText {
     now: fmtMode(p.to),
     was: `Was ${fmtMode(p.from)}`,
     countdown: s > 0 ? `Going back in ${s} s` : 'Going back now',
-    hint: `Enter, click or controller A keeps it. Esc or controller B goes back.${p.hotkey ? ' Ctrl+Shift+F12 reverts every display.' : ''}`,
+    hint: `Enter, click or controller A keeps it. Esc, controller B or Y goes back.${p.hotkey ? ' Ctrl+Shift+F12 reverts every display.' : ''}`,
   };
 }
 
@@ -53,6 +53,18 @@ export class ModeOverlay {
 
   answer(a: ModeAnswer): void {
     if (this.prompt) this.onAnswer(this.prompt.displayId, a);
+  }
+
+  /** Controller: D-pad / stick move between the two buttons, A presses the focused one, B or Y goes back. */
+  pad(actions: readonly PadAction[]): void {
+    for (const act of actions) {
+      const keep = this.el?.querySelector<HTMLButtonElement>('.mp-keep');
+      const back = this.el?.querySelector<HTMLButtonElement>('.mp-back');
+      if (act === 'left' || act === 'up') keep?.focus();
+      else if (act === 'right' || act === 'down') back?.focus();
+      else if (act === 'a' && back && document.activeElement === back) this.answer('revert');
+      else for (const m of modePromptPad([act])) this.answer(m);
+    }
   }
 
   show(p: ModePrompt | null): void {

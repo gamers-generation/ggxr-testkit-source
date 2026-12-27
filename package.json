@@ -1,7 +1,7 @@
 {
   "name": "ggxr-testkit",
   "productName": "GGXR Test Kit",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "private": true,
   "description": "Display and XR-glasses test kit",
   "type": "module",

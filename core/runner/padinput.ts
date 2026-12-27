@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Shared controller input for the panel, the test window and the media players. Glue over the pure engine: reads
 // navigator.getGamepads(), keeps the tracker, applies layout + bindings, persists settings. All browser access is injectable.
-import { configFor, defaultSettings, effectiveLayout, loadSettings, newlyPressed, captureIndex, rebind, saveSettings, STORAGE_KEY, type KV, type LayoutChoice, type PadLayout, type PadSettings } from './padconfig';
+import { configFor, defaultSettings, detectLayout, effectiveLayout, loadSettings, newlyPressed, captureIndex, rebind, saveSettings, STORAGE_KEY, type KV, type LayoutChoice, type PadLayout, type PadSettings } from './padconfig';
 import { extraPadCount, extraPads, mergePads, mergeSnapshots, onSourcesChange, type PadLike } from './padsources';
 import { NO_ANALOG, snapshotOf, stepPad, type Analog, type BindAction, type PadAction, type PadSnapshot, type PadTracker } from './gamepad';
 
-export interface PadFrame { actions: PadAction[]; analog: Analog; closeProgress: number; connected: boolean }
-const EMPTY: PadFrame = { actions: [], analog: NO_ANALOG, closeProgress: 0, connected: false };
+export interface PadFrame { actions: PadAction[]; analog: Analog; connected: boolean }
+const EMPTY: PadFrame = { actions: [], analog: NO_ANALOG, connected: false };
+/** sticksAsDirs: false when something else uses the left stick. media: the player mapping (see stepPad). */
+export interface PollOpts { sticksAsDirs?: boolean; media?: boolean }
 
 export interface PadInputDeps {
   getPads?: () => ArrayLike<PadLike>;
@@ -23,6 +25,7 @@ export class PadInput {
   private prevButtons: boolean[] | null = null;
   private listeners = new Set<() => void>();
   private capturing: ((idx: number) => void) | null = null;
+  private rawCapture = false;
   private demo: PadLayout | null = null;
   private readonly getPads: () => ArrayLike<PadLike>;
   private readonly storage: KV | null;
@@ -55,7 +58,13 @@ export class PadInput {
   private update(s: PadSettings): void { this.settings = s; saveSettings(this.storage, s); this.emit(); }
   setLayout(l: LayoutChoice): void { this.update({ ...this.settings, layout: l }); }
   bind(role: BindAction, idx: number | null): void { this.update({ ...this.settings, bindings: rebind(this.settings.bindings, role, idx) }); }
-  reset(): void { this.update(defaultSettings()); }
+  reset(): void { this.update({ ...defaultSettings(), asked: this.settings.asked }); }
+  /** Ask "Press the button marked A" now? Once, for a real pad that is not a PlayStation one, while the layout is automatic. */
+  get needsLayoutQuestion(): boolean {
+    return this.demo === null && this.connected && !this.settings.asked && this.settings.layout === 'auto' && detectLayout(this.id) !== 'playstation';
+  }
+  /** The answer (null = skipped: the layout stays automatic). */
+  answerLayout(l: 'xbox' | 'nintendo' | null): void { this.update({ ...this.settings, ...(l ? { layout: l } : {}), asked: true }); }
 
   private current(): PadSnapshot | null {
     if (!this.connected) return null;
@@ -69,8 +78,8 @@ export class PadInput {
     return mergeSnapshots(snaps);
   }
 
-  /** Poll once per frame. sticksAsDirs: false when something else (media scrub) uses the left stick. */
-  poll(now: number, opts: { sticksAsDirs?: boolean } = {}): PadFrame {
+  /** Poll once per frame. */
+  poll(now: number, opts: PollOpts = {}): PadFrame {
     const snap = this.current();
     if (this.capturing) {
       // Remap capture: swallow input; the first newly pressed bindable button is the answer.
@@ -78,20 +87,22 @@ export class PadInput {
       this.prevButtons = snap ? [...snap.buttons] : null;
       this.tracker = null;
       if (idx !== null) {
-        const bound = captureIndex(idx, this.layout === 'nintendo');
+        const bound = this.rawCapture ? idx : captureIndex(idx, this.layout === 'nintendo');
         const cb = this.capturing;
         if (bound !== null && cb) { this.capturing = null; cb(bound); }
       }
       return { ...EMPTY, connected: !!snap };
     }
-    const r = stepPad(this.tracker, snap, now, configFor(this.settings, this.layout, opts.sticksAsDirs !== false));
+    const r = stepPad(this.tracker, snap, now, configFor(this.settings, this.layout, opts.sticksAsDirs !== false, opts.media === true));
     this.tracker = r.tracker;
-    return { actions: r.actions, analog: r.analog, closeProgress: r.closeProgress, connected: !!snap };
+    return { actions: r.actions, analog: r.analog, connected: !!snap };
   }
 
-  /** Press-to-bind: the next bindable button pressed calls back with its label-space index. Returns a cancel function. */
-  capture(cb: (idx: number) => void): () => void {
+  /** Press-to-bind: the next bindable button pressed calls back with its label-space index (raw: its physical index).
+   *  Returns a cancel function. */
+  capture(cb: (idx: number) => void, raw = false): () => void {
     this.capturing = cb;
+    this.rawCapture = raw;
     this.prevButtons = null;
     return () => { if (this.capturing === cb) this.capturing = null; this.tracker = null; };
   }

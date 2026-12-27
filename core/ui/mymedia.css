@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* "My media" section, shared by the desktop popover and the Android Media tab (colours from tokens.css). */
+.mm-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+.mm-btn { min-height: 32px; padding: 0 12px; border: 1px solid var(--hairline-strong); border-radius: 8px; background: var(--surface-2); color: var(--text); font: 500 13px/20px var(--font-ui); cursor: pointer; }
+.mm-btn:disabled { opacity: 0.5; cursor: default; }
+.mm-q { min-width: 32px; }
+.mm p { margin: 4px 0; }
+.mm-muted { color: var(--text-3); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.mm-help { padding: 4px 12px; border: 1px solid var(--hairline); border-radius: 8px; color: var(--text-2); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+.mm-progress { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+.mm-progress[hidden], .mm-help[hidden] { display: none; }
+.mm-list { list-style: none; margin: 0; padding: 0; }
+.mm-row { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--hairline); }
+.mm-info { flex: 1; min-width: 0; }
+.mm-title { font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.mm-verdict { font-size: 12px; line-height: 16px; color: var(--text-2); }
+.mm-ok { color: var(--ok); }
+.mm-warn { color: var(--warn); }
+.mm-bad { color: var(--warn); font-weight: 500; }
+.mm-folders { font-size: 12px; margin-top: 12px; }

@@ -29,28 +29,45 @@
       <nav id="tabs" role="tablist">
         <button type="button" data-tab="tests" class="on">Tests</button>
         <button type="button" data-tab="display">Display</button>
-        <button type="button" data-tab="extdisplay">External display</button>
-        <button type="button" data-tab="measure">Measure</button>
-        <button type="button" data-tab="scores">Scorecard</button>
+        <button type="button" data-tab="results">Results</button>
         <button type="button" data-tab="media">Media</button>
-        <button type="button" data-tab="controller">Controller</button>
-        <button type="button" data-tab="connect">Connect to PC</button>
-        <button type="button" data-tab="about">About</button>
+        <button type="button" data-tab="more">More</button>
       </nav>
       <span id="out-pill" hidden></span>
+      <button id="swap-top" type="button" class="btn alt" hidden>Swap displays</button>
     </header>
     <main>
-      <section id="tab-tests"></section>
-      <section id="tab-display" hidden></section>
-      <section id="tab-extdisplay" hidden></section>
-      <section id="tab-measure" hidden></section>
-      <section id="tab-scores" hidden></section>
-      <section id="tab-media" hidden></section>
-      <section id="tab-controller" hidden></section>
-      <section id="tab-connect" hidden></section>
-      <section id="tab-about" hidden></section>
+      <div class="page" id="page-tests"><section id="tab-tests"></section></div>
+      <div class="page" id="page-display" hidden>
+        <section id="tab-display"></section>
+        <section id="tab-extdisplay"></section>
+      </div>
+      <div class="page" id="page-results" hidden>
+        <h2 class="part">Scorecard</h2>
+        <section id="tab-scores"></section>
+        <h2 class="part" data-adv="measure">Measure</h2>
+        <section id="tab-measure" data-adv="measure"></section>
+      </div>
+      <div class="page" id="page-media" hidden><section id="tab-media"></section></div>
+      <div class="page" id="page-more" hidden>
+        <div class="view-switch" role="group" aria-label="View">
+          <span>View</span>
+          <button type="button" data-view="simple">Simple</button>
+          <button type="button" data-view="advanced">Advanced</button>
+        </div>
+        <p class="m">Simple hides the filming tools, More options, Measure (under Results) and Connect to PC. Nothing is deleted, and a changed option stays visible.</p>
+        <h2 class="part">Controller</h2>
+        <section id="tab-controller"></section>
+        <h2 class="part" data-adv="connect-pc">Connect to PC</h2>
+        <section id="tab-connect" data-adv="connect-pc"></section>
+        <h2 class="part">About</h2>
+        <section id="tab-about"></section>
+      </div>
     </main>
   </div>
+
+  <!-- A test on this screen while an external display is there: the way back, for touch (Select on a controller). -->
+  <button id="swap-float" type="button" hidden>Swap to external display</button>
 
   <!-- Control panel while a test runs on the external display. -->
   <div id="control" hidden>
@@ -59,6 +76,7 @@
         <h1 id="ctl-title"></h1>
         <p id="ctl-sub" class="m"></p>
       </div>
+      <button id="ctl-swap" type="button" class="btn alt">Move to phone</button>
       <button id="ctl-stop" type="button" class="btn">Stop</button>
     </header>
     <main>
@@ -100,7 +118,7 @@
     <p class="count"><span id="keep-left">15</span> s</p>
     <p id="keep-note" class="m">No answer puts the old mode back.</p>
     <div class="btns">
-      <button id="keep-yes" type="button">Keep</button>
+      <button id="keep-yes" type="button" data-pad-default>Keep</button>
       <button id="keep-no" type="button" class="alt">Revert now</button>
     </div>
   </div>

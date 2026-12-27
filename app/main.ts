@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import { resolveRef } from '../core/tests/aliases';
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, protocol, powerSaveBlocker, screen, shell, type Display, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -11,6 +12,7 @@ import { parseLanAuto, runLanAuto } from './lan/auto';
 import { isGesture, parseRemoteState } from './lan/protocol';
 import { resolveDisplayArg } from './timing';
 import { describeDisplay, pickDefaultDisplay } from './displays';
+import { markTouch } from '../core/tests/touch';
 import { hardenSession, hardenWebContents } from './security';
 import { parseShotArg, runShot } from './shot';
 import { parseTimingArg, runTiming } from './timing';
@@ -18,6 +20,8 @@ import { readEdids } from './edid-reader';
 import { matchIdentities, type MatchCandidate } from './display-match';
 import { boundsVisible, centreOn, parseWindowState, restorableBounds, type Rect } from './window-state';
 import { MediaState } from './media-state';
+import { registerMyMediaIpc } from './my-media-ipc';
+import { MY_MEDIA_DIR } from '../core/media/mymedia';
 import { handleMediaRequest, MEDIA_SCHEME } from './media-protocol';
 import { emptyStore, parseStore, upsertDevice, type DeviceStore } from './devices';
 import { ListStore, isInside, readJsonFile, writeJsonAtomic } from './stores';
@@ -45,6 +49,9 @@ import { dedupeModes, findListedMode, matchDevice, ROTATED_ERROR, sameMode, type
 import { ModeController, type ModeDriver } from './mode-controller';
 import { readLinks } from './display-link';
 import { decodePng, safeImageName } from './save-image';
+import { Swapper } from './swap-exec';
+import { BLOCKS, filingDisplayId, parseBlock, type SwapBlock, type SwapInput } from './swap-logic';
+import type { SwapStatus } from './shared';
 import type { LinkResult, ModeApplyResult, ModeListResult, ModePrompt, PackActionResult, PackSettings, PackVerifyResult } from './shared';
 import { DIST, PUBLIC_PACK_HINT } from './dist/config';
 import { firstRunPrompt } from './dist/first-run';
@@ -121,6 +128,12 @@ let testWin: BrowserWindow | null = null;
 /** Id of the display the test window was last placed on (the window's own bounds can lag during a mode change). */
 let testDisplayId: number | null = null;
 let hostReady = false;
+// Swap displays: what the panel and the test window say they are busy with (main adds its own reasons).
+let panelSwap: { target: number | null; blocks: SwapBlock[] } = { target: null, blocks: [] };
+let testSwapBlock: SwapBlock | null = null;
+let lanStarting = 0;
+/** While a swap moves the test window: the display it is leaving (results are still filed there). */
+let swappingFrom: number | null = null;
 let pendingRun: RunTestPayload | null = null;
 
 const secureWebPrefs = {
@@ -137,7 +150,7 @@ let edidCandidates: MatchCandidate[] = [];
 
 function plainDescriptors(): DisplayDescriptor[] {
   const primaryId = screen.getPrimaryDisplay().id;
-  return screen.getAllDisplays().map((d, i) => describeDisplay(d, i, primaryId));
+  return markTouch(screen.getAllDisplays().map((d, i) => describeDisplay(d, i, primaryId)));
 }
 
 function allDescriptors(): DisplayDescriptor[] {
@@ -266,6 +279,7 @@ function createPanel(query?: Record<string, string>): void {
   const scheduleSave = () => { clearTimeout(saveTimer); saveTimer = setTimeout(savePanelState, 400); };
   panelWin.on('resize', scheduleSave);
   panelWin.on('move', scheduleSave);
+  panelWin.on('move', () => pushSwapStatus());
   panelWin.on('maximize', scheduleSave);
   panelWin.on('unmaximize', scheduleSave);
   panelWin.on('close', () => { clearTimeout(saveTimer); savePanelState(); });
@@ -275,6 +289,7 @@ function createPanel(query?: Record<string, string>): void {
     testWin?.close();
     app.quit();
   });
+  swapShortcut(panelWin, 'panel');
   panelWin.webContents.on('before-input-event', (_e, input) => {
     if (input.type === 'keyDown' && (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i'))) {
       panelWin?.webContents.toggleDevTools();
@@ -294,6 +309,7 @@ function openTestWindow(display: Display): BrowserWindow {
   if (testWin && !testWin.isDestroyed()) {
     placeFullscreen(testWin, display);
     testWin.focus();
+    pushSwapStatus();
     return testWin;
   }
   hostReady = false;
@@ -314,9 +330,11 @@ function openTestWindow(display: Display): BrowserWindow {
   });
   if (qaOpts) win.webContents.setFrameRate(60);
   testWin = win;
+  testSwapBlock = null;
   // No pinch zoom on touch screens.
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => { /* window closed early */ });
   hardenWebContents(win.webContents, rendererDir);
+  swapShortcut(win, 'test');
   win.once('ready-to-show', () => {
     if (qaOpts) return;
     placeFullscreen(win, display);
@@ -328,6 +346,8 @@ function openTestWindow(display: Display): BrowserWindow {
     hostReady = false;
     void modeCtl?.revertPending('window-closed');
     pendingRun = null;
+    testSwapBlock = null;
+    pushSwapStatus();
     ingestor?.flush();
     ingestor = null;
     panelWin?.webContents.send(CH.testClosed);
@@ -340,7 +360,7 @@ function openTestWindow(display: Display): BrowserWindow {
 
 function sendRun(payload: RunTestPayload): void {
   if (!testWin || testWin.isDestroyed()) return;
-  lastRunTestId = payload.view ?? payload.testId;
+  { const ref = resolveRef(payload); lastRunTestId = ref.view ?? ref.testId; }
   if (qaOpts) payload = { ...payload, trace: true };
   if (hostReady) testWin.webContents.send(CH.runTest, payload);
   else pendingRun = payload;
@@ -361,7 +381,7 @@ async function pickFolder(title: string): Promise<string | null> {
 }
 
 function registerMediaItemsIpc(): void {
-  ipcMain.handle(CH.mediaItems, () => media.rendererItems());
+  ipcMain.handle(CH.mediaItems, async () => { await media.ready(); return media.rendererItems(); });
 }
 
 /** electron-updater (installed Windows build only). It makes its own requests in its own session partition ("electron-updater"),
@@ -572,7 +592,7 @@ function targetOf(d: DisplayDescriptor): TargetInfo {
 function fileEntry(displayId: number | null, entry: ReturnType<typeof parseEntry>, fromTestWindow = false): DeviceScorecard[] {
   if (!entry) return scorecardStore.load();
   let display: Display;
-  if (displayId === null && fromTestWindow && testWin && !testWin.isDestroyed()) display = screen.getDisplayMatching(testWin.getBounds());
+  if (displayId === null && fromTestWindow && testWin && !testWin.isDestroyed()) display = findDisplay(filingDisplayId({ swappingFrom, actualId: screen.getDisplayMatching(testWin.getBounds()).id }));
   else display = findDisplay(displayId);
   const cards = addEntry(scorecardStore.load(), targetOf(describe(display)), entry);
   scorecardStore.set(cards);
@@ -722,6 +742,7 @@ function ensureModeWin(displayId: number): BrowserWindow | null {
 
 /** Push the running countdowns: the panel always, the test window when it is on that display, else a bare overlay window there. */
 function syncPrompts(): void {
+  pushSwapStatus();
   const list = [...activePrompts.values()].map((p) => ({ ...p, hotkey: hotkeyOn }));
   if (panelWin && !panelWin.isDestroyed()) panelWin.webContents.send(CH.modesPrompt, list[0] ?? null);
   const forTest = list.find((p) => testIsOn(p.displayId)) ?? null;
@@ -888,7 +909,7 @@ function showPattern(): void {
 
 function endPowerSession(): void {
   power?.stop();
-  if (sleepBlock !== null) { powerSaveBlocker.stop(sleepBlock); sleepBlock = null; }
+  if (sleepBlock !== null) { powerSaveBlocker.stop(sleepBlock); sleepBlock = null; pushSwapStatus(); }
   if (patternWins.length === 0) return;
   for (const w of patternWins.splice(0)) if (!w.isDestroyed()) w.destroy();
   try { globalShortcut.unregister('Escape'); } catch { /* already gone */ }
@@ -913,10 +934,112 @@ function registerPowerIpc(file: string): void {
     if (err) return err;
     sleepBlock = powerSaveBlocker.start('prevent-display-sleep');
     if (pattern === true) showPattern();
+    pushSwapStatus();
     return null;
   });
   ipcMain.handle(CH.powerStop, (e) => { if (fromPanel(e)) endPowerSession(); });
   ipcMain.handle(CH.powerGpu, (e) => (fromPanel(e) && power ? power.gpu() : { ok: false, gpus: [] }));
+}
+
+// --- swap displays (the button next to Target; decisions in swap-logic.ts, window moves in swap-exec.ts) -----------------
+const swapper = new Swapper({
+  displays: () => screen.getAllDisplays().map((d) => ({ id: d.id, bounds: { ...d.bounds }, workArea: { ...d.workArea } })),
+  primaryId: () => screen.getPrimaryDisplay().id,
+  panel: () => panelWin,
+  test: () => testWin,
+  wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+  beforeMove: (plan) => {
+    // A held-back reading (legacy SPL) was taken on the old display: file it before anything moves.
+    ingestor?.flush();
+    swappingFrom = plan.running ? plan.testFrom : null;
+  },
+  moved: (testTo, panelId) => {
+    swappingFrom = null;
+    panelSwap = { ...panelSwap, target: testTo };
+    lan?.setDisplay(testTo);
+    const desc = describe(findDisplay(testTo));
+    if (testWin && !testWin.isDestroyed()) {
+      testDisplayId = testTo;
+      if (hostReady) testWin.webContents.send(CH.swapDisplayMoved, desc);
+      if (pendingRun) pendingRun = { ...pendingRun, display: desc };
+    }
+    console.log(`[swap] test/target on display ${testTo}, panel on ${panelId}`);
+    panelWin?.webContents.send(CH.swapMoved, { target: testTo });
+  },
+});
+
+function swapInput(): SwapInput {
+  const running = !!testWin && !testWin.isDestroyed();
+  const under = (w: BrowserWindow): number => screen.getDisplayMatching(w.isMinimized() ? w.getNormalBounds() : w.getBounds()).id;
+  const blocks: SwapBlock[] = [];
+  if (modeCtl?.hasPending()) blocks.push(BLOCKS.mode);
+  if (sleepBlock !== null) blocks.push(BLOCKS.power);
+  blocks.push(...panelSwap.blocks);
+  if (running && testSwapBlock) blocks.push(testSwapBlock);
+  if (lanStarting > 0) blocks.push(BLOCKS.countdown);
+  return {
+    displays: screen.getAllDisplays().map((d) => ({ id: d.id, bounds: d.bounds, workArea: d.workArea })),
+    primaryId: screen.getPrimaryDisplay().id,
+    panelId: panelWin && !panelWin.isDestroyed() ? under(panelWin) : null,
+    testId: running ? testDisplayId ?? under(testWin!) : null,
+    targetId: panelSwap.target ?? defaultDisplayId(),
+    blocks,
+  };
+}
+
+function swapStatus(): SwapStatus {
+  const plan = swapper.plan(swapInput());
+  return { block: plan.ok ? null : plan.block };
+}
+
+let swapPushTimer: NodeJS.Timeout | undefined;
+function pushSwapStatus(): void {
+  if (swapPushTimer) return;
+  swapPushTimer = setTimeout(() => {
+    swapPushTimer = undefined;
+    if (panelWin && !panelWin.isDestroyed()) panelWin.webContents.send(CH.swapStatus, swapStatus());
+  }, 60);
+}
+
+let lastSwapAt = 0;
+/** From the panel button, the keyboard, a controller or the phone remote. */
+async function requestSwap(from: 'panel' | 'test' | 'remote'): Promise<SwapStatus> {
+  // A bouncing key or button must not swap there and straight back.
+  if (Date.now() - lastSwapAt < 600) return swapStatus();
+  const done = swapper.swap(swapInput());
+  pushSwapStatus();
+  const plan = await done;
+  pushSwapStatus();
+  if (plan.ok) { lastSwapAt = Date.now(); return swapStatus(); }
+  const win = from === 'test' ? testWin : panelWin;
+  if (win && !win.isDestroyed()) win.webContents.send(CH.swapNotice, `Cannot swap displays: ${plan.block.reason}.`);
+  return { block: plan.block };
+}
+
+/** Ctrl+Shift+S in the panel or the test window. */
+function swapShortcut(win: BrowserWindow, from: 'panel' | 'test'): void {
+  win.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown' || !input.control || !input.shift || input.alt || input.meta || input.code !== 'KeyS') return;
+    e.preventDefault();
+    if (!input.isAutoRepeat) void requestSwap(from);
+  });
+}
+
+function registerSwapIpc(): void {
+  ipcMain.handle(CH.swapRequest, (e) => (fromPanel(e) ? requestSwap('panel') : fromTest(e) ? requestSwap('test') : { block: null }));
+  ipcMain.on(CH.swapReport, (e, s: unknown) => {
+    if (!fromPanel(e) || !isRecord(s) || !Array.isArray(s.blocks)) return;
+    panelSwap = {
+      target: typeof s.target === 'number' ? s.target : null,
+      blocks: s.blocks.slice(0, 8).map(parseBlock).filter((b): b is SwapBlock => !!b),
+    };
+    pushSwapStatus();
+  });
+  ipcMain.on(CH.swapReportTest, (e, b: unknown) => {
+    if (!fromTest(e)) return;
+    testSwapBlock = b === null ? null : parseBlock(b);
+    pushSwapStatus();
+  });
 }
 
 // --- LAN sync (P4) -----------------------------------------------------------------------------------------------------
@@ -953,6 +1076,9 @@ function handleRemote(cmd: string, args: Record<string, unknown>): boolean {
       return true;
     case 'closeTest':
       if (testWin && !testWin.isDestroyed()) testWin.close();
+      return true;
+    case 'swap-displays':
+      void requestSwap('remote');
       return true;
     case 'setView':
       if (typeof args.view !== 'string') return true;
@@ -1004,7 +1130,10 @@ function registerLanIpc(): void {
     if (!fromPanel(e) || !isRecord(run) || typeof run.testId !== 'string' || !isRecord(run.params)) throw new Error('bad sync run');
     const r: SyncRun = { ...(run as unknown as SyncRun), runId: typeof run.runId === 'string' && /^[A-Za-z0-9._:-]{1,80}$/.test(run.runId) ? run.runId : c().newRunId() };
     const displayId = isRecord(opts) && typeof opts.displayId === 'number' ? opts.displayId : undefined;
-    return c().syncRun(r, displayId !== undefined ? { displayId } : {});
+    lanStarting++;
+    pushSwapStatus();
+    try { return await c().syncRun(r, displayId !== undefined ? { displayId } : {}); }
+    finally { lanStarting--; pushSwapStatus(); }
   });
   ipcMain.on(CH.lanStopRun, (e) => { if (fromPanel(e)) lan?.stopRun(); });
   ipcMain.on(CH.lanPublishState, (e, state: unknown) => {
@@ -1041,7 +1170,7 @@ function watchDisplays(): void {
   let idTimer: NodeJS.Timeout | undefined;
   const push = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => panelWin?.webContents.send(CH.displaysChanged, allDescriptors()), 150);
+    timer = setTimeout(() => { panelWin?.webContents.send(CH.displaysChanged, allDescriptors()); pushSwapStatus(); }, 150);
   };
   // EDIDs only change when displays are added/removed; wait for Windows to settle before re-reading.
   const reread = () => {
@@ -1049,7 +1178,13 @@ function watchDisplays(): void {
     idTimer = setTimeout(() => { void refreshIdentities(); }, 1500);
   };
   screen.on('display-added', () => { push(); reread(); });
-  screen.on('display-removed', (_e, d) => { modeCtl?.displayGone(d.id); push(); reread(); });
+  screen.on('display-removed', (_e, d) => {
+    modeCtl?.displayGone(d.id);
+    // The panel must never stay off-screen (Windows usually moves it itself; make sure).
+    setTimeout(() => { if (!swapper.busy) swapper.rescuePanel(); }, 500);
+    push();
+    reread();
+  });
   screen.on('display-metrics-changed', push);
 }
 
@@ -1062,6 +1197,8 @@ if (!shotOpts && !timingOpts && !qaOpts && !instanceName && !app.requestSingleIn
     media = new MediaState({
       flavor: FLAVOR,
       settingsFile: path.join(app.getPath('userData'), 'media-settings.json'),
+      // "My media": data\my-media for the zip and Lite builds (userData is data\ there), else in the usual app data folder.
+      ...(shotOpts ? {} : { myMediaDir: path.join(app.getPath('userData'), MY_MEDIA_DIR) }),
       // QA packs mode sees only where an install lands (userData, or the exe folder in a packaged build): no dev repo, no resources.
       env: qaOpts?.mode === 'packs'
         ? { userDataDir: app.getPath('userData'), ...(installRoot().kind === 'exe' ? { installDir: path.resolve(installRoot().root, '..', '..') } : {}) }
@@ -1123,7 +1260,9 @@ if (!shotOpts && !timingOpts && !qaOpts && !instanceName && !app.requestSingleIn
       return;
     }
     registerIpc();
+    registerMyMediaIpc({ media, panel: () => panelWin, fromPanel });
     registerModesIpc();
+    registerSwapIpc();
     registerPowerIpc(path.join(ud, 'power-settings.json'));
     registerPacksIpc();
     registerUpdatesIpc();

@@ -5,6 +5,7 @@ import type { DisplayDescriptor, GgxrApi, RunTestPayload } from '../app/shared';
 import type { ClockEstimate, MediaItem } from '../core/types';
 import { ClockSyncer, hostToLocal, localToHost, wallMs } from '../core/runner/syncclock';
 import { setMediaBase } from '../core/runner/media';
+import { appInfo } from '../app/lan/compat';
 import { encode, parseMessage, PROTOCOL_VERSION, WS_PATH, type HostToPeer } from '../app/lan/protocol';
 
 export interface ShimStatus {
@@ -92,6 +93,7 @@ function connect(): void {
       t: 'hello', v: PROTOCOL_VERSION, name: deviceName(), role: 'browser-client',
       caps: ['canvas', 'video', 'audio', 'fullscreen', ...('wakeLock' in navigator ? ['wakelock'] : [])],
       display: { w: Math.round(screen.width), h: Math.round(screen.height), hz: 0, dpr: window.devicePixelRatio || 1 },
+      ...appInfo(),
     });
   };
   sock.onmessage = (ev) => {
@@ -149,6 +151,8 @@ function stopLocal(): void {
 const noop = (): void => undefined;
 const partial: Partial<GgxrApi> = {
   flavor: 'public',
+  // Swap displays is the desktop app's (and Android's) own; this client has one screen.
+  swap: undefined,
   onRunTest: (cb) => { sets.run.add(cb); return () => { sets.run.delete(cb); }; },
   onParams: (cb) => { sets.params.add(cb); return () => { sets.params.delete(cb); }; },
   onSetView: (cb) => { sets.view.add(cb); return () => { sets.view.delete(cb); }; },

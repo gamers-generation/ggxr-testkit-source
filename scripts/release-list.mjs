@@ -74,6 +74,14 @@ async function main() {
     '',
     `Media pack: the Lite builds download the \`pack-public-${dist.publicPack.version}\` release from ${dist.owner}/${dist.packsRepo}. It must be public there before this release; if it is not up yet, publish it first.`,
     '',
+    '## Public source (GPL)',
+    '',
+    `Push the matching public source before the binaries go up: export this commit's public tree (everything outside private/) into the public checkout, scan it (\`node scripts/public-tree.mjs scan <dir>\` must report 0 findings), push it to ${dist.owner}/ggxr-testkit-source and tag it \`v${v}\` there. Then merge public/main back into the private repo (see private/SYNC.md).`,
+    '',
+    '## Previous release page',
+    '',
+    `\`node scripts/release-pages.mjs banner\` writes the "Old version" banner for the current latest release to release/github/old-notes/ (before and after copies). Paste the after copy into that page only once v${v} is public. \`node scripts/release-pages.mjs check\` must then report that every release page names only files it has.`,
+    '',
   ].join('\n');
   writeFileSync(path.join(root, 'release', 'github', 'PUBLIC_RELEASE_FILES.md'), md);
   console.log(`[release-list] wrote release/github/PUBLIC_RELEASE_FILES.md (${rows.length} files)`);

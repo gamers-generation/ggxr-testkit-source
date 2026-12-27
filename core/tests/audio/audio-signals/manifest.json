@@ -1,6 +1,6 @@
 {
   "id": "audio-signals",
-  "title": "Audio signals",
+  "title": "Test signals",
   "category": "audio",
   "needs": ["audio"],
   "flavor": "both",
@@ -11,8 +11,8 @@
       { "value": "rattle", "label": "Rattle sweep 20 to 200 Hz" }, { "value": "pink", "label": "Pink noise" },
       { "value": "polarity", "label": "Polarity" } ] },
     { "key": "level", "label": "Level (dBFS RMS)", "type": "number", "default": -20, "min": -60, "max": -6, "step": 1 },
-    { "key": "sweepSec", "label": "Sweep duration (s)", "type": "number", "default": 20, "min": 2, "max": 120, "step": 1 },
-    { "key": "rattleSec", "label": "Rattle sweep duration (s)", "type": "number", "default": 20, "min": 2, "max": 120, "step": 1 }
+    { "key": "sweepSec", "advanced": true, "showIf": { "key": "signal", "equals": "sweep" }, "label": "Sweep duration (s)", "type": "number", "default": 20, "min": 2, "max": 120, "step": 1 },
+    { "key": "rattleSec", "advanced": true, "showIf": { "key": "signal", "equals": "rattle" }, "label": "Rattle sweep duration (s)", "type": "number", "default": 20, "min": 2, "max": 120, "step": 1 }
   ],
   "hotkeys": {
     "Space": "Start or stop", "ArrowRight": "Next signal", "ArrowLeft": "Previous signal",
