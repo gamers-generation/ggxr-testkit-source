@@ -93,7 +93,7 @@ export async function runTiming(opts: TimingOptions, deps: TimingDeps): Promise<
       show: false,
       backgroundColor: '#000000',
       autoHideMenuBar: true,
-      title: 'GGXR Test (timing)',
+      title: 'HPDL Test (timing)',
       webPreferences: { ...deps.secureWebPrefs, backgroundThrottling: false },
     });
     deps.hardenWebContents(win.webContents, deps.rendererDir);

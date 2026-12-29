@@ -16,7 +16,7 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 
 /**
- * Display modes for the GGXR Test Kit (JS side: mobile/src/display-modes.ts).
+ * Display modes for the HPDL (JS side: mobile/src/display-modes.ts).
  *
  * - getModes: Display.getSupportedModes() of the display this activity is on, the current mode, HDR types.
  * - setMode: window.attributes.preferredDisplayModeId = modeId. This is a per-window request: Android applies it while

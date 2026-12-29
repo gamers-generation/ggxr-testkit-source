@@ -8,7 +8,7 @@ import { btn, checkbox, fmtMs, h, labelled, select, svgNode, textInput } from '.
 const NOTE_KEY = 'ggxr.lan.noteShown';
 const NAME_KEY = 'ggxr.lan.deviceName';
 
-export const ROLE_LABEL: Record<string, string> = { 'app-client': 'GGXR app', 'browser-client': 'Browser', remote: 'Phone remote' };
+export const ROLE_LABEL: Record<string, string> = { 'app-client': 'HPDL app', 'browser-client': 'Browser', remote: 'Phone remote' };
 const STATE_LABEL: Record<string, string> = { idle: 'idle', preparing: 'loading', ready: 'ready', revealed: 'started', straggler: 'late', failed: 'failed' };
 
 /** Text of the top-bar chip: off / on with peers / joined. */
@@ -44,7 +44,7 @@ export function initLan(d: LanDeps): LanPanel {
   let joinMsg = '';
   let joinName = '';
   try { joinName = localStorage.getItem(NAME_KEY) ?? ''; } catch { /* not saved */ }
-  if (!joinName) joinName = 'GGXR PC';
+  if (!joinName) joinName = 'HPDL PC';
 
   const hasFocus = (): boolean => d.pop.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement;
 
@@ -143,7 +143,7 @@ export function initLan(d: LanDeps): LanPanel {
         joinMsg = 'Joining';
         render(st);
         const displayId = joinDisplay ?? d.selectedDisplay() ?? undefined;
-        void d.api.lanJoin(joinAddr.trim(), joinPin, joinName.trim() || 'GGXR PC', displayId !== undefined ? { displayId } : {}).then((r) => {
+        void d.api.lanJoin(joinAddr.trim(), joinPin, joinName.trim() || 'HPDL PC', displayId !== undefined ? { displayId } : {}).then((r) => {
           joinMsg = r.ok ? '' : r.error ?? 'Could not join';
           render(r.status);
         });

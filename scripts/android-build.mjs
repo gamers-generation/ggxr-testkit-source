@@ -90,7 +90,7 @@ if (!existsSync(built)) { console.error(`[android-build] no APK at ${built}`); p
 const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 const outDir = path.join(root, 'release', 'android');
 mkdirSync(outDir, { recursive: true });
-// Release APKs use one stable name pattern so Obtainium (and the release list) can match them: GGXR-Test-Kit-<ver>.apk
-const out = path.join(outDir, release ? `GGXR-Test-Kit-${version}.apk` : `GGXR-Test-Kit-${version}-debug.apk`);
+// Release APKs use one stable name pattern so Obtainium (and the release list) can match them: HPDL-<ver>.apk
+const out = path.join(outDir, release ? `HPDL-${version}.apk` : `HPDL-${version}-debug.apk`);
 copyFileSync(built, out);
 console.log(`[android-build] ${path.relative(root, out)} (${mb(statSync(out).size)})`);

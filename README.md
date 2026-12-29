@@ -1,4 +1,6 @@
-# GGXR Test Kit
+# HPDL: Handheld & Portable Display Lab
+
+Called **GGXR Test Kit** up to version 0.2.0. The repository names, the app IDs and the settings folder keep the old name, so existing installs update normally and keep their settings.
 
 A display and XR-glasses test kit for Windows and Android, made by Gamers' Generation for filmed comparisons of monitors, handhelds and XR glasses. The laptop drives exact test patterns on the screen under test and logs what was measured.
 
@@ -105,7 +107,7 @@ To package a portable zip and an installer into `release/public`:
 npm run dist:zip:public
 ```
 
-To also make the Lite downloads (no media inside: `GGXR-Test-Kit-Lite-<version>.zip` and the single-file `GGXR-Test-Kit-Lite-<version>.exe`, which offer the pack download on first run):
+To also make the Lite downloads (no media inside: `HPDL-Lite-<version>.zip` and the single-file `HPDL-Lite-<version>.exe`, which offer the pack download on first run):
 
 ```powershell
 npm run dist:lite
@@ -132,4 +134,4 @@ This copy builds the public flavour only. Asking for `--flavor local` (the local
 
 The code is licensed under the GNU General Public License v3.0 only (`GPL-3.0-only`, full text in `LICENSE`). Copyright 2026 Gamers' Generation.
 
-The GPL doesn't cover the GGXR name, the GG logo or the crown: a fork must use its own name and remove them (see `TRADEMARKS.md`). Media in the packs keeps its own licences, listed per file in each pack's `LICENSES.json`. Contributions are covered in `CONTRIBUTING.md`.
+The GPL doesn't cover the HPDL and GGXR names, the GG logo or the crown: a fork must use its own name and remove them (see `TRADEMARKS.md`). Media in the packs keeps its own licences, listed per file in each pack's `LICENSES.json`. Contributions are covered in `CONTRIBUTING.md`.

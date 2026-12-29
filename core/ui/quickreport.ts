@@ -144,7 +144,7 @@ li:first-child{border-top:0}
 li.none{align-items:center}
 footer{margin-top:48px;color:var(--text-3);font-size:12px}
 </style></head><body><main>
-<div class="head"><img src="${BADGE_DATA_URI}" width="48" height="48" alt="GG"><div class="who"><h1>${esc(d.name)}</h1><div class="when">${esc(whenText)}</div></div><div class="app">Quick check${meta.appVersion ? `<br>GGXR Test Kit ${esc(meta.appVersion)}` : ''}</div></div>
+<div class="head"><img src="${BADGE_DATA_URI}" width="48" height="48" alt="GG"><div class="who"><h1>${esc(d.name)}</h1><div class="when">${esc(whenText)}</div></div><div class="app">Quick check${meta.appVersion ? `<br>HPDL ${esc(meta.appVersion)}` : ''}</div></div>
 <div class="sum"><p class="hl">${esc(result.headline)}</p>${esc(summaryText(result))}</div>
 <h2>Measured against native</h2>
 <table class="bench"><thead><tr><th></th><th class="r">Measured</th><th class="r">Native or claimed</th></tr></thead><tbody>${bench}</tbody></table>
@@ -153,7 +153,7 @@ footer{margin-top:48px;color:var(--text-3);font-size:12px}
 ${colour}
 ${power}
 <h2>Your answers</h2><table>${answers}</table>
-<footer>Saved by GGXR Test Kit. The serial number, when known, is masked.</footer>
+<footer>Saved by HPDL. The serial number, when known, is masked.</footer>
 </main></body></html>
 `;
 }

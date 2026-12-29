@@ -36,7 +36,7 @@ import { tamperPack } from './qa-packs';
 import { normalizeFlavor } from '../core/flavor';
 import { packTargetDir } from './dist/util';
 import { readPackList } from './dist/finalize';
-import { planDataPaths } from './portable';
+import { APP_DATA_FOLDER, planDataPaths } from './portable';
 import { resolveDist } from './dist/config';
 import { createHttp } from './dist/http';
 import { isAllowedUrl } from './dist/allowlist';
@@ -69,7 +69,7 @@ const lanAuto = parseLanAuto(process.argv);
 // The local-media single-file exe keeps the usual %APPDATA% folder unless a portable.flag sits next to it.
 const dataPlan = planDataPaths(process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(process.execPath), undefined,
   { alwaysPortable: FLAVOR === 'public' && !!process.env.PORTABLE_EXECUTABLE_DIR });
-if (dataPlan.userData) app.setPath('userData', dataPlan.userData);
+app.setPath('userData', dataPlan.userData ?? path.join(app.getPath('appData'), APP_DATA_FOLDER));
 if (dataPlan.mode === 'portable') console.log(`[ggxr] portable: data in ${dataPlan.userData}`);
 if (dataPlan.mode === 'fallback') console.warn(`[ggxr] portable flag found but ${dataPlan.reason}; using ${app.getPath('userData')} and Documents\\GGXR Reports instead`);
 
@@ -268,7 +268,7 @@ function createPanel(query?: Record<string, string>): void {
     minWidth: 760,
     minHeight: 520,
     backgroundColor: '#14161a',
-    title: `GGXR Test Kit, ${FLAVOR === 'local' ? 'local-media' : FLAVOR} build`,
+    title: `HPDL, ${FLAVOR === 'local' ? 'local-media' : FLAVOR} build`,
     show: false,
     webPreferences: { ...secureWebPrefs, ...(query?.qa ? { offscreen: true } : {}) },
   });
@@ -324,7 +324,7 @@ function openTestWindow(display: Display): BrowserWindow {
     autoHideMenuBar: true,
     kiosk: false,
     simpleFullscreen: false,
-    title: 'GGXR Test',
+    title: 'HPDL Test',
     // QA playlist run: an offscreen window at a fixed size, so nothing takes over a real display.
     webPreferences: { ...secureWebPrefs, backgroundThrottling: false, ...(qaOpts ? { offscreen: true } : {}) },
   });
@@ -728,7 +728,7 @@ function ensureModeWin(displayId: number): BrowserWindow | null {
   // A bare test-window host (no test): it shows only the "Keep this mode?" overlay on a display where no test window is open.
   const win = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height,
-    frame: false, show: false, backgroundColor: '#000000', autoHideMenuBar: true, title: 'GGXR mode prompt',
+    frame: false, show: false, backgroundColor: '#000000', autoHideMenuBar: true, title: 'HPDL mode prompt',
     webPreferences: { ...secureWebPrefs, backgroundThrottling: false },
   });
   hardenWebContents(win.webContents, rendererDir);
@@ -860,7 +860,7 @@ function registerModesIpc(): void {
     if (!fromPanel(e) || !panelWin) return null;
     const png = decodePng(b64);
     if (!png) return null;
-    const dir = path.join(app.getPath('pictures'), 'GGXR Test Kit');
+    const dir = path.join(app.getPath('pictures'), 'HPDL');
     try { fs.mkdirSync(dir, { recursive: true }); } catch { /* the dialog still opens */ }
     const r = await dialog.showSaveDialog(panelWin, {
       title: 'Save image', defaultPath: path.join(dir, `${safeImageName(name)}.png`), filters: [{ name: 'PNG image', extensions: ['png'] }],
@@ -1214,7 +1214,7 @@ if (!shotOpts && !timingOpts && !qaOpts && !instanceName && !app.requestSingleIn
     packs = new PackManager({
       flavor: FLAVOR,
       cfg: distCfg,
-      http: createHttp({ allow: (u) => isAllowedUrl(u, distCfg.base), userAgent: `GGXR-Test-Kit/${app.getVersion()}` }),
+      http: createHttp({ allow: (u) => isAllowedUrl(u, distCfg.base), userAgent: `HPDL/${app.getVersion()}` }),
       enabled: () => media.downloads().enabled,
       installRoot: () => installRoot().root,
       active: (pack) => { const p = media.info().packs.find((x) => x.name === pack); return p ? { dir: p.dir, source: p.source, bytes: p.bytes } : null; },
@@ -1224,7 +1224,7 @@ if (!shotOpts && !timingOpts && !qaOpts && !instanceName && !app.requestSingleIn
     const updateMode = pickUpdateMode({ flavor: FLAVOR, platform: process.platform, packaged: app.isPackaged, portableFlag: dataPlan.mode !== 'installed', portableExe: !!process.env.PORTABLE_EXECUTABLE_DIR });
     updates = new UpdateController({
       flavor: FLAVOR, mode: updateMode, version: app.getVersion(), cfg: distCfg,
-      http: createHttp({ allow: (u) => isAllowedUrl(u, distCfg.base), userAgent: `GGXR-Test-Kit/${app.getVersion()}` }),
+      http: createHttp({ allow: (u) => isAllowedUrl(u, distCfg.base), userAgent: `HPDL/${app.getVersion()}` }),
       settings: {
         enabled: () => media.updates().enabled,
         noticeSeen: () => media.downloads().noticeSeen,

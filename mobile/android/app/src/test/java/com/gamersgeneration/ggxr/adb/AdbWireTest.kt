@@ -93,7 +93,7 @@ class AdbWireTest {
         c.verify(kp.public)
         assertEquals(kp.public, c.publicKey)
         assertEquals(3, c.version)
-        assertTrue(c.subjectX500Principal.name.contains("CN=GGXR Test Kit"))
+        assertTrue(c.subjectX500Principal.name.contains("CN=HPDL"))
         // Deterministic: the same key gives the same certificate
         assertArrayEquals(c.encoded, AdbWire.selfSignedCert(kp).encoded)
     }

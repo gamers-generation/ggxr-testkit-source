@@ -125,7 +125,7 @@ export function exportTree(dest, root = ROOT) {
   if (findings.length) return { dest: abs, files: copied.length, findings, committed: false };
   git(['init', '-q', '-b', 'main'], abs);
   git(['add', '-A'], abs);
-  git(['-c', 'user.name=Gamers Generation', '-c', 'user.email=noreply@users.noreply.github.com', 'commit', '-q', '-m', 'GGXR Test Kit: initial public source'], abs);
+  git(['-c', 'user.name=Gamers Generation', '-c', 'user.email=noreply@users.noreply.github.com', 'commit', '-q', '-m', 'HPDL: initial public source'], abs);
   return { dest: abs, files: copied.length, findings, committed: true, head: git(['rev-parse', '--short', 'HEAD'], abs).trim() };
 }
 

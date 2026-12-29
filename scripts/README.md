@@ -62,7 +62,7 @@ npm run shot -- --qa-playlist --out qa-shots/playlist/run.json [--step-sec 2] [-
 npm run shot -- --qa-quick --out qa-shots/quick/run.json
 ```
 
-- `--qa-playlist` runs the "Shootout standard" preset with the real panel, runner, main process and test host, with no peers and offscreen windows (1280x720 unless `--size`), using its own user-data folder (`...\GGXR Test Kit\qa-run`). Every step is started with `lanSyncRun`. The JSON has `steps` (index, test, scheduled start, reveal time, error ms, spread) and `slateTraces` (`whiteFrames` is the number of slate frames painted white: it must be 2 for every step), plus every event.
+- `--qa-playlist` runs the "Shootout standard" preset with the real panel, runner, main process and test host, with no peers and offscreen windows (1280x720 unless `--size`), using its own user-data folder (`...\HPDL\qa-run`). Every step is started with `lanSyncRun`. The JSON has `steps` (index, test, scheduled start, reveal time, error ms, spread) and `slateTraces` (`whiteFrames` is the number of slate frames painted white: it must be 2 for every step), plus every event.
 - `--qa-quick` runs the guided Quick check with scripted answers (n, y, 4, y, 5, n, n), saves the report under `qa-run\reports` and adds the scorecard entry. The JSON has `quick` (headline, summary, answers, measured, saved paths).
 
 ## `npm run lan-sim` (LAN sync simulator)

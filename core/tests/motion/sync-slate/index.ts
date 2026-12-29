@@ -22,7 +22,7 @@ export function createSyncSlate(): TestModule {
   let clock: FrameClock | null = null;
   let meter = new HzMeter(600);
   let seq = new SlateSequencer({ countdownSec: 3, holdSec: 1, flash: true });
-  let label = 'GGXR';
+  let label = 'HPDL';
   let beepOn = true;
   let beepDb = -12;
   let audio: AudioContext | null = null;

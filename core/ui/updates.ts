@@ -30,8 +30,8 @@ export function initUpdates(api: GgxrApi, root: HTMLElement): UpdatesHandle {
     if (!st) return;
     const s = st;
     const head = h('div', 'about-head');
-    head.append(h('span', 'mono', `GGXR Test Kit ${s.version}`), h('span', 'muted', `${s.flavor} build`));
-    root.append(head);
+    head.append(h('span', 'mono', `HPDL ${s.version}`), h('span', 'muted', `${s.flavor} build`));
+    root.append(head, h('div', 'muted', 'Handheld & Portable Display Lab. Called GGXR Test Kit up to version 0.2.0.'));
 
     if (s.mode === 'disabled') { root.append(h('div', 'muted', "The local-media build doesn't check for updates")); return; }
 

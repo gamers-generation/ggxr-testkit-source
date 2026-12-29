@@ -10,7 +10,7 @@ $docs = [Environment]::GetFolderPath('MyDocuments')
 function Get-Snapshot {
   $roots = @()
   foreach ($base in @($env:APPDATA, $env:LOCALAPPDATA, $docs)) {
-    $roots += Get-ChildItem -LiteralPath $base -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'ggxr|GGXR' }
+    $roots += Get-ChildItem -LiteralPath $base -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'ggxr|GGXR|HPDL' }
   }
   $map = @{}
   foreach ($r in $roots) {
@@ -42,7 +42,7 @@ New-Item -ItemType Directory -Force -Path $Dest | Out-Null
 $Dest = (Resolve-Path -LiteralPath $Dest).Path
 & $sevenZip x -y -bso0 -bsp0 "-o$Dest" $Zip
 if ($LASTEXITCODE -ne 0) { throw "7z extract failed" }
-$exe = Get-ChildItem -LiteralPath $Dest -Filter '*.exe' | Where-Object { $_.Name -like 'GGXR Test Kit*' } | Select-Object -First 1
+$exe = Get-ChildItem -LiteralPath $Dest -Filter '*.exe' | Where-Object { $_.Name -like 'HPDL*' } | Select-Object -First 1
 if (-not (Test-Path -LiteralPath (Join-Path $Dest 'portable.flag'))) { throw 'portable.flag missing after extract' }
 if (Test-Path -LiteralPath (Join-Path $Dest 'data')) { throw 'data folder already present in the zip' }
 Write-Host "extracted to $Dest ($($exe.Name))"

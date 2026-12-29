@@ -113,8 +113,8 @@ export function fixtureUpdates(name: string): UpdateState {
     case 'current': return { ...base, status: 'current', lastChecked: Date.now() - 120_000 };
     case 'private': case 'local': return { ...base, mode: 'disabled', flavor: 'local', enabled: false };
     case 'error': return { ...base, status: 'error', error: 'Connection problem: ENOTFOUND', lastChecked: Date.now() - 60_000 };
-    case 'downloading': return { ...base, mode: 'nsis', status: 'downloading', info: { version: '0.2.0', name: 'GGXR Test Kit 0.2.0', notes, canOpenPage: false }, progress: { percent: 42, bytesPerSec: 9_800_000 }, lastChecked: Date.now() - 30_000 };
-    default: return { ...base, status: 'available', info: { version: '0.2.0', name: 'GGXR Test Kit 0.2.0', notes, canOpenPage: true }, lastChecked: Date.now() - 30_000 };
+    case 'downloading': return { ...base, mode: 'nsis', status: 'downloading', info: { version: '0.2.0', name: 'HPDL 0.2.0', notes, canOpenPage: false }, progress: { percent: 42, bytesPerSec: 9_800_000 }, lastChecked: Date.now() - 30_000 };
+    default: return { ...base, status: 'available', info: { version: '0.2.0', name: 'HPDL 0.2.0', notes, canOpenPage: true }, lastChecked: Date.now() - 30_000 };
   }
 }
 
@@ -140,7 +140,7 @@ export const fixtureGpu = (): GpuResult => ({ ok: true, gpus: [{ name: 'NVIDIA G
 export function fixtureMyMedia(): MyMediaState {
   const mb = 1024 * 1024;
   return {
-    dir: 'C:\\Apps\\GGXR Test Kit\\data\\my-media', usedBytes: 301 * mb, limits: WINDOWS_LIMITS,
+    dir: 'C:\\Apps\\HPDL\\data\\my-media', usedBytes: 301 * mb, limits: WINDOWS_LIMITS,
     entries: [
       { id: 'own:1', title: 'Beach walk', kind: 'video', bytes: 84 * mb, probe: { container: 'mp4', hdr: 'sdr', durationSec: 62, video: { codec: 'h264', codecString: 'avc1.640028', width: 1920, height: 1080, fps: 60, bitDepth: 8, transfer: 1 }, audio: { codec: 'aac', codecString: 'mp4a.40.2' } } },
       { id: 'own:2', title: 'City at night (HDR)', kind: 'video', bytes: 210 * mb, probe: { container: 'mp4', hdr: 'pq', durationSec: 95, video: { codec: 'hevc', codecString: 'hvc1.2.4.L153.B0', width: 3840, height: 2160, fps: 59.94, bitDepth: 10, transfer: 16 }, audio: { codec: 'aac', codecString: 'mp4a.40.2' } } },

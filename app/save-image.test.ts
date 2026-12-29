@@ -26,8 +26,8 @@ describe('safeImageName', () => {
   it('strips folders, bad characters and the extension', () => {
     expect(safeImageName('..\\..\\evil:name?.png')).toBe('....evilname');
     expect(safeImageName('FOV 58 deg.PNG')).toBe('FOV 58 deg');
-    expect(safeImageName('')).toBe('GGXR image');
-    expect(safeImageName(null)).toBe('GGXR image');
-    expect(safeImageName('///')).toBe('GGXR image');
+    expect(safeImageName('')).toBe('HPDL image');
+    expect(safeImageName(null)).toBe('HPDL image');
+    expect(safeImageName('///')).toBe('HPDL image');
   });
 });

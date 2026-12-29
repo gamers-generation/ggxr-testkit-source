@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Detection of the GGXR corner / centre markers in a photo (pure TypeScript, no OpenCV).
+// Detection of the HPDL corner / centre markers in a photo (pure TypeScript, no OpenCV).
 //
 // Pipeline: gray -> gaussian smoothing -> several global thresholds between the dark background and the bright
 // pattern -> connected bright blobs -> convex hull -> 4 corner quad -> sub-pixel refinement by fitting a straight
@@ -294,7 +294,7 @@ export function detectMarkers(img: PhotoImage): DetectResult {
   const missing = MARKER_NAMES.slice(0, 4).filter((n) => !names.includes(n));
   if (missing.length) {
     const reason = !markers.length
-      ? (squares ? `Found ${squares} bright square shape(s) but none matched the GGXR marker code. The photo may be mirrored, out of focus, or the markers too small (each should be at least about 25 px wide).` : 'No marker-like bright squares found. Make sure the whole pattern is in the photo, in focus, and not washed out.')
+      ? (squares ? `Found ${squares} bright square shape(s) but none matched the HPDL marker code. The photo may be mirrored, out of focus, or the markers too small (each should be at least about 25 px wide).` : 'No marker-like bright squares found. Make sure the whole pattern is in the photo, in focus, and not washed out.')
       : `Found marker(s) ${names.join(', ')} but not ${missing.join(', ')}. All four screen corners must be visible and sharp.`;
     return { ok: false, reason, markers };
   }

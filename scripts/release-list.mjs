@@ -17,13 +17,13 @@ const stage = path.join(root, 'release', 'github', `stage-v${v}`);
 
 /** Built name -> uploaded name, in the order the release page should list them. */
 export const releaseFiles = (version) => [
-  { built: `GGXR Test Kit ${version}.zip`, name: `GGXR-Test-Kit-${version}.zip`, need: 'required', note: 'Full: portable zip with the media pack inside' },
-  { built: `GGXR-Test-Kit-Lite-${version}.zip`, name: `GGXR-Test-Kit-Lite-${version}.zip`, need: 'optional', note: 'Lite zip: no media, offers the pack download on first run' },
-  { built: `GGXR-Test-Kit-Lite-${version}.exe`, name: `GGXR-Test-Kit-Lite-${version}.exe`, need: 'optional', note: 'Lite single exe: no media, data folder next to the exe' },
-  { built: `GGXR Test Kit Setup ${version}.exe`, name: `GGXR-Test-Kit-Setup-${version}.exe`, need: 'optional', note: 'installer, for automatic updates' },
-  { built: `GGXR Test Kit Setup ${version}.exe.blockmap`, name: `GGXR-Test-Kit-Setup-${version}.exe.blockmap`, need: 'optional', note: 'goes with the installer' },
+  { built: `HPDL ${version}.zip`, name: `HPDL-${version}.zip`, need: 'required', note: 'Full: portable zip with the media pack inside' },
+  { built: `HPDL-Lite-${version}.zip`, name: `HPDL-Lite-${version}.zip`, need: 'optional', note: 'Lite zip: no media, offers the pack download on first run' },
+  { built: `HPDL-Lite-${version}.exe`, name: `HPDL-Lite-${version}.exe`, need: 'optional', note: 'Lite single exe: no media, data folder next to the exe' },
+  { built: `HPDL Setup ${version}.exe`, name: `HPDL-Setup-${version}.exe`, need: 'optional', note: 'installer, for automatic updates' },
+  { built: `HPDL Setup ${version}.exe.blockmap`, name: `HPDL-Setup-${version}.exe.blockmap`, need: 'optional', note: 'goes with the installer' },
   { built: 'latest.yml', name: 'latest.yml', need: 'optional', note: 'goes with the installer (update feed)' },
-  { built: `../android/GGXR-Test-Kit-${version}.apk`, name: `GGXR-Test-Kit-${version}.apk`, need: 'optional', note: 'Android APK, release key (the only .apk asset, so Obtainium matches it)' },
+  { built: `../android/HPDL-${version}.apk`, name: `HPDL-${version}.apk`, need: 'optional', note: 'Android APK, release key (the only .apk asset, so Obtainium matches it)' },
 ];
 
 const sha256 = (f) => new Promise((res, rej) => {
@@ -56,7 +56,7 @@ async function main() {
   const yml = path.join(stage, 'latest.yml');
   if (existsSync(yml)) {
     const t = readFileSync(yml, 'utf8');
-    const want = `GGXR-Test-Kit-Setup-${v}.exe`;
+    const want = `HPDL-Setup-${v}.exe`;
     if (!t.includes(`url: ${want}`) || !t.includes(`version: ${v}`)) { console.error(`[release-list] latest.yml does not point at ${want} ${v}`); process.exit(1); }
   }
   const md = [

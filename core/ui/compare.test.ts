@@ -90,6 +90,6 @@ describe('score graphic model', () => {
     expect(L.rowH).toBeGreaterThanOrEqual(30);
   });
   it('builds a safe file name', () => {
-    expect(graphicFileName({ ...singleModel(subjectOf(cardA)), title: 'A/B: "x"' }, 'uhd')).toMatch(/^GGXR [^<>:"/\\|?*]+ 3840x2160\.png$/);
+    expect(graphicFileName({ ...singleModel(subjectOf(cardA)), title: 'A/B: "x"' }, 'uhd')).toMatch(/^HPDL [^<>:"/\\|?*]+ 3840x2160\.png$/);
   });
 });

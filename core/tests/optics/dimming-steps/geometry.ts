@@ -43,7 +43,7 @@ export function layout(W: number, H: number, N: number): Layout {
   };
 }
 
-export const SAMPLE_TEXT = 'GGXR  0123456789  The quick brown fox';
+export const SAMPLE_TEXT = 'HPDL  0123456789  The quick brown fox';
 export const labelText = (level: number, N: number): string => `Dimming level ${level} / ${N}`;
 export const clampLevel = (level: number, N: number): number => clamp(Math.round(level), 0, N);
 

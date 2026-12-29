@@ -14,8 +14,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 /** Release file names a page mentions: app builds, APKs, update feeds and pack assets written as `name`. */
 export function namedFiles(body) {
   const out = new Set();
-  // Versioned build names only: "GGXR Test Kit.exe" inside a zip is not a release file.
-  for (const m of body.matchAll(/GGXR[- ]Test[- ]Kit[- ](?:[A-Za-z]+[- ])*\d+\.\d+\.\d+(?:-[\w.]+)?\.(?:zip|exe|apk)(?:\.blockmap)?(?![\w.])/g)) out.add(m[0].replace(/ /g, '-'));
+  // Both names: releases up to 0.2.0 used "GGXR Test Kit". Versioned build names only: "HPDL.exe" inside a zip is not a release file.
+  for (const m of body.matchAll(/(?:HPDL|GGXR[- ]Test[- ]Kit)[- ](?:[A-Za-z]+[- ])*\d+\.\d+\.\d+(?:-[\w.]+)?\.(?:zip|exe|apk)(?:\.blockmap)?(?![\w.])/g)) out.add(m[0].replace(/ /g, '-'));
   for (const m of body.matchAll(/`([\w.-]+\.(?:yml|json|zip|exe|apk|blockmap|opus|m4a|mp4|webm|mkv))`/g)) out.add(m[1]);
   return [...out];
 }

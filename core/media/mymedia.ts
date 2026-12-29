@@ -58,7 +58,7 @@ export const PRIVACY_NOTE = `${MY_MEDIA} files stay on this device: they are nev
 
 export function readmeText(where: string, limits: Limits): string {
   return [
-    `GGXR Test Kit: ${MY_MEDIA}`,
+    `HPDL: ${MY_MEDIA}`,
     '',
     `This folder: ${where}`,
     'Put videos in video\\ and music in music\\, then press Rescan in the app (Media > My media).',

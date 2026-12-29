@@ -25,10 +25,10 @@ This adds a line like `Signed-off-by: Your Name <you@example.com>` to the commit
 By signing off a contribution you agree that:
 
 1. It is licensed under the GNU General Public License v3.0 only, like the rest of the code (`LICENSE`).
-2. You also grant Gamers' Generation a perpetual, worldwide, non-exclusive, royalty-free, irrevocable licence to use, copy, modify and distribute the contribution under any terms, including outside the GPL, in its own builds of the GGXR Test Kit. That includes builds that are not public.
+2. You also grant Gamers' Generation a perpetual, worldwide, non-exclusive, royalty-free, irrevocable licence to use, copy, modify and distribute the contribution under any terms, including outside the GPL, in its own builds of the HPDL. That includes builds that are not public.
 
 You keep the copyright in your contribution.
 
 ## Names and logos
 
-Contributions don't change who owns the GGXR name, the GG logo or the crown: see `TRADEMARKS.md`.
+Contributions don't change who owns the HPDL and GGXR names, the GG logo or the crown: see `TRADEMARKS.md`.

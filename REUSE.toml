@@ -1,5 +1,5 @@
 version = 1
-SPDX-PackageName = "GGXR Test Kit"
+SPDX-PackageName = "HPDL"
 SPDX-PackageSupplier = "Gamers' Generation"
 SPDX-PackageDownloadLocation = "https://github.com/gamers-generation/ggxr-testkit-source"
 
@@ -13,6 +13,7 @@ path = [
   "media/apk/music/music-rain-over-mars.opus",
   "media/apk/music/music-ayo-gg.opus",
   "media/apk/music/music-ayo-gg-restyle-inst.opus",
+  "media/apk/music/music-gg-rangers-theme-inst.opus",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Gamers' Generation"
@@ -54,6 +55,22 @@ path = [
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Gamers' Generation"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = [
+  "media/apk/audio/sounds/snd-church-bells.opus",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2011 Mxsmanic"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = [
+  "media/apk/audio/sounds/snd-birdsong.opus",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Wilfredo Rodriguez (Wilfredor)"
 SPDX-License-Identifier = "CC0-1.0"
 
 [[annotations]]

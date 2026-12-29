@@ -90,6 +90,65 @@
       "license": "owned-by-Kenzo",
       "attribution": "Gamers' Generation (Kenzo) - owned by Kenzo; generated on a paid Suno plan.",
       "source": "owned-by-Kenzo"
+    },
+    {
+      "id": "music-gg-rangers-theme-inst",
+      "path": "GG Rangers' Theme (INST).mp3",
+      "pack": "both",
+      "kind": "audio",
+      "mode": "music",
+      "group": "music",
+      "title": "GG Rangers' Theme (Instrumental)",
+      "purpose": "music",
+      "tags": [
+        "music",
+        "speaker-check"
+      ],
+      "license": "owned-by-Kenzo",
+      "attribution": "Gamers' Generation (Kenzo) - owned by Kenzo; generated on a paid Suno plan.",
+      "source": "owned-by-Kenzo"
+    },
+    {
+      "id": "snd-church-bells",
+      "path": "Open sounds/Notre-Dame bells (Mxsmanic, CC0).wav",
+      "pack": "both",
+      "kind": "audio",
+      "mode": "sound",
+      "group": "sounds",
+      "title": "Sound: church bells (Notre-Dame)",
+      "purpose": "sound-sample",
+      "tags": [
+        "music",
+        "sound",
+        "speaker-check"
+      ],
+      "in": 4,
+      "out": 22,
+      "gainDb": -3.0,
+      "license": "CC0",
+      "attribution": "\"2011 Christmas bells at Notre-Dame de Paris (excerpt)\" by Mxsmanic, via Wikimedia Commons (CC0 1.0). Shortened, level adjusted.",
+      "source": "https://commons.wikimedia.org/wiki/File:2011_Christmas_bells_at_Notre-Dame_de_Paris_(excerpt).wav"
+    },
+    {
+      "id": "snd-birdsong",
+      "path": "Open sounds/Birds Limoilou Quebec (Wilfredor, CC0).wav",
+      "pack": "both",
+      "kind": "audio",
+      "mode": "sound",
+      "group": "sounds",
+      "title": "Sound: birdsong",
+      "purpose": "sound-sample",
+      "tags": [
+        "music",
+        "sound",
+        "speaker-check"
+      ],
+      "in": 213,
+      "out": 228,
+      "gainDb": -2.0,
+      "license": "CC0",
+      "attribution": "\"Birds on Vieux Limoilou, Québec ville\" by Wilfredo Rodríguez (Wilfredor), via Wikimedia Commons (CC0 1.0). Shortened, level adjusted.",
+      "source": "https://commons.wikimedia.org/wiki/File:Birds_on_Vieux_Limoilou,_Qu%C3%A9bec_ville.wav"
     }
   ]
 }

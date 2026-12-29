@@ -28,6 +28,12 @@ export interface FsLike {
 }
 
 /**
+ * Name of the settings folder in %APPDATA% for installed builds. It is the app's name up to 0.2.0 and must never follow a
+ * rename: Electron would otherwise use the current product name and existing installs would start with empty settings.
+ */
+export const APP_DATA_FOLDER = 'GGXR Test Kit';
+
+/**
  * `exeDir` is the folder the user sees the exe in: PORTABLE_EXECUTABLE_DIR for the single-file exe (its real
  * process.execPath is a temp unpack folder), else the folder of process.execPath.
  * `alwaysPortable` (the public single-file Lite exe) keeps data next to the exe without a portable.flag, since a

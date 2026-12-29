@@ -50,7 +50,7 @@ export function compareModel(a: Subject, b: Subject, now = new Date()): GraphicM
 
 export function graphicFileName(m: GraphicModel, size: GraphicSize): string {
   const stem = `${m.title} ${m.subtitle}`.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 90) || 'scorecard';
-  return `GGXR ${stem} ${GRAPHIC_PX[size].w}x${GRAPHIC_PX[size].h}.png`;
+  return `HPDL ${stem} ${GRAPHIC_PX[size].w}x${GRAPHIC_PX[size].h}.png`;
 }
 
 // ---- layout (in 1920x1080 units; scaled for 4K) ----------------------------------------------------------------------
@@ -155,7 +155,7 @@ export function drawGraphic(ctx: CanvasRenderingContext2D, m: GraphicModel, size
   ctx.textAlign = 'right';
   ctx.fillStyle = C.muted;
   ctx.font = `400 20px ${UI}`;
-  ctx.fillText('GGXR Test Kit', L.tagRight, y + 50);
+  ctx.fillText('HPDL', L.tagRight, y + 50);
 
   // column heads
   const headY = y + L.headH;

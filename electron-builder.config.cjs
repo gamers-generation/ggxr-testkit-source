@@ -26,7 +26,7 @@ module.exports = {
     // so the single-instance handler is never reached.
     unpackDirName: true,
     // The public single-file exe is the Lite download (no media inside; data\\ next to the exe, see app/portable.ts).
-    ...(flavor === 'public' ? { artifactName: 'GGXR-Test-Kit-Lite-${version}.${ext}' } : {}),
+    ...(flavor === 'public' ? { artifactName: 'HPDL-Lite-${version}.${ext}' } : {}),
   },
   nsis: { oneClick: false, allowToChangeInstallationDirectory: true },
   // Linux targets are configured but cannot be built on this PC (no WSL or Docker); they need a Linux machine.

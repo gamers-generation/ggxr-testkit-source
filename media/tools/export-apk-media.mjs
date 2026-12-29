@@ -16,7 +16,7 @@ const pack = path.resolve(root, argv.includes('--pack') ? argv[argv.indexOf('--p
 const out = path.join(root, 'media', 'apk');
 
 /** SPDX identifier per ledger licence (see ASSETS-LICENSE.md). */
-export const SPDX = { generated: 'CC0-1.0', 'CC-BY-4.0': 'CC-BY-4.0', 'owned-by-Kenzo': 'LicenseRef-GGXR-Music' };
+export const SPDX = { generated: 'CC0-1.0', CC0: 'CC0-1.0', 'CC-BY-4.0': 'CC-BY-4.0', 'owned-by-Kenzo': 'LicenseRef-GGXR-Music' };
 
 const manifest = JSON.parse(readFileSync(path.join(pack, 'manifest.json'), 'utf8'));
 const packLedger = JSON.parse(readFileSync(path.join(pack, 'LICENSES.json'), 'utf8'));

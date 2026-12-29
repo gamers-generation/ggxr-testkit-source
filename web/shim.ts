@@ -123,7 +123,7 @@ function connect(): void {
     syncer = null;
     if (ws === sock) ws = null;
     if (ev.code === 4401 || ev.code === 4429) {
-      set({ state: 'unauthorized', detail: ev.code === 4429 ? 'Too many wrong PINs. Wait a minute.' : 'Not paired. Open the pairing link or QR code from the GGXR app again.' });
+      set({ state: 'unauthorized', detail: ev.code === 4429 ? 'Too many wrong PINs. Wait a minute.' : 'Not paired. Open the pairing link or QR code from the HPDL app again.' });
       return;
     }
     set({ state: 'closed', detail: 'Disconnected. Retrying...' });

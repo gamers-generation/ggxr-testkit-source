@@ -45,7 +45,7 @@ async function qrSupported(): Promise<BarcodeDetectorCtor | null> {
 export function renderConnect(root: HTMLElement): void {
   root.replaceChildren();
   root.append(el('h2', '', 'Connect to the PC app'));
-  root.append(el('p', 'm', 'On the PC, open LAN sync in the GGXR Test Kit and turn the host on. It shows an address and a 6-digit PIN. Both devices must be on the same network.'));
+  root.append(el('p', 'm', 'On the PC, open LAN sync in the HPDL and turn the host on. It shows an address and a 6-digit PIN. Both devices must be on the same network.'));
 
   let last = '';
   try { last = localStorage.getItem(LAST_HOST_KEY) ?? ''; } catch { /* no storage */ }

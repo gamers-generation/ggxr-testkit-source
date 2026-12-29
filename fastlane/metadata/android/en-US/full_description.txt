@@ -1,4 +1,4 @@
-GGXR Test Kit shows test patterns and timing tests on your phone's screen, or on USB-C XR glasses plugged into it. It is the Android version of the desktop kit that Gamers' Generation uses for filmed comparisons of monitors, handhelds and XR glasses.
+HPDL (Handheld & Portable Display Lab, called GGXR Test Kit up to version 0.2.0) shows test patterns and timing tests on your phone's screen, or on USB-C XR glasses plugged into it. It is the Android version of the desktop kit that Gamers' Generation uses for filmed comparisons of monitors, handhelds and XR glasses.
 
 Tests:
 - Static patterns: solid colours, stuck-pixel fixer, uniformity, black and white clipping, gradients, gamma, image retention.
@@ -25,7 +25,7 @@ Estimated power: off by default. On battery it estimates the device's power draw
 
 Results tab: results from the tests are kept on the device. Copy them as JSON, which the desktop app can import, or as CSV.
 
-Media: the app includes about 46 MB of test media (HDR pattern videos, 24/25/30p cadence clips, audio signals and two short open-movie clips), each with its licence and attribution in the Media tab. You can also add your own video and audio files with My media.
+Media: the app includes about 50 MB of test media (HDR pattern videos, 24/25/30p cadence clips, audio signals and two short open-movie clips), each with its licence and attribution in the Media tab. You can also add your own video and audio files with My media.
 
 The app has no ads, no analytics and no accounts.
 
@@ -35,4 +35,4 @@ Connect to PC: opens the test screen of a desktop kit on the same network.
 
 Not on Android yet: the full media packs, and the scorecard's history and comparison screens.
 
-Source code: GPL-3.0-only. The names "GGXR" and "GGXR Test Kit", the GG logo and the crown are trademarks of Gamers' Generation and are not covered by the GPL (see TRADEMARKS.md in the source).
+Source code: GPL-3.0-only. The names "HPDL", "Handheld & Portable Display Lab" and "GGXR", the GG logo and the crown are trademarks of Gamers' Generation and are not covered by the GPL (see TRADEMARKS.md in the source).

@@ -1,9 +1,9 @@
 {
   "name": "ggxr-testkit",
-  "productName": "GGXR Test Kit",
-  "version": "0.2.0",
+  "productName": "HPDL",
+  "version": "0.2.1",
   "private": true,
-  "description": "Display and XR-glasses test kit",
+  "description": "HPDL, Handheld & Portable Display Lab: display and XR-glasses tests",
   "type": "module",
   "main": "dist-electron/main.cjs",
   "author": "GG",

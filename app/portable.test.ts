@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PORTABLE_FLAG, planDataPaths, type FsLike } from './portable';
+import { APP_DATA_FOLDER, PORTABLE_FLAG, planDataPaths, type FsLike } from './portable';
 
 const dirs: string[] = [];
 const tmp = (): string => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'ggxr-portable-')); dirs.push(d); return d; };
@@ -35,7 +35,7 @@ describe('planDataPaths', () => {
   });
 
   it('does not guess from the path: a folder named like a zip extract without the flag stays installed', () => {
-    const d = path.join(tmp(), 'GGXR Test Kit (private) 0.1.0');
+    const d = path.join(tmp(), 'HPDL (private) 0.1.0');
     fs.mkdirSync(d);
     expect(planDataPaths(d).mode).toBe('installed');
   });
@@ -65,5 +65,8 @@ describe('planDataPaths', () => {
     const p = planDataPaths('D:\\kit', ro);
     expect(p.mode).toBe('fallback');
     expect(p.reason).toContain('EACCES');
+  });
+  it('installed builds keep the settings folder of the old name, whatever the product is called', () => {
+    expect(APP_DATA_FOLDER).toBe('GGXR Test Kit');
   });
 });

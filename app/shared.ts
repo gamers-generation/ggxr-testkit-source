@@ -458,7 +458,7 @@ export interface GgxrApi {
   lanHostStop(): Promise<LanStatus>;
   lanStatus(): Promise<LanStatus>;
   onLanStatus(cb: (s: LanStatus) => void): () => void;
-  /** Join another GGXR app as a client: "ip", "ip:port" or a URL, the host's PIN and this device's name. `displayId` = the display for the test window. */
+  /** Join another HPDL app as a client: "ip", "ip:port" or a URL, the host's PIN and this device's name. `displayId` = the display for the test window. */
   lanJoin(addr: string, pin: string, name: string, opts?: { displayId?: number }): Promise<LanJoinResult>;
   lanLeave(): Promise<LanStatus>;
   /**
@@ -523,7 +523,7 @@ export interface GgxrApi {
   onModeOutcome(cb: (o: ModeOutcome) => void): () => void;
   /** Panel: what the display's video link negotiated. */
   linkGet(displayId: number): Promise<LinkResult>;
-  /** Panel: Save dialog (default Pictures\GGXR Test Kit\<defaultName>.png). Returns the path, or null on cancel or invalid PNG. */
+  /** Panel: Save dialog (default Pictures\HPDL\<defaultName>.png). Returns the path, or null on cancel or invalid PNG. */
   saveImage(defaultName: string, pngBase64: string): Promise<string | null>;
 }
 

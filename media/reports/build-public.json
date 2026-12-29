@@ -80,9 +80,9 @@
   },
   "_summary": {
     "flavor": "public",
-    "files": 56,
-    "bytes": 1058689420,
+    "files": 62,
+    "bytes": 1073579472,
     "failures": [],
-    "seconds": 27
+    "seconds": 23
   }
 }

@@ -27,8 +27,8 @@ export const realFs: FsLike = {
 
 interface LoadedNamed { name: PackName; pack: LoadedPack; bytes: number; items: MediaItem[]; /** Items in the pack's manifest (before merge de-duplication). */ count: number }
 
-/** Items that legitimately exist in both packs (generated / owned by Kenzo): shared, not a clash. */
-const SHARED_LICENSES: readonly string[] = ['generated', 'owned-by-Kenzo'];
+/** Items that legitimately exist in both packs (generated, owned by Kenzo, CC0 sounds): shared, not a clash. */
+const SHARED_LICENSES: readonly string[] = ['generated', 'owned-by-Kenzo', 'CC0'];
 
 /**
  * Public build: the public pack only (it never searches for or loads local media).

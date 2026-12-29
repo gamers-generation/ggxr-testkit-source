@@ -20,7 +20,7 @@ const filter = [
   `color=c=0x14161a:s=${W}x${H}[bg]`,
   `[0:v]scale=-1:230:flags=lanczos,format=rgba[badge]`,
   `[bg][badge]overlay=(W-w)/2:28:format=auto[a]`,
-  `[a]drawtext=fontfile='${font}':text='GGXR Test Kit':fontcolor=0xe6e8eb:fontsize=30:x=(w-text_w)/2:y=285,format=bgr24`,
+  `[a]drawtext=fontfile='${font}':text='HPDL':fontcolor=0xe6e8eb:fontsize=30:x=(w-text_w)/2:y=272,drawtext=fontfile='${font}':text='Handheld & Portable Display Lab':fontcolor=0xa4a9b0:fontsize=18:x=(w-text_w)/2:y=316,format=bgr24`,
 ].join(';');
 const r = spawnSync(process.env.FFMPEG || 'ffmpeg', ['-y', '-loglevel', 'error', '-i', badge, '-filter_complex', filter, '-frames:v', '1', out], { stdio: 'inherit' });
 if (r.status !== 0) { console.error('[splash] ffmpeg failed'); process.exit(r.status || 1); }

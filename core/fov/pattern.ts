@@ -113,7 +113,7 @@ export function layoutMeasure(w: number, h: number, markerPct = 6): MeasureLayou
     const lab: Rect = { x: cell + 3, y: y + 2, w: String(y).length * size, h: size };
     if (!keep.some((k) => intersects(lab, k))) labels.push({ text: String(y), x: cell + 3, y: y + 2, size, align: 'left' });
   }
-  const info = `GGXR FOV camera markers   ${w} x ${h} px   marker ${mp} px (cell ${cell} px)`;
+  const info = `HPDL FOV camera markers   ${w} x ${h} px   marker ${mp} px (cell ${cell} px)`;
   labels.push({ text: info, x: w >> 1, y: cy + mp + 3 * cell, size, align: 'center' });
   return { w, h, cell, markerPx: mp, markers, white, grey, labels, centrePx: { x: cx + mp / 2, y: cy + mp / 2 }, gridPitch: pitch };
 }
@@ -146,7 +146,7 @@ export function layoutBoard(w: number, h: number, cols: number, rows: number): B
   const captions: Label[] = [];
   const mTop = y0, mBot = h - (y0 + ny * s);
   const size = (m: number): number => Math.max(10, Math.min(22, Math.floor(m * 0.45)));
-  if (mTop >= 14) captions.push({ text: `GGXR camera calibration board: ${cols} x ${rows} inner corners (${nx} x ${ny} squares)`, x: w >> 1, y: Math.floor((mTop - size(mTop)) / 2), size: size(mTop), align: 'center' });
+  if (mTop >= 14) captions.push({ text: `HPDL camera calibration board: ${cols} x ${rows} inner corners (${nx} x ${ny} squares)`, x: w >> 1, y: Math.floor((mTop - size(mTop)) / 2), size: size(mTop), align: 'center' });
   if (mBot >= 14) captions.push({ text: `One square = ${s} x ${s} device px. Measure one square on the screen with a ruler (mm), keep the camera square-on.`, x: w >> 1, y: y0 + ny * s + Math.floor((mBot - size(mBot)) / 2), size: size(mBot), align: 'center' });
   return { w, h, cols, rows, squarePx: s, x0, y0, black, captions };
 }

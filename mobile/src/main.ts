@@ -927,7 +927,8 @@ function mediaList(items: readonly MediaItem[]): HTMLElement {
 function renderAbout(): void {
   const root = $('tab-about');
   root.replaceChildren(
-    h('h2', {}, 'GGXR Test Kit for Android (preview)'),
+    h('h2', {}, 'Handheld & Portable Display Lab for Android (preview)'),
+    h('p', { cls: 'm' }, 'HPDL for short. Called GGXR Test Kit up to version 0.2.0.'),
     h('p', { cls: 'm' }, 'The same test patterns, motion, media and audio tests as the desktop app, in landscape with the screen kept on. With USB-C glasses or a monitor connected, tests run full screen on it and this screen is the control panel.'),
     h('h2', {}, 'Permissions'),
     h('p', { cls: 'm' }, 'Camera: only when you take a FOV photo or scan a QR code. Microphone: only when you start the loudness meter. Network: only for Connect to PC, on your local network, and for the display helper, which connects to this phone itself (127.0.0.1) through Wireless debugging.'),

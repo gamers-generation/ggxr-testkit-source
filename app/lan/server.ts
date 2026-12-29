@@ -187,7 +187,7 @@ export class LanServer extends EventEmitter {
       this.page(res, req, 429, 'Locked', `<h1>Too many wrong PINs</h1><p class="m">Try again in ${locked} s.</p>`, { 'Retry-After': String(locked) });
       return;
     }
-    this.page(res, req, 401, 'GGXR LAN sync', `<h1>GGXR Test Kit: enter the PIN</h1><form method="post" action="/pair"><input name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autofocus><button type="submit">Connect</button></form><p class="m">The 6-digit PIN is shown in the GGXR control panel (LAN sync).</p>`);
+    this.page(res, req, 401, 'HPDL LAN sync', `<h1>HPDL: enter the PIN</h1><form method="post" action="/pair"><input name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autofocus><button type="submit">Connect</button></form><p class="m">The 6-digit PIN is shown in the GGXR control panel (LAN sync).</p>`);
   }
 
   private async readBody(req: http.IncomingMessage, max = 2048): Promise<string | null> {
@@ -245,7 +245,7 @@ export class LanServer extends EventEmitter {
       if (!this.authed(req)) { this.denied(res, req, locked); return; }
 
       if (pathname === '/') {
-        this.page(res, req, 200, 'GGXR Test Kit', `<h1>GGXR Test Kit: ${escapeHtml(this.d.hostName)}</h1><a class="b" href="/client">Browser client (run tests on this device)</a><a class="b" href="/remote">Phone remote</a><p class="m">Connected. This page only exists while LAN sync is on.</p>`);
+        this.page(res, req, 200, 'HPDL', `<h1>HPDL: ${escapeHtml(this.d.hostName)}</h1><a class="b" href="/client">Browser client (run tests on this device)</a><a class="b" href="/remote">Phone remote</a><p class="m">Connected. This page only exists while LAN sync is on.</p>`);
         return;
       }
       if (pathname === '/client' || pathname === '/remote') {

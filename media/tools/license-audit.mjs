@@ -6,7 +6,7 @@
 //  1. every file under packs/public has a ledger entry (source, license, attribution), an allowed licence,
 //     and (when the ledger carries a sha256, or --require-sha256 is on) a matching sha256
 //  2. no public file is byte-identical to a file in packs/private, unless the ledger flags it
-//     the private manifest item that lists it has licenseId generated/owned-by-Kenzo and the ledger licence is the same
+//     the private manifest item that lists it has licenseId generated/owned-by-Kenzo/CC0 and the ledger licence is the same
 //     (generated media and Kenzo-owned music deliberately ship in both packs; private MV/demo/trailer/sfx never may)
 //  3. every item in packs/public/manifest.json: files exist and are in the ledger, licenseId is allowed (never 'private')
 //  4. every public item comes from a public/both source entry (sources.json) or from public-sources.json; generated items
@@ -30,7 +30,7 @@ import { BLOCKED, blockedInManifest, blockedName, isBlockedHash, scanTreeForBloc
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ALLOWED_LICENSES = ['CC0', 'CC-BY-3.0', 'CC-BY-4.0', 'owned-by-Kenzo', 'generated'];
-export const SHARED_LICENSES = ['generated', 'owned-by-Kenzo'];
+export const SHARED_LICENSES = ['generated', 'owned-by-Kenzo', 'CC0'];
 
 /** Licence ids that mean "we do not know": never allowed in a public output. */
 export const UNKNOWN_LICENSES = ['unknown', 'unlicensed', 'unlicenced', 'local', 'private', 'tbd', 'n/a', 'none'];

@@ -101,7 +101,7 @@ describe('flavour', () => {
   fs.writeFileSync(ov, JSON.stringify({ appId: 'a.b.c', productName: 'Kit (p)', packs: ['private', 'public'] })); // the overlay still says 'private'; it is read as 'local'
   it('defaults to public without the overlay and refuses local', () => {
     expect(resolveFlavor('', none)).toBe(PUBLIC);
-    expect(resolveFlavor(undefined, none).productName).toBe('GGXR Test Kit');
+    expect(resolveFlavor(undefined, none).productName).toBe('HPDL');
     expect(() => resolveFlavor('local', none)).toThrow(/local overlay/);
     expect(() => resolveFlavor('private', none)).toThrow(/local overlay/); // old alias
     expect(() => resolveFlavor('other', none)).toThrow(/invalid flavour/);

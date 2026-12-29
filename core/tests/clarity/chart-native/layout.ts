@@ -2,7 +2,7 @@
 import { circle1, lineRects, outline, rect, ringRects, text, SANS, type Op } from '../_shared/ops';
 
 /**
- * Native-resolution redraw of Kenzo's 1920x1080 GGXR chart.
+ * Native-resolution redraw of Kenzo's 1920x1080 HPDL chart.
  *
  * Coordinates are DEVICE pixels. The chart's 1920x1080 design grid is scaled by s = min(w/1920, h/1080)
  * and centred (so 1920x1200 gets a 60 px margin top/bottom and 3840x1080 a 960 px margin left/right),
@@ -193,7 +193,7 @@ export function layoutNative(w: number, h: number, dark: boolean): { ops: Op[]; 
   ops.push(text("GAMERS' GENERATION", tx, Y(485), 12, fg, SANS, 'center'));
   ops.push(text('湊﨑 紗夏, 치즈 김밥 주세요.', X(150), Y(850), 10, fg, SANS));
   ops.push(text('君は美しいのだから、何にも邪魔されないで。', X(150), Y(870), 8, fg, SANS));
-  ops.push(text(`GGXR native ${w}x${h}`, X(960), Y(785), 14, fg, SANS, 'center'));
+  ops.push(text(`HPDL native ${w}x${h}`, X(960), Y(785), 14, fg, SANS, 'center'));
 
   // Logo: the real gg_badge.png (never redrawn).
   ops.push({ k: 'image', id: 'badge', x: G.logo.x, y: G.logo.y, w: G.logo.w, h: G.logo.h });

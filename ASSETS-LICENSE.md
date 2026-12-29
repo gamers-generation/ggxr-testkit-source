@@ -6,11 +6,12 @@ The GPL-3.0-only (`LICENSE`) covers the **code** in this repository. The media f
 |---|---|---|
 | Generated test signals (HDR patterns, cadence clips, audio signals) | 22 | CC0-1.0 |
 | Cosmos Laundromat clips | 2 | CC-BY-4.0 (attribution below) |
-| Gamers' Generation music | 5 | All rights reserved (`LicenseRef-GGXR-Music`) |
+| Sound recordings | 2 | CC0-1.0 |
+| Gamers' Generation music | 6 | All rights reserved (`LicenseRef-GGXR-Music`) |
 
 ## 1. Music: all rights reserved
 
-Five tracks made for Gamers' Generation on a paid Suno plan are copyright 2026 Gamers' Generation, **all rights reserved**. They may be redistributed **only as part of unmodified GGXR Test Kit builds** (or a byte-identical rebuild from this source). Full terms: `LICENSES/LicenseRef-GGXR-Music.txt`. A fork or modified build must remove these files.
+Six tracks made for Gamers' Generation on a paid Suno plan are copyright 2026 Gamers' Generation, **all rights reserved**. They may be redistributed **only as part of unmodified HPDL (formerly GGXR Test Kit) builds** (or a byte-identical rebuild from this source). Full terms: `LICENSES/LicenseRef-GGXR-Music.txt`. A fork or modified build must remove these files.
 
 | File | Title | Size | SPDX |
 |---|---|---|---|
@@ -19,6 +20,7 @@ Five tracks made for Gamers' Generation on a paid Suno plan are copyright 2026 G
 | `media/apk/music/music-rain-over-mars.opus` | Rain Over Mars | 3.48 MB | LicenseRef-GGXR-Music |
 | `media/apk/music/music-ayo-gg.opus` | AYO GG | 0.07 MB | LicenseRef-GGXR-Music |
 | `media/apk/music/music-ayo-gg-restyle-inst.opus` | AYO GG! The ReStyle (Instrumental) | 5.09 MB | LicenseRef-GGXR-Music |
+| `media/apk/music/music-gg-rangers-theme-inst.opus` | GG Rangers' Theme (Instrumental) | 3.73 MB | LicenseRef-GGXR-Music |
 
 ## 2. Cosmos Laundromat: CC-BY-4.0
 
@@ -60,6 +62,15 @@ Made by the GGXR media pipeline (`media/tools/build-packs.py`), original work wi
 | `media/apk/audio/signals/sig-pink-noise.opus` | Pink noise -20 dBFS RMS (30 s, loops) | 0.66 MB | CC0-1.0 |
 | `media/apk/audio/signals/sig-phase-polarity.opus` | Polarity / phase: in-phase vs inverted pink | 0.40 MB | CC0-1.0 |
 | `media/apk/audio/signals/sig-rattle-sweep-20-200.opus` | Rattle sweep 20 - 200 Hz (30 s) | 1.22 MB | CC0-1.0 |
+
+### Sound recordings: CC0-1.0
+
+Not made by Gamers' Generation. Both authors dedicated their recordings to the public domain under CC0 1.0. They were shortened, their level was adjusted, and they were converted to Opus.
+
+| File | Title | Size | Original |
+|---|---|---|---|
+| `media/apk/audio/sounds/snd-church-bells.opus` | Sound: church bells (Notre-Dame) | 0.36 MB | "2011 Christmas bells at Notre-Dame de Paris (excerpt)" by Mxsmanic, https://commons.wikimedia.org/wiki/File:2011_Christmas_bells_at_Notre-Dame_de_Paris_(excerpt).wav |
+| `media/apk/audio/sounds/snd-birdsong.opus` | Sound: birdsong | 0.29 MB | "Birds on Vieux Limoilou, Québec ville" by Wilfredo Rodríguez (Wilfredor), https://commons.wikimedia.org/wiki/File:Birds_on_Vieux_Limoilou,_Qu%C3%A9bec_ville.wav |
 
 ## 4. Logo and brand: reserved
 

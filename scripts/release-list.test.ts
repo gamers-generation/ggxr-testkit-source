@@ -8,15 +8,15 @@ describe('public release file list', () => {
   it('uploads every file under a dashed name with no spaces', () => {
     for (const x of f) expect(x.name).not.toMatch(/\s/);
     expect(f.map((x) => x.name)).toEqual([
-      'GGXR-Test-Kit-1.2.3.zip', 'GGXR-Test-Kit-Lite-1.2.3.zip', 'GGXR-Test-Kit-Lite-1.2.3.exe',
-      'GGXR-Test-Kit-Setup-1.2.3.exe', 'GGXR-Test-Kit-Setup-1.2.3.exe.blockmap', 'latest.yml', 'GGXR-Test-Kit-1.2.3.apk',
+      'HPDL-1.2.3.zip', 'HPDL-Lite-1.2.3.zip', 'HPDL-Lite-1.2.3.exe',
+      'HPDL-Setup-1.2.3.exe', 'HPDL-Setup-1.2.3.exe.blockmap', 'latest.yml', 'HPDL-1.2.3.apk',
     ]);
   });
   it('only the Full zip is required; Lite and the installer are optional', () => {
-    expect(f.filter((x) => x.need === 'required').map((x) => x.name)).toEqual(['GGXR-Test-Kit-1.2.3.zip']);
-    expect(f.find((x) => x.name.startsWith('GGXR-Test-Kit-Lite-1.2.3.exe'))?.built).toBe('GGXR-Test-Kit-Lite-1.2.3.exe');
+    expect(f.filter((x) => x.need === 'required').map((x) => x.name)).toEqual(['HPDL-1.2.3.zip']);
+    expect(f.find((x) => x.name.startsWith('HPDL-Lite-1.2.3.exe'))?.built).toBe('HPDL-Lite-1.2.3.exe');
   });
   it('includes exactly one .apk asset (Obtainium matches it by extension)', () => {
-    expect(f.filter((x) => x.name.endsWith('.apk')).map((x) => x.name)).toEqual(['GGXR-Test-Kit-1.2.3.apk']);
+    expect(f.filter((x) => x.name.endsWith('.apk')).map((x) => x.name)).toEqual(['HPDL-1.2.3.apk']);
   });
 });

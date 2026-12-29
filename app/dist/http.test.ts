@@ -24,7 +24,7 @@ describe('http client', () => {
     const { name } = withPack();
     await testHttp(srv).getJson(`${srv.base}/repos/ggtest/ggxr-media/releases`);
     await testHttp(srv).download(`${srv.base}/dl/t1/${name}`, path.join(dir, 'a'));
-    for (const h of srv.hits) { expect(h.ua).toBe('GGXR-Test-Kit/test'); expect(h.cookie).toBe(false); expect(h.auth).toBe(false); }
+    for (const h of srv.hits) { expect(h.ua).toBe('HPDL/test'); expect(h.cookie).toBe(false); expect(h.auth).toBe(false); }
   });
 
   it('resumes after a mid-stream cut and produces the exact bytes', async () => {

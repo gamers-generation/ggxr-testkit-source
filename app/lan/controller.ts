@@ -350,7 +350,7 @@ export class LanController {
     this.client?.disconnect();
     this.joinDisplayId = typeof opts.displayId === 'number' ? opts.displayId : null;
     const client = new LanClient({
-      name: name.trim() || 'GGXR app', role: 'app-client', caps: ['canvas', 'video', 'audio', 'edid'],
+      name: name.trim() || 'HPDL app', role: 'app-client', caps: ['canvas', 'video', 'audio', 'edid'],
       display: () => this.env.displayInfo(this.joinDisplayId),
     });
     this.client = client;

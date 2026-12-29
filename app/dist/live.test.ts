@@ -18,7 +18,7 @@ const hops: string[] = [];
 const cfg = resolveDist([]);
 const http = createHttp({
   allow: (u) => { hops.push(u); return isAllowedUrl(u, cfg.base); },
-  userAgent: 'GGXR-Test-Kit/0.1.0 (live test)',
+  userAgent: 'HPDL/0.1.0 (live test)',
 });
 const host = (u: string): string => new URL(u).host;
 

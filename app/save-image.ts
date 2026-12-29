@@ -21,5 +21,5 @@ export function decodePng(b64: unknown): Buffer | null {
 export function safeImageName(name: unknown): string {
   const base = typeof name === 'string' ? name : '';
   const cleaned = base.replace(/\.png$/i, '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '').replace(/[. ]+$/g, '').trim().slice(0, 100);
-  return cleaned || 'GGXR image';
+  return cleaned || 'HPDL image';
 }

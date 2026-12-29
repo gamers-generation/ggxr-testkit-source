@@ -36,7 +36,7 @@ function connect(): void {
   };
   sock.onclose = (ev) => {
     if (ws === sock) ws = null;
-    if (ev.code === 4401 || ev.code === 4429) { setStatus(ev.code === 4429 ? 'Too many wrong PINs, wait a minute' : 'Not paired. Scan the QR code in the GGXR app again', false); return; }
+    if (ev.code === 4401 || ev.code === 4429) { setStatus(ev.code === 4429 ? 'Too many wrong PINs, wait a minute' : 'Not paired. Scan the QR code in the HPDL app again', false); return; }
     setStatus('Disconnected, retrying', false);
     retry = setTimeout(connect, 2000);
   };

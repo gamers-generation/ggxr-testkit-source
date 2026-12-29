@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // One zip per build: node scripts/zip.mjs [--flavor local|public] [--lite]   (run after scripts/dist.mjs)
-// --lite (public only): GGXR-Test-Kit-Lite-<version>.zip with the app and portable.flag but no media; the app offers the
+// --lite (public only): HPDL-Lite-<version>.zip with the app and portable.flag but no media; the app offers the
 // pack download on first run (core/ui/media-prompt.ts).
 // Writes release/<flavor>/<productName> <version>.zip with the unpacked app (win-unpacked contents, the exe runs
 // directly, no portable self-extract) and media\ next to the exe. The app finds media\packs\<flavor> through
@@ -33,7 +33,7 @@ const productName = fl.productName;
 const outDir = path.join(root, 'release', flavor);
 const unpacked = path.join(outDir, 'win-unpacked');
 const mediaDir = path.join(outDir, 'media');
-const zipPath = path.join(outDir, lite ? `GGXR-Test-Kit-Lite-${pkg.version}.zip` : `${productName} ${pkg.version}.zip`);
+const zipPath = path.join(outDir, lite ? `HPDL-Lite-${pkg.version}.zip` : `${productName} ${pkg.version}.zip`);
 const fail = (msg) => { console.error(`[zip] ${msg}`); process.exit(1); };
 
 if (!existsSync(path.join(unpacked, `${productName}.exe`))) fail(`no ${productName}.exe in ${path.relative(root, unpacked)}; run the dist first`);
@@ -88,7 +88,7 @@ run7z(['a', '-tzip', lite ? '-mx=9' : '-mx=1', '-mmt=on', '-bso0', '-bsp0', zipP
 // portable.flag tells the app it runs from the zip: data goes to <exe dir>\data (app/portable.ts).
 // It is added to the zip only, so win-unpacked and the Setup installer keep the usual AppData locations.
 const flagDir = mkdtempSync(path.join(os.tmpdir(), 'ggxr-flag-'));
-writeFileSync(path.join(flagDir, 'portable.flag'), 'GGXR Test Kit zip build: settings, scorecards and reports are kept in the data folder next to this file.\r\n');
+writeFileSync(path.join(flagDir, 'portable.flag'), 'HPDL zip build: settings, scorecards and reports are kept in the data folder next to this file.\r\n');
 run7z(['a', '-tzip', '-mx=1', '-bso0', '-bsp0', zipPath, 'portable.flag'], flagDir);
 rmSync(flagDir, { recursive: true, force: true });
 if (lite) {

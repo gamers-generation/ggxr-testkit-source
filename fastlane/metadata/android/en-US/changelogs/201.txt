@@ -1,0 +1,5 @@
+Version 0.2.1.
+
+- New name: HPDL, Handheld & Portable Display Lab (was GGXR Test Kit). It installs over the old app and keeps your settings.
+- New music track: GG Rangers' Theme (Instrumental).
+- Two real-world sound samples in the Music player: church bells and birdsong.

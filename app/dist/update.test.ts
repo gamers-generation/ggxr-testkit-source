@@ -12,7 +12,7 @@ let srv: FakeServer;
 beforeEach(async () => { srv = await new FakeServer().start(); });
 afterEach(async () => { await srv.stop(); });
 
-const rel = (over: Record<string, unknown> = {}) => ({ tag_name: 'v0.2.0', name: 'GGXR Test Kit 0.2.0', body: 'one\ntwo', html_url: '', prerelease: false, draft: false, ...over });
+const rel = (over: Record<string, unknown> = {}) => ({ tag_name: 'v0.2.0', name: 'HPDL 0.2.0', body: 'one\ntwo', html_url: '', prerelease: false, draft: false, ...over });
 
 interface Rig { c: UpdateController; emitted: UpdateState[]; opened: string[]; store: { enabled: boolean; seen: boolean; last: number | undefined }; clock: { t: number } }
 function rig(over: { mode?: UpdateMode; enabled?: boolean; configured?: boolean; version?: string; nsis?: () => Promise<NsisDriver>; last?: number } = {}): Rig {
@@ -55,7 +55,7 @@ describe('update check', () => {
     const r = rig();
     const s = await r.c.check();
     expect(s.status).toBe('available');
-    expect(s.info).toMatchObject({ version: '0.2.0', name: 'GGXR Test Kit 0.2.0', notes: ['one', 'two'], canOpenPage: true });
+    expect(s.info).toMatchObject({ version: '0.2.0', name: 'HPDL 0.2.0', notes: ['one', 'two'], canOpenPage: true });
     expect(srv.hits.map((h) => h.url)).toEqual(['/repos/ggtest/ggxr-testkit/releases/latest']);
   });
 
@@ -86,9 +86,9 @@ describe('update check', () => {
   });
 
   it('plainNotes turns GitHub Markdown into plain text', () => {
-    const body = '## New\r\n**Downloads**\r\n- `GGXR-Test-Kit-0.1.0.zip`: portable\r\n* see [the page](https://github.com/x) and _this_\r\nsnake_case_name stays, 2 * 3 * 4 stays\r\n<b>tag</b>';
+    const body = '## New\r\n**Downloads**\r\n- `HPDL-0.1.0.zip`: portable\r\n* see [the page](https://github.com/x) and _this_\r\nsnake_case_name stays, 2 * 3 * 4 stays\r\n<b>tag</b>';
     expect(plainNotes(body)).toEqual([
-      'New', 'Downloads', '- GGXR-Test-Kit-0.1.0.zip: portable', '- see the page and this', 'snake_case_name stays, 2 * 3 * 4 stays', '<b>tag</b>',
+      'New', 'Downloads', '- HPDL-0.1.0.zip: portable', '- see the page and this', 'snake_case_name stays, 2 * 3 * 4 stays', '<b>tag</b>',
     ]);
   });
   it('plainNotes keeps the first 8 lines and drops control characters', () => {

@@ -182,7 +182,7 @@ export function testCfg(server: FakeServer, over: Partial<ResolvedDist> = {}): R
 
 /** A client that only talks to the fake server's origin. */
 export function testHttp(server: FakeServer, idleTimeoutMs?: number): HttpClient {
-  return createHttp({ allow: (u) => u.startsWith(`${server.base}/`), userAgent: 'GGXR-Test-Kit/test', ...(idleTimeoutMs ? { idleTimeoutMs } : {}) });
+  return createHttp({ allow: (u) => u.startsWith(`${server.base}/`), userAgent: 'HPDL/test', ...(idleTimeoutMs ? { idleTimeoutMs } : {}) });
 }
 
 export function releaseOf(pack: BuiltPack, server: FakeServer, tag: string): PackRelease {

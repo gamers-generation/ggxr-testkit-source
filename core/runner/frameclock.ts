@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// GGXR Test Kit — shared frame timing (lead-owned). Motion tests import this; don't fork it.
+// HPDL — shared frame timing (lead-owned). Motion tests import this; don't fork it.
 // Pure stats are DOM-free and unit-tested; startFrameClock wraps requestAnimationFrame.
 
 export interface FrameSample {

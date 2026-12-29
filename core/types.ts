@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// GGXR Test Kit — shared interfaces (owned by the lead; builders must match, not change).
+// HPDL — shared interfaces (owned by the lead; builders must match, not change).
 
 export type TestCategory =
   | 'pixel' | 'clarity' | 'motion' | 'color' | 'hdr' | 'optics' | 'audio' | 'media';

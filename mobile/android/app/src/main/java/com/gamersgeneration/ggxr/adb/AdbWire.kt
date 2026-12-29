@@ -154,7 +154,7 @@ object AdbWire {
      * connection). adbd only compares the public key with its paired keys; the names and dates are fixed, and RSA
      * PKCS#1 v1.5 signing is deterministic, so the same key always gives the same certificate.
      */
-    fun selfSignedCert(kp: KeyPair, commonName: String = "GGXR Test Kit"): X509Certificate {
+    fun selfSignedCert(kp: KeyPair, commonName: String = "HPDL"): X509Certificate {
         val sha256Rsa = Der.seq(Der.oid("1.2.840.113549.1.1.11"), Der.nul())
         val name = Der.seq(Der.set(Der.seq(Der.oid("2.5.4.3"), Der.utf8(commonName))))
         val validity = Der.seq(Der.utcTime("250101000000Z"), Der.utcTime("491231235959Z"))

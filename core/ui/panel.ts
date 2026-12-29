@@ -49,7 +49,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 const flavor = __GGXR_FLAVOR__;
 const flavorLabel = flavor === 'local' ? 'local-media' : flavor; // shown in the UI
-document.title = `GGXR Test Kit, ${flavorLabel} build`;
+document.title = `HPDL, ${flavorLabel} build`;
 hydrateIcons();
 const flavorEl = $('flavor');
 flavorEl.textContent = `${flavorLabel} build`;

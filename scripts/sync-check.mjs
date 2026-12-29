@@ -25,7 +25,7 @@ const [hostDisplay, clientDisplay] = get('displays', '0,1').split(',').map((s) =
 if (!hostDisplay || !clientDisplay) die('--displays needs two values, e.g. 0,1');
 const name = get('name', `${test}-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}`);
 const port = Number(get('port', '47821'));
-const clientKind = get('client', 'app'); // app = a second GGXR app instance; browser = a plain Chromium window on /client
+const clientKind = get('client', 'app'); // app = a second HPDL app instance; browser = a plain Chromium window on /client
 if (clientKind !== 'app' && clientKind !== 'browser') die('--client must be app or browser');
 const demo = args.includes('--demo-state');
 let params = {};

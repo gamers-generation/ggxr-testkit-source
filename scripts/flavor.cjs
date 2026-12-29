@@ -9,7 +9,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const OVERLAY_FILE = path.join(ROOT, 'private', 'flavor.json');
 
-const PUBLIC = Object.freeze({ flavor: 'public', appId: 'tv.gg.ggxr-testkit', productName: 'GGXR Test Kit', packs: ['public'], updates: true });
+const PUBLIC = Object.freeze({ flavor: 'public', appId: 'tv.gg.ggxr-testkit', productName: 'HPDL', packs: ['public'], updates: true });
 
 function hasLocalOverlay(file = OVERLAY_FILE) { return fs.existsSync(file); }
 
