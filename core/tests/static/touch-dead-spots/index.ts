@@ -3,7 +3,7 @@
 import type { TestContext, TestModule } from '../../../types';
 import { cellsLeft, coveragePct, makeGrid, markSegment, type Grid } from '../touch-test/grid';
 import { feedTouches, Touches } from '../touch-test/touches';
-import { mountShell, onAndroid, SWAP_REASON, type Shell } from '../touch-test/shell';
+import { mountShell, type Shell } from '../touch-test/shell';
 
 export const CELL_PX: Readonly<Record<string, number>> = { small: 32, medium: 48, large: 72 };
 export const UNREACHED = '#d9a441';
@@ -114,7 +114,6 @@ export function createDeadSpots(): TestModule & { grid(): Grid | null } {
       clear();
       return true;
     },
-    busy: () => (shell && onAndroid() ? SWAP_REASON : null),
     displayChanged: rebuild,
     closing: save,
     unmount() {

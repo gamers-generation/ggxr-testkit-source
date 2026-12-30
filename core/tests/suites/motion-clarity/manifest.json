@@ -4,7 +4,7 @@
   "category": "motion",
   "flavor": "both",
   "summary": "Judge motion blur and ghosting with moving test objects.",
-  "description": "GG badge pursuit, the ghosting / persistence matrix (flash-gated view), and the pursuit-camera sync track. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "description": "A moving badge, a ghosting check that can flicker (with a warning first), and a track for pursuit cameras. Change view with Tab, the view tabs, or LB and RB on a controller.",
   "views": [
     "pursuit",
     "persistence",

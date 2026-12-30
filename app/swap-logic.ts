@@ -12,6 +12,8 @@ const B = (code: SwapBlockCode, short: string, reason: string): SwapBlock => ({ 
 export const BLOCKS = {
   oneDisplay: B('one-display', 'one display', 'Only one display is connected'),
   noExternal: B('one-display', 'no external display', 'No external display is connected for the tests'),
+  onSecond: B('one-display', 'app on second screen', 'The app is open on the second screen. Open it on the main screen to use both'),
+  outputOff: B('one-display', 'second screen off', 'Tests on the second screen are turned off (Display tab)'),
   mode: B('mode', 'mode pending', 'A display mode change is waiting for Keep or Revert'),
   power: B('power', 'measuring power', 'A power measurement is in progress'),
   quick: B('quick', 'Quick check', 'The Quick check is running on this display'),

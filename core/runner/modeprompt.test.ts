@@ -16,11 +16,11 @@ describe('mode prompt keys', () => {
     expect(modePromptKey(' ')).toBeNull();
   });
   it('controller A keeps, B reverts, the rest is swallowed', () => {
-    expect(modePromptPad(['a'])).toEqual(['keep']);
-    expect(modePromptPad(['b'])).toEqual(['revert']);
+    expect(modePromptPad(['ok'])).toEqual(['keep']);
+    expect(modePromptPad(['back'])).toEqual(['revert']);
     expect(modePromptPad(['y'])).toEqual(['revert']);
     expect(modePromptPad(['left', 'x', 'lb', 'start'])).toEqual([]);
-    expect(modePromptPad(['a', 'b'])).toEqual(['keep', 'revert']);
+    expect(modePromptPad(['ok', 'back'])).toEqual(['keep', 'revert']);
   });
 });
 

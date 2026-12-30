@@ -405,6 +405,13 @@ async function showMyMedia(): Promise<void> {
   box.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 const updatesUi = initUpdates(api, $('about-box'));
+// A newer version found by the check at start shows on the Menu button and in its Updates row.
+api.onUpdatesState?.((s) => {
+  const v = s.info && s.status !== 'current' && s.status !== 'error' ? s.info.version : null;
+  $('updates-line').textContent = v ? `new: ${v}` : '';
+  menuBtn.classList.toggle('has-update', v !== null);
+  menuBtn.title = v ? `Version ${v} is available (Updates)` : '';
+});
 const packs = initPacks(api, $('packs-box'), () => { void refreshMedia(); });
 async function refreshMedia(): Promise<void> { try { renderMedia(await api.mediaInfo()); } catch { /* no media service (shot mode) */ } }
 $('btn-pack-folder').addEventListener('click', () => { void api.pickPackFolder().then(renderMedia); });
@@ -637,8 +644,14 @@ function renderExtra(): void {
   }
 }
 
-const padHintText = (name: (r: 'select' | 'swap') => string): string => 'Controller: A does, Y goes back (remap under Menu, Controller). In this window the D-pad and left stick move the focus; A presses it, B or Y goes back, or A engages a slider or list (left and right change it, A or Y leaves); X adds or removes a favourite (Advanced view); LB and RB switch the view tab; the right stick changes the focused value; Start goes Home; ' + name('select') + ' shows this info; ' + name('swap') + ' swaps displays. In a test: A taps, B next, X previous, Y back, LT alternate view (T), LB and RB view or test, Start test list, ' + name('select') + ' HUD, Select and Start together close. In the players: A plays and pauses, B and X next and previous, either stick seeks (left and right 1 s, up and down 10 s), D-pad left and right seek 1 s, up and down volume. In a Quick check question: A yes, B no, X skip, Y back one question.';
-const KEY_HINTS = 'In the test window: Esc closes, H toggles the HUD (the view name shows there). Touch: swipe to change, long-press with two fingers to close.';
+const padHintText = (name: (r: 'select' | 'swap') => string): string[] => [
+  'Controller, with the default buttons (change them under Menu, Controller):',
+  `In this window: the D-pad and left stick move, A selects, B or Y goes back. LB and RB switch the view tab. The right stick changes the selected value. X adds or removes a favourite in the Advanced view. Start goes Home, ${name('select')} shows this info, ${name('swap')} swaps displays.`,
+  `In a test: A taps, B is next, X is previous, Y goes back. LT does what the T key does. LB and RB change the view or test. Start opens the test list, ${name('select')} shows the HUD, and Select with Start closes the test.`,
+  'In the players: A plays and pauses, B is next, X is previous. Either stick seeks: left and right by 1 second, up and down by 10. The D-pad seeks by 1 second left and right, and changes the volume up and down.',
+  'In a Quick check question: A is yes, B is no, X skips, Y goes back one question.',
+];
+const KEY_HINTS = 'In the test window: Esc closes, H toggles the HUD (which also shows the view name). Touch: swipe to change, long-press with two fingers to close.';
 const VIEW_HINT = 'View (top of Menu): Simple hides favourites, the filming tools, More options, Shootout and LAN sync; Advanced shows them. Search finds the filming tools in both, and a changed option stays on its page.';
 
 /** The (i) panel: full description, keys and controller hints. */
@@ -656,7 +669,7 @@ function renderInfo(): void {
   if (viewsOf(t).length > 1) keys.push('Tab and Shift+Tab: next and previous view');
   if (act.manifest.hotkeys) for (const [k, v] of Object.entries(act.manifest.hotkeys)) if (!k.startsWith('gesture:')) keys.push(`${k}: ${v}`);
   if (keys.length) box.append(line(`Keys: ${keys.join('   ')}`, 'muted small kbd-line'));
-  box.append(line(KEY_HINTS, 'muted small'), line(padHintText((r) => bindingName(gpad.layout, gpad.getSettings().bindings[r])), 'muted small'), line(VIEW_HINT, 'muted small'));
+  box.append(line(KEY_HINTS, 'muted small'), ...padHintText((r) => bindingName(gpad.layout, gpad.getSettings().bindings[r])).map((t) => line(t, 'muted small')), line(VIEW_HINT, 'muted small'));
 }
 
 function setActiveView(id: string, fromHost = false): void {
@@ -948,10 +961,10 @@ function padActivate(): void {
 /** A quick check question on screen: the same answers as in the test window (A yes or pick, B no, X skip, Y back). */
 function quickPad(a: PadAction): boolean {
   if (screenNow !== 'quick' || openDialog() || openMenu() || !quickCheck.remote()) return false;
-  if (a === 'b') quickCheck.answer('n');
+  if (a === 'back') quickCheck.answer('n');
   else if (a === 'x') quickCheck.answer('skip');
   else if (a === 'y') quickCheck.answer('back');
-  else if (a === 'a' && !nav.focused()) quickCheck.answer('y');
+  else if (a === 'ok' && !nav.focused()) quickCheck.answer('y');
   else return false;
   return true;
 }
@@ -960,13 +973,13 @@ function padFrame(t: number): void {
   padRaf = 0;
   if (!gpad.connected) return;
   nav.sync();
-  const f = gpad.poll(t);
+  const f = gpad.poll(t, { menu: true });
   layoutQ.maybeAsk();
   const x = stepRepeat(rsX, f.analog.rx, t); rsX = x.state;
   const y = stepRepeat(rsY, -f.analog.ry, t); rsY = y.state;
   if (scorecard.powerRunning()) {
     // The pattern covers the screens: only stopping works.
-    if (f.actions.some((a) => a === 'b' || a === 'y' || a === 'close')) scorecard.powerCancel();
+    if (f.actions.some((a) => a === 'back' || a === 'y' || a === 'close')) scorecard.powerCancel();
   } else {
     if (x.steps !== 0) nav.move(x.steps > 0 ? 'right' : 'left');
     nav.adjust(y.steps);

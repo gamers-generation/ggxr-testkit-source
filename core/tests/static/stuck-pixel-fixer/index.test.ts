@@ -20,7 +20,7 @@ describe('stuck-pixel-fixer manifest', () => {
   it('requires the flash gate and documents exact codes', () => {
     expect(manifest.needs).toEqual(['flash']);
     expect(manifest.category).toBe('pixel');
-    for (const c of ['(255,0,0)', '(0,255,0)', '(0,0,255)', '(255,255,255)', '(0,0,0)']) expect(manifest.description).toContain(c);
+    for (const c of ['(255,0,0)', '(0,255,0)', '(0,0,255)', '(255,255,255)', '(0,0,0)']) expect(manifest.spec).toContain(c);
     const rate = manifest.params.find((p) => p.key === 'rate')!;
     expect(rate).toMatchObject({ default: 30, max: 60 });
     expect(manifest.params.some((p) => p.key === 'minutes')).toBe(true);

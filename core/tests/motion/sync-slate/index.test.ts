@@ -22,7 +22,7 @@ describe('manifest', () => {
     expect(manifest.category).toBe('motion');
     expect(manifest.needs).toEqual(['audio']);
     expect(manifest.params.map((p) => p.key)).toEqual(['countdownSec', 'label', 'flash', 'beep', 'beepDb', 'holdSec']);
-    expect(manifest.description).toContain('3 flashes per second');
+    expect(manifest.spec).toContain('3 flashes per second');
   });
 });
 

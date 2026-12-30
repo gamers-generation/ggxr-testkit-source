@@ -245,7 +245,7 @@ describe('manifest', () => {
     expect(manifest.category).toBe('motion');
     expect(manifest.needs).toContain('motion');
     expect(manifest.needs).not.toContain('flash');
-    expect(manifest.description).toMatch(/No flash gate/);
+    expect(manifest.spec).toMatch(/No flash gate/);
     expect(manifest.params[0].options.map((o) => o.value)).toEqual(['auto', '60', '120', '144', '240']);
   });
 });

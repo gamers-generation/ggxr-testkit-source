@@ -11,7 +11,7 @@ const K = (key: string) => ({ key }) as KeyboardEvent;
 describe('uniformity', () => {
   it('level codes are exact and documented', () => {
     expect(LEVELS.map(levelCode)).toEqual([13, 26, 51, 128, 191, 255]);
-    for (const c of [13, 26, 51, 128, 191, 255]) expect(manifest.description).toContain(`(${c},${c},${c})`);
+    for (const c of [13, 26, 51, 128, 191, 255]) expect(manifest.spec).toContain(`(${c},${c},${c})`);
     expect(manifest.category).toBe('pixel');
     expect(manifest).not.toHaveProperty('needs');
   });
@@ -77,7 +77,7 @@ describe('mura and burn-in fields (moved into uniformity)', () => {
   ];
   it('each identical grey once, every code documented', () => {
     expect(new Set(FIELDS.map((f) => f.rgb.join(','))).size).toBe(FIELDS.length);
-    for (const [, r, g, b] of WANT) expect(manifest.description).toContain(`(${r},${g},${b})`);
+    for (const [, r, g, b] of WANT) expect(manifest.spec).toContain(`(${r},${g},${b})`);
     expect(manifest.params[0].options!.map((o) => o.value).sort()).toEqual(FIELDS.map((f) => f.value).sort());
   });
   for (const [w, h] of SIZES) {

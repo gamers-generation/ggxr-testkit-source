@@ -59,9 +59,9 @@ const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 
 export const WARNING_TEXT =
-  'HDR is not active on this display.\n\nWindows Settings > System > Display > turn on "Use HDR" for this monitor, ' +
-  'then reopen this test.\n\nPress Enter or tap to play the SDR fallback instead (if this pattern has one). ' +
-  'Left/Right or swipe to change pattern.';
+  'HDR is off on this display.\n\nOn Windows, open Settings > System > Display, turn on "Use HDR" for this monitor, ' +
+  'then open this test again.\n\nPress Enter or tap to play the SDR version, if this pattern has one. ' +
+  'Left/Right or swipe changes the pattern.';
 
 export function createVideoPlayer(cfg: PlayerCfg): TestModule {
   let ctx: TestContext | null = null;
@@ -233,7 +233,7 @@ export function createVideoPlayer(cfg: PlayerCfg): TestModule {
     });
     message = p.message;
     if (cfg.requireHdr && p.hdrOnlyWhileOff) {
-      setWarning(`${WARNING_TEXT.split('\n\n')[0]}\n\nThis pattern has no SDR fallback in the pack.`);
+      setWarning(`${WARNING_TEXT.split('\n\n')[0]}\n\nThis pattern has no SDR version in the pack.`);
       video.removeAttribute('src');
       refreshHud();
       return;

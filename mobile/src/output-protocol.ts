@@ -14,7 +14,7 @@ export interface OutputDisplay { label: string; width: number; height: number; h
 
 // ---- phone -> output ----
 export type ToOutput =
-  | { t: 'run'; testId: string; params: Record<string, unknown>; view?: string; display?: OutputDisplay; viewParams?: Record<string, Record<string, unknown>>; resume?: Record<string, unknown> }
+  | { t: 'run'; testId: string; params: Record<string, unknown>; view?: string; display?: OutputDisplay; viewParams?: Record<string, Record<string, unknown>>; resume?: Record<string, unknown>; /** Number of this run; the output's state messages repeat it. */ run?: number }
   /** Swap displays: ask for the running test as it is now. */
   | { t: 'snapshot' }
   | { t: 'stop' }
@@ -37,7 +37,8 @@ export type FromOutput =
   | { t: 'busy'; block: SwapBlock | null }
   /** The output page is loaded and its test host is ready. Size in device pixels. */
   | { t: 'ready'; w: number; h: number; dpr: number }
-  | { t: 'state'; running: boolean; testId: string | null }
+  /** run: the number of the last run message, so that a state sent before a new test arrived is not taken for its end. */
+  | { t: 'state'; running: boolean; testId: string | null; run?: number }
   | { t: 'log'; event: string; data: unknown; testId: string | null }
   | { t: 'hz'; hz: number }
   /** The test host shows (shown = true) or hides the photosensitivity warning on the external display. */
@@ -87,7 +88,8 @@ export function parseToOutput(raw: unknown): ToOutput | null {
       if (j.display !== undefined) { const d = parseDisplay(j.display); if (!d) return null; display = d; }
       const s = parseSnapshot(j);
       if (!s) return null;
-      return { t: 'run', ...s, ...(display ? { display } : {}) };
+      if (j.run !== undefined && !isNum(j.run)) return null;
+      return { t: 'run', ...s, ...(display ? { display } : {}), ...(j.run !== undefined ? { run: j.run } : {}) };
     }
     case 'snapshot': return { t: 'snapshot' };
     case 'stop': return { t: 'stop' };
@@ -129,7 +131,8 @@ export function parseFromOutput(raw: unknown): FromOutput | null {
     case 'state':
       if (typeof j.running !== 'boolean') return null;
       if (j.testId !== null && !isId(j.testId)) return null;
-      return { t: 'state', running: j.running, testId: j.testId as string | null };
+      if (j.run !== undefined && !isNum(j.run)) return null;
+      return { t: 'state', running: j.running, testId: j.testId as string | null, ...(j.run !== undefined ? { run: j.run } : {}) };
     case 'log':
       if (!isStr(j.event, 80) || j.event === '') return null;
       if (j.testId !== null && !isId(j.testId)) return null;
@@ -145,6 +148,10 @@ export function parseFromOutput(raw: unknown): FromOutput | null {
     default: return null;
   }
 }
+
+/** Does this state message end the run the phone is showing? Only when it is about that run: messages cross, and one sent
+ *  before the output page received a new test says "nothing is running". */
+export const endsRun = (m: Extract<FromOutput, { t: 'state' }>, current: number): boolean => !m.running && m.run === current;
 
 export const encodeMsg = (m: ToOutput | FromOutput): string => JSON.stringify(m);
 

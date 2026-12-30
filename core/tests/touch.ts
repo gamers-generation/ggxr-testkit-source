@@ -23,10 +23,11 @@ export function hasTouch(env: TouchEnv): boolean {
 export const ambientTouchEnv = (): TouchEnv =>
   ({ maxTouchPoints: typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints ?? 0 });
 
-/** Android: the test runs on the handheld's own screen even when the other tests go to an external display. */
+/** Android: the test starts on the handheld's own screen even when the other tests go to an external display. Swap displays
+ *  moves it, for handhelds with two touchscreens. */
 export const runsOnHandheld = (id: string): boolean => TOUCH_IDS.includes(id);
 /** One line for the test page and the launcher. */
-export const ANDROID_TOUCH_NOTE = 'Runs on this device\'s own screen, even with an external display connected.';
+export const ANDROID_TOUCH_NOTE = 'Starts on this screen. Swap displays moves it to a second touchscreen.';
 export const NO_TOUCH_MESSAGE = 'This display has no touchscreen, so the Touchscreen test cannot run on it.';
 
 /**

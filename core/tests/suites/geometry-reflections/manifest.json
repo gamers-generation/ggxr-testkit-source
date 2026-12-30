@@ -4,7 +4,7 @@
   "category": "clarity",
   "flavor": "both",
   "summary": "Check straight lines, colour fringes, reflections and glare.",
-  "description": "Keystone grid, circles and overscan, colour fringing, and bright shapes for ghosts and reflections. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "description": "A grid with circles and overscan marks, colour fringes, and bright shapes for ghosts and glare. Change view with Tab, the view tabs, or LB and RB on a controller.",
   "views": [
     "geometry",
     "reflections"

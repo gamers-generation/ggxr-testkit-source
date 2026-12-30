@@ -31,7 +31,10 @@ export interface TestManifest {
   needs?: TestNeed[];
   params?: ParamSpec[];            // drive the auto-generated settings UI
   flavor?: 'both' | 'local';       // default 'both' ('private' is still read as 'local')
+  /** For the person testing: what it shows, how to use it, what to look for (Info). No code values or API names. */
   description?: string;
+  /** For contributors: the exact geometry, colour codes and logging. Not shown in the app; the unit tests check it. */
+  spec?: string;
   /** One plain sentence under the title (panel). The full description stays under Info. */
   summary?: string;
   hotkeys?: Record<string, string>; // key -> human description

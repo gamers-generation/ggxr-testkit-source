@@ -111,8 +111,8 @@ describe('text-clarity stepping', () => {
   });
   it('manifest documents codes', () => {
     expect(manifest.id).toBe('text-clarity');
-    expect(manifest.description).toContain('#595959');
-    expect(manifest.description).toContain('grayscale');
+    expect(manifest.spec).toContain('#595959');
+    expect(manifest.spec).toContain('grayscale');
     expect(manifest).not.toHaveProperty('needs');
   });
 });

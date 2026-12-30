@@ -16,8 +16,8 @@ export function modePromptKey(key: string): ModeAnswer | null {
 export function modePromptPad(actions: readonly PadAction[]): ModeAnswer[] {
   const out: ModeAnswer[] = [];
   for (const a of actions) {
-    if (a === 'a') out.push('keep');
-    else if (a === 'b' || a === 'y') out.push('revert');
+    if (a === 'ok') out.push('keep');
+    else if (a === 'back' || a === 'y') out.push('revert');
   }
   return out;
 }
@@ -62,7 +62,7 @@ export class ModeOverlay {
       const back = this.el?.querySelector<HTMLButtonElement>('.mp-back');
       if (act === 'left' || act === 'up') keep?.focus();
       else if (act === 'right' || act === 'down') back?.focus();
-      else if (act === 'a' && back && document.activeElement === back) this.answer('revert');
+      else if (act === 'ok' && back && document.activeElement === back) this.answer('revert');
       else for (const m of modePromptPad([act])) this.answer(m);
     }
   }

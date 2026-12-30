@@ -10,7 +10,7 @@ describe('stray-light', () => {
   it('is a shape of Reflections with an inverse choice', () => {
     expect(manifest.params.find((p) => p.key === 'shape')!.options!.map((o) => o.value)).toContain('stray');
     expect(manifest.params.map((p) => p.key)).toEqual(expect.arrayContaining(['inverse', 'width', 'height']));
-    for (const c of ['#ffffff', '#000000']) expect(manifest.description).toContain(c);
+    for (const c of ['#ffffff', '#000000']) expect(manifest.spec).toContain(c);
     expect(manifest).not.toHaveProperty('needs');
   });
   it('box maths clamps, centres and resizes about the centre', () => {

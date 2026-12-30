@@ -1,7 +1,7 @@
 {
   "name": "ggxr-testkit",
   "productName": "HPDL",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "HPDL, Handheld & Portable Display Lab: display and XR-glasses tests",
   "type": "module",

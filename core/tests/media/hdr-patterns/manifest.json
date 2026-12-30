@@ -4,15 +4,16 @@
   "category": "hdr",
   "needs": ["hdr", "pack"],
   "flavor": "both",
-  "description": "Plays the generated HDR10 test patterns (PQ ramp, clipping steps 100 to 10,000 nits, peak windows 1/10/25/50/100%) as 10-bit video, so the pixel values reach the display as encoded. Nothing is drawn over the pattern, and the item name and nit values appear in the HUD only. If Windows HDR is off, a warning screen explains how to turn it on (Settings > System > Display > Use HDR). Enter or tap then plays the SDR fallback if the pattern has one. Without a media pack the screen shows 'No media pack found'. Controller: A plays and pauses, B next, X previous, Y back; either stick seeks (left and right 1 s, up and down 10 s, hold to repeat); D-pad left and right seek 1 s, up and down change the volume. The position shows in the HUD only.",
+  "description": "HDR10 test patterns as 10-bit video: a brightness ramp, clipping steps from 100 to 10,000 nits, and white windows from 1% to 100% of the screen. The pattern name and nit values appear in the HUD, so nothing covers the pattern. If HDR is off, the screen says how to turn it on, and you can play the SDR version when there is one. With a controller: A plays and pauses, B is next, X is previous, Y goes back. Either stick seeks: left and right by 1 second, up and down by 10. The D-pad seeks by 1 second left and right, and changes the volume up and down.",
+  "spec": "Plays the generated HDR10 test patterns (PQ ramp, clipping steps 100 to 10,000 nits, peak windows 1/10/25/50/100%) as 10-bit video, so the pixel values reach the display as encoded. Nothing is drawn over the pattern, and the item name and nit values appear in the HUD only. If Windows HDR is off, a warning screen explains how to turn it on (Settings > System > Display > Use HDR). Enter or tap then plays the SDR fallback if the pattern has one. Without a media pack the screen shows 'No media pack found'. Controller: A plays and pauses, B next, X previous, Y back; either stick seeks (left and right 1 s, up and down 10 s, hold to repeat); D-pad left and right seek 1 s, up and down change the volume. The position shows in the HUD only.",
   "params": [
     { "key": "loop", "advanced": true, "label": "Loop", "type": "boolean", "default": true },
     { "key": "muted", "advanced": true, "label": "Muted", "type": "boolean", "default": true },
     { "key": "volume", "label": "Volume", "type": "number", "default": 0.8, "min": 0, "max": 1, "step": 0.05 }
   ],
   "hotkeys": {
-    "ArrowRight": "Next pattern", "ArrowLeft": "Previous pattern", "Space": "Pause or play (or accept SDR fallback)",
-    "Enter": "Accept SDR fallback when HDR is off", "I": "Toggle HUD info",
-    "gesture:swipe-left": "Next pattern", "gesture:swipe-right": "Previous pattern", "gesture:tap": "Pause or accept SDR fallback"
+    "ArrowRight": "Next pattern", "ArrowLeft": "Previous pattern", "Space": "Pause or play (or accept SDR version)",
+    "Enter": "Accept SDR version when HDR is off", "I": "Toggle HUD info",
+    "gesture:swipe-left": "Next pattern", "gesture:swipe-right": "Previous pattern", "gesture:tap": "Pause or accept SDR version"
   }
 }

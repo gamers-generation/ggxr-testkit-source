@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Android entry. Order matters: ./shim installs window.ggxr when it evaluates, before the test host module runs.
-import { bundledMedia, defaultDescriptor, onPadNav, onShimState, onSwapRequest, onTestLog, onViewChanged, runTest, setDisplayProvider, shimState, stopTest } from './shim';
+import { defaultDescriptor, onPadNav, onShimState, onSwapRequest, onTestLog, onViewChanged, publicMedia, runTest, setDisplayProvider, shimState, stopTest } from './shim';
 import { hostSnapshot, hostSwapBlock, setHintContext, setIdlePadHandler } from '../../core/runner/host';
 import { sharedPad } from '../../core/runner/padinput';
 import { bindingName } from '../../core/runner/padconfig';
@@ -11,6 +11,11 @@ import '../../core/ui/padmode.css';
 import { createPadSettingsView } from '../../core/ui/padsettings';
 import { initMyMedia } from '../../core/ui/mymedia';
 import { myMediaApi } from './my-media';
+import { createUpdates, Dist, PackManager, updatesUnanswered } from './dist';
+import { initPackUi } from './pack-ui';
+import { initUpdates } from '../../core/ui/updates';
+import type { UpdateState } from '../../app/shared';
+import pkg from '../../package.json';
 import { launcherBack, launcherEffects, launcherPage, launcherTestIds, outputActions, StickSender, stepId } from './launcher-pad';
 import { applyView, firstView, readView, saveView, shows, type ViewMode } from '../../core/ui/viewmode';
 import '../../core/ui/viewmode.css';
@@ -32,7 +37,7 @@ import { CATALOG } from '../../core/tests/catalog';
 import { ANDROID_TOUCH_NOTE, runsOnHandheld } from '../../core/tests/touch';
 import { colourReadout } from '../../core/ui/colour-readout';
 import { SecondScreen, USE_OUTPUT_KEY, type OutputStatus } from './second-screen';
-import { encodeMsg, parseFromOutput, stepView, type ToOutput } from './output-protocol';
+import { encodeMsg, endsRun, parseFromOutput, stepView, type ToOutput } from './output-protocol';
 import { initFovPhone } from './fov-phone';
 import { SplMic } from './spl-mic';
 import { renderConnect } from './connect';
@@ -109,6 +114,8 @@ try { useOutput = localStorage.getItem(USE_OUTPUT_KEY) !== 'off'; } catch { /* d
 
 interface OutRun { testId: string; title: string; suite: string[] | null; view?: string; values: Record<string, unknown> }
 let outRun: OutRun | null = null;
+/** Number of the last run message. The output repeats it, so an old "nothing is running" cannot end a test that just started. */
+let runNo = 0;
 
 const outputActive = (): boolean => useOutput && out.showing && outReady;
 /** Swap displays put the tests on this screen although the external display is there. */
@@ -165,7 +172,7 @@ void SecondScreen.addListener('outputMessage', ({ json }) => {
     case 'ready': outReady = true; renderOutPill(); renderDisplay(); renderSwap(); break;
     case 'snapshot': gotSnapshot?.(m.snap); break;
     case 'busy': outBusy = m.block; break;
-    case 'state': if (!m.running && outRun) endOutRun(); break;
+    case 'state': if (outRun && endsRun(m, runNo)) endOutRun(); break;
     case 'log': if (outRun) scores.push(m.event, m.data, m.testId ?? undefined); break;
     case 'hz': outHz = m.hz; if (outRun) renderControl(); break;
     case 'gate': $('pgate').hidden = !m.shown; break;
@@ -185,7 +192,7 @@ function startOutRun(asked: string, askedParams: Record<string, unknown> = {}, a
   if (outRun.suite && !outRun.view) outRun.view = outRun.suite[0];
   sendOut({ t: 'cal', lut: out.display ? calibration.lutFor(displayKey(out.display), isHdrTest(view ?? id)) : null });
   outBusy = null;
-  sendOut({ t: 'run', testId: id, params, ...(view ? { view } : {}), ...(display ? { display } : {}), ...extra });
+  sendOut({ t: 'run', testId: id, params, ...(view ? { view } : {}), ...(display ? { display } : {}), ...extra, run: ++runNo });
   void applyTestMode('output');
   renderControl();
 }
@@ -415,8 +422,26 @@ function outputSnapshot(r: OutRun): Promise<TestSnapshot> {
   });
 }
 
+/** The second screen is there but its test page is not up (just plugged in, or Android closed it): bring it back. */
+async function wakeOutput(): Promise<void> {
+  if (outputActive() || !useOutput || !(out.showing || out.candidates.length)) return;
+  swapping = true;
+  try {
+    if (!out.showing) await showOutput();
+    for (let i = 0; i < 30 && out.showing && !outReady; i++) await new Promise((r) => setTimeout(r, 100));
+  } finally { swapping = false; }
+}
+
+/** Why there is no screen to swap with. */
+function noOutputBlock(): SwapBlock {
+  if (!useOutput && (out.showing || out.candidates.length)) return BLOCKS.outputOff;
+  return modes && !modes.display.isDefault ? BLOCKS.onSecond : BLOCKS.noExternal;
+}
+
 async function swapDisplays(): Promise<void> {
-  if (Date.now() - lastSwapAt < 800) return; // a bouncing button must not swap there and back
+  if (swapping || Date.now() - lastSwapAt < 800) return; // a bouncing button must not swap there and back
+  await wakeOutput();
+  if (!outputActive()) { toast(`Cannot swap displays: ${noOutputBlock().reason}.`, 4000); return; }
   const plan = swapPlan();
   if (!plan.ok) { if (plan.block !== BLOCKS.busy) toast(`Cannot swap displays: ${plan.block.reason}.`, 4000); return; }
   swapping = true;
@@ -432,7 +457,8 @@ async function swapDisplays(): Promise<void> {
       endOutRun(); // files what was measured there, under the external display
       startLocal(snap);
     } else {
-      const snap = hostSnapshot();
+      // Pressed while the test is still loading: start it over there as it was asked for.
+      const snap: TestSnapshot | null = hostSnapshot() ?? (localTestId ? { testId: localTestId, params: {}, ...(localView ? { view: localView } : {}) } : null);
       if (!snap) return;
       if (phoneOnly(snap)) { toast(`Cannot swap displays: ${BLOCKS.localFile.reason}.`, 4000); return; }
       preferPhone = false;
@@ -454,14 +480,14 @@ let floatTimer: ReturnType<typeof setTimeout> | undefined;
 function showSwapFloat(): void {
   const b = $('swap-float');
   clearTimeout(floatTimer);
-  if (!localRunning() || !outputActive() || runsOnHandheld(localTestId ?? '')) { b.hidden = true; return; }
+  if (!localRunning() || !outputActive()) { b.hidden = true; return; }
   const pad = sharedPad(), idx = pad.getSettings().bindings.swap;
   b.textContent = `Swap to external display${idx === null ? '' : ` (${bindingName(pad.layout, idx)})`}`;
   b.hidden = false;
   floatTimer = setTimeout(() => { b.hidden = true; }, 5000);
 }
 function renderSwap(): void {
-  $('swap-top').hidden = !out.showing;
+  $('swap-top').hidden = !(out.showing || (useOutput && out.candidates.length > 0));
   if (!outputActive()) $('swap-float').hidden = true;
 }
 for (const id of ['swap-top', 'swap-float', 'ctl-swap']) $(id).addEventListener('click', () => { void swapDisplays(); });
@@ -574,22 +600,25 @@ function stepOutTest(delta: -1 | 1): void {
   if (next) startTest(next, 'output');
 }
 
+/** The controller drives the test on the external display: no menu, dialog or measurement of this screen is up. */
+const outputHasPad = (): boolean => !!outRun && !keepRun && $('fovmodal').hidden && $('pgate').hidden && !power.running();
+
 /** Controller frames while no test runs on this screen: the launcher, a dialog, or a test on the external display. */
 setIdlePadHandler({
   pollOpts: () => {
     const media = !!outRun && outMode() !== 'test' && !keepRun;
-    return { sticksAsDirs: !media, media };
+    return { sticksAsDirs: !media, media, menu: !outputHasPad() };
   },
   frame(f, t) {
     const acts = f.actions;
-    const stopKey = acts.some((a) => a === 'b' || a === 'y' || a === 'close');
+    const stopKey = acts.some((a) => a === 'back' || a === 'y' || a === 'close');
     nav.sync();
     layoutQ.maybeAsk();
     if (layoutQ.el()) return; // the question takes the next button itself
     if (power.running()) { if (stopKey) power.cancel(); return; } // the pattern covers the launcher
     // Dialogs first. The flash gate can only be cancelled (never passed) here.
     if (!$('pgate').hidden) { if (stopKey) $('pgate-cancel').click(); return; }
-    if (!keepRun && $('fovmodal').hidden && outRun) {
+    if (outRun && outputHasPad()) {
       const msg = stick.next(f.analog, t);
       if (msg) sendOut(msg);
       const st = outRun;
@@ -642,12 +671,15 @@ function renderTests(): void {
     root.append(h('h2', {}, group.title));
     const g = h('div', { cls: 'grid' });
     for (const e of list) {
+      const first = !root.querySelector('.tile') && !g.childElementCount; // the controller starts on a test, not on the update line
       const notes: string[] = [];
       if (isSuite(e)) notes.push(`${e.manifest.views?.length ?? 0} views`);
       if (e.manifest.needs?.includes('flash')) notes.push('flashing, warning first');
       if (e.manifest.needs?.includes('pack')) notes.push('uses media');
-      if (runsOnHandheld(e.manifest.id)) notes.push(ANDROID_TOUCH_NOTE);
-      g.append(tile(e.manifest.id, e.manifest.title, notes.join(', ')));
+      const where = runsOnHandheld(e.manifest.id) ? ANDROID_TOUCH_NOTE : '';
+      const t = tile(e.manifest.id, e.manifest.title, [notes.join(', '), where].filter(Boolean).join('. '));
+      if (first) t.setAttribute('data-pad-default', '');
+      g.append(t);
     }
     root.append(g);
   }
@@ -902,16 +934,32 @@ function renderScores(): void {
 // ---- Media tab -------------------------------------------------------------------------------------------------------
 async function renderMedia(): Promise<void> {
   const root = $('tab-media');
-  root.replaceChildren();
-  const items = await bundledMedia();
-  root.append(h('h2', {}, `Built in (${items.length})`));
-  root.append(h('p', { cls: 'm' }, 'A small public set: HDR patterns, cadence clips, audio signals and short music. The full public pack is too big for the APK.'));
-  root.append(mediaList(items));
+  const items = await publicMedia();
+  root.replaceChildren(packBox);
+  packUi.render();
   root.append(h('h2', {}, 'My media'), h('div', { cls: 'row' },
     button('Play my videos', () => startTest('movie-player', undefined, { filter: 'own' }), 'btn alt'),
     button('Play my music', () => startTest('music-player', undefined, { filter: 'own' }), 'btn alt')), myMediaBox);
+  root.append(h('h2', {}, `Public clips and music (${items.length})`), mediaList(items));
   void myMedia.refresh();
 }
+
+// The public media pack: downloaded from GitHub when the user asks for it.
+const packBox = h('div', { id: 'pack-box' });
+let packItemsShown = '';
+const pack = new PackManager({
+  native: Dist,
+  storage: { setItem: (k, v) => localStorage.setItem(k, v), removeItem: (k) => localStorage.removeItem(k) },
+  origin: () => location.origin,
+  readJson: async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<unknown>; },
+  changed: (v) => {
+    packUi.render();
+    // Another pack than the list below was drawn with: draw it again.
+    const now = v.installed ? `${v.installed.version}|${v.installed.items}` : '';
+    if (now !== packItemsShown) { packItemsShown = now; void renderMedia(); }
+  },
+});
+const packUi = initPackUi(packBox, pack, (t) => window.confirm(t));
 
 // Built once, so a running copy keeps its progress bar while the tabs change.
 const myMediaBox = h('div');
@@ -923,19 +971,49 @@ function mediaList(items: readonly MediaItem[]): HTMLElement {
   return ul;
 }
 
+// ---- Updates (More tab, and a line on the Tests tab) --------------------------------------------------------------------
+const updateListeners = new Set<(s: UpdateState) => void>();
+const updates = createUpdates(Dist, localStorage, pkg.version, (s) => { for (const f of updateListeners) f(s); renderUpdateBar(s); });
+const updatesUi = initUpdates({
+  updatesState: async () => updates.state(),
+  updatesSetEnabled: async (on) => updates.setEnabled(on),
+  updatesCheck: () => updates.check(),
+  updatesDownload: async () => updates.state(),
+  updatesInstall: () => undefined,
+  updatesOpenPage: async () => updates.openPage(),
+  onUpdatesState: (cb) => { updateListeners.add(cb); return () => { updateListeners.delete(cb); }; },
+}, $('tab-updates'));
+
+/** Top of the Tests tab: asks once about the check at start, and later says when there is a newer version. */
+function renderUpdateBar(s: UpdateState): void {
+  const bar = $('update-bar');
+  if (s.info && s.status === 'available') {
+    bar.replaceChildren(h('span', {}, `Version ${s.info.version} is available.`), button('Open release page', () => { updates.openPage(); }, 'btn'));
+  } else if (updatesUnanswered(localStorage)) {
+    bar.replaceChildren(
+      h('span', {}, 'Look for a new version when the app starts? It asks GitHub (api.github.com) and uploads nothing.'),
+      button('Yes', () => { updates.setEnabled(true); void updates.check(); }, 'btn'),
+      button('No', () => { updates.setEnabled(false); }, 'btn alt'));
+  } else { bar.replaceChildren(); bar.hidden = true; return; }
+  bar.hidden = false;
+}
+
 // ---- About tab -------------------------------------------------------------------------------------------------------
 function renderAbout(): void {
   const root = $('tab-about');
   root.replaceChildren(
     h('h2', {}, 'Handheld & Portable Display Lab for Android (preview)'),
     h('p', { cls: 'm' }, 'HPDL for short. Called GGXR Test Kit up to version 0.2.0.'),
-    h('p', { cls: 'm' }, 'The same test patterns, motion, media and audio tests as the desktop app, in landscape with the screen kept on. With USB-C glasses or a monitor connected, tests run full screen on it and this screen is the control panel.'),
+    h('p', { cls: 'm' }, 'The same pattern, motion, media and audio tests as the Windows app. Connect USB-C glasses or a monitor and the tests run there, with this screen as the control panel.'),
     h('h2', {}, 'Permissions'),
-    h('p', { cls: 'm' }, 'Camera: only when you take a FOV photo or scan a QR code. Microphone: only when you start the loudness meter. Network: only for Connect to PC, on your local network, and for the display helper, which connects to this phone itself (127.0.0.1) through Wireless debugging.'),
+    h('p', { cls: 'm' }, 'Camera: used when you take a FOV photo or scan a QR code.'),
+    h('p', { cls: 'm' }, 'Microphone: used when you start the loudness meter.'),
+    h('p', { cls: 'm' }, 'Internet: GitHub, for update checks and the public media pack, and only after you turn on or press one of them.'),
+    h('p', { cls: 'm' }, 'Local network: your PC, when you use Connect to PC. The display helper connects to this device only (127.0.0.1).'),
     h('h2', {}, 'Not available on Android'),
     h('ul', { cls: 'entries' },
       h('li', {}, h('span', { cls: 's' }, 'Full EDID (primaries, reported size). Maker, model and year show in External display on Android 12 and newer.')),
-      h('li', {}, h('span', { cls: 's' }, 'Quick check, playlists, being a LAN sync host, pack downloads and app updates (desktop panel features)'))),
+      h('li', {}, h('span', { cls: 's' }, 'Quick check, playlists and hosting LAN sync. These need the Windows app.'))),
   );
 }
 
@@ -970,6 +1048,10 @@ renderAbout();
 renderMeasure();
 renderConnect($('tab-connect'));
 void renderMedia();
+void pack.refresh();
+void updatesUi.refresh();
+renderUpdateBar(updates.state());
+setTimeout(() => { void updates.autoCheck(); }, 4000);
 void refreshModes();
 void DisplayModes.addListener('displaysChanged', (e) => { displays = e.displays; renderDisplay(); if (!$('page-results').hidden && !power.running()) renderScores(); if (extOpen) ext.render(); }).catch(() => undefined);
 void SecondScreen.status().then(applyOutStatus).catch(() => undefined);

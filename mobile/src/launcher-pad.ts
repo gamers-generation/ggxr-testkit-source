@@ -23,8 +23,8 @@ export function launcherEffects(actions: readonly PadAction[]): LauncherEffect[]
   for (const a of actions) {
     switch (a) {
       case 'up': case 'down': case 'left': case 'right': out.push({ kind: 'focus', dir: a }); break;
-      case 'a': out.push({ kind: 'activate' }); break;
-      case 'b': case 'y': out.push({ kind: 'back' }); break;
+      case 'ok': out.push({ kind: 'activate' }); break;
+      case 'back': case 'y': out.push({ kind: 'back' }); break;
       case 'swap': out.push({ kind: 'swap' }); break;
       case 'lb': out.push({ kind: 'tab', delta: -1 }); break;
       case 'rb': out.push({ kind: 'tab', delta: 1 }); break;

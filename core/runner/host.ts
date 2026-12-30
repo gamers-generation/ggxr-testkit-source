@@ -369,7 +369,7 @@ function pollPad(t: number): void {
   padLastT = t;
   const mod = current?.module;
   const idleNow = !current && idlePad !== null;
-  const f = pad.poll(t, idleNow ? idlePad!.pollOpts() : { sticksAsDirs: !mod?.pad, media: padModeOf(current?.entry.manifest.id) !== 'test' });
+  const f = pad.poll(t, idleNow ? idlePad!.pollOpts() : { sticksAsDirs: !mod?.pad, media: padModeOf(current?.entry.manifest.id) !== 'test', menu: modeOverlay.active || gateResolve !== null });
   const a = f.analog;
   const moving = a.lx !== 0 || a.ly !== 0 || a.rx !== 0 || a.ry !== 0;
   if (f.actions.length > 0 || moving) padHints.nudge(t);

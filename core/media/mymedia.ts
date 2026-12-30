@@ -54,7 +54,7 @@ export function refuseReason(name: string, bytes: number, used: number, free: nu
 export const SUPPORTED = Object.keys(OWN_EXTENSIONS).map((e) => e.slice(1)).join(', ');
 export const HDR_ADVICE = 'For HDR use 10-bit HEVC or AV1 with the PQ transfer. SDR H.264 plays everywhere.';
 export const RIGHTS_NOTE = 'Only add files you have the right to use.';
-export const PRIVACY_NOTE = `${MY_MEDIA} files stay on this device: they are never uploaded, sent over the network or put into packs. LAN sync sends only their titles, and each device needs its own copy.`;
+export const PRIVACY_NOTE = `${MY_MEDIA} files stay on this device and are never uploaded. LAN sync sends only their titles, so each device needs its own copy.`;
 
 export function readmeText(where: string, limits: Limits): string {
   return [
@@ -64,8 +64,7 @@ export function readmeText(where: string, limits: Limits): string {
     'Put videos in video\\ and music in music\\, then press Rescan in the app (Media > My media).',
     '"Add files" in the app copies files here for you.',
     '',
-    `Formats: ${SUPPORTED}. Whether a codec plays depends on this device; the app says when one does not.`,
-    'Nothing is converted.',
+    `Formats: ${SUPPORTED}. Files are played as they are, not converted. The app tells you when this device cannot play one.`,
     `Limits for "Add files": ${limitText(limits)} "Add a media folder" reads files where they are, with no limit.`,
     HDR_ADVICE,
     PRIVACY_NOTE,
@@ -108,6 +107,16 @@ export interface MyMediaState {
   usedBytes: number;
   limits: Limits;
   entries: MyMediaEntry[];
+}
+/** What Rescan found, in words: without this an unchanged list looks as if the button did nothing. */
+export function rescanText(before: readonly Pick<MyMediaEntry, 'id'>[], after: readonly Pick<MyMediaEntry, 'id'>[]): string {
+  const had = new Set(before.map((e) => e.id));
+  const has = new Set(after.map((e) => e.id));
+  const added = after.filter((e) => !had.has(e.id)).length;
+  const gone = before.filter((e) => !has.has(e.id)).length;
+  const files = (n: number): string => `${n} file${n === 1 ? '' : 's'}`;
+  const what = [added ? `${files(added)} added` : '', gone ? `${files(gone)} no longer there` : ''].filter(Boolean).join(', ');
+  return `Rescan done: ${what || 'nothing new'}. ${files(after.length)} in ${MY_MEDIA}.`;
 }
 export interface CopyProgress { name: string; done: number; total: number; index: number; count: number }
 export interface AddResult { added: string[]; errors: string[]; cancelled: boolean }

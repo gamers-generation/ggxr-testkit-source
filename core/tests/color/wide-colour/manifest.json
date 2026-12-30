@@ -3,5 +3,6 @@
   "title": "Wide colour",
   "category": "color",
   "flavor": "both",
-  "description": "Three side-by-side red swatches show whether the display and pipeline can show a wider gamut: sRGB red #ff0000 (255,0,0), CSS color(display-p3 1 0 0), CSS color(rec2020 1 0 0). If the three look identical, the output is limited to sRGB or the OS is clamping. It is a viewer and NOT a measurement. There is no flashing, only text and swatches."
+  "description": "Three red swatches: sRGB, Display P3 and Rec.2020. If they all look the same, the picture is limited to sRGB somewhere between the app and the display. This is a visual check, not a measurement.",
+  "spec": "Three side-by-side red swatches show whether the display and pipeline can show a wider gamut: sRGB red #ff0000 (255,0,0), CSS color(display-p3 1 0 0), CSS color(rec2020 1 0 0). If the three look identical, the output is limited to sRGB or the OS is clamping. It is a viewer and NOT a measurement. There is no flashing, only text and swatches."
 }

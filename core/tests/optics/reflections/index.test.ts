@@ -20,8 +20,8 @@ describe('reflections manifest', () => {
   it('is an optics test with documented codes and no flash need', () => {
     expect(manifest.id).toBe('reflections');
     expect(manifest.category).toBe('optics');
-    expect(manifest.description).toContain('#000000');
-    expect(manifest.description).toContain('#ffffff');
+    expect(manifest.spec).toContain('#000000');
+    expect(manifest.spec).toContain('#ffffff');
     expect(manifest).not.toHaveProperty('needs');
     expect(typeof mod.mount).toBe('function');
     expect(mod.gesture?.('swipe-left')).toBeTypeOf('boolean');

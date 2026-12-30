@@ -16,7 +16,7 @@ const WHITE: RGB3 = [255, 255, 255];
 describe('dead-pixel-hunt manifest and helpers', () => {
   it('documents codes and is not flashing', () => {
     for (const c of ['(255,0,0)', '(0,255,0)', '(0,0,255)', '(0,255,255)', '(255,0,255)', '(255,255,0)', '(255,255,255)', '(0,0,0)']) {
-      expect(manifest.description).toContain(c);
+      expect(manifest.spec).toContain(c);
     }
     expect(manifest).not.toHaveProperty('needs');
     expect(manifest.category).toBe('pixel');
@@ -189,7 +189,7 @@ describe('solid colour (loupe off)', () => {
   it('manifest: any colour, loupe off by default', () => {
     expect(manifest.params[0]).toMatchObject({ key: 'color', type: 'color', default: '#ffffff' });
     expect(manifest.params[1]).toMatchObject({ key: 'loupe', type: 'boolean', default: false });
-    for (const p of PRESETS) expect(manifest.description).toContain(p.hex);
+    for (const p of PRESETS) expect(manifest.spec).toContain(p.hex);
   });
   for (const [w, h] of [[1920, 1080], [3840, 2160]] as const) {
     it(`${w}x${h}: every pixel is the exact code, saved marks are not drawn`, () => {

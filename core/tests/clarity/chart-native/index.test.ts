@@ -144,7 +144,7 @@ describe('manifest', () => {
   it('documents exact codes and has no flash need', () => {
     expect(manifest.id).toBe('chart-native');
     for (const s of ['(255,0,0)', '(128,128,128)', '255,230,204,179,153,128,102,77,51,26,0', '#ffffff', '#000000', 'gg_badge.png']) {
-      expect(manifest.description).toContain(s);
+      expect(manifest.spec).toContain(s);
     }
     expect(manifest).not.toHaveProperty('needs');
   });

@@ -4,7 +4,7 @@
   "category": "audio",
   "flavor": "both",
   "summary": "Listen to music and test signals, and log speaker loudness.",
-  "description": "Music for speaker listening, live test signals, and the SPL log. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "description": "Music for listening, test tones, and a log for sound level readings. Change view with Tab, the view tabs, or LB and RB on a controller.",
   "views": [
     "music-player",
     "audio-signals",

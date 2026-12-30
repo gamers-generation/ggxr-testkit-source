@@ -5,7 +5,7 @@ import type { GgxrApi, PackSettings } from '../../app/shared';
 import { btn, h } from './dom';
 import { icon, type IconName } from './icons';
 
-export const NOTICE = 'The app will contact GitHub (api.github.com, github.com and release-assets.githubusercontent.com) to list and download packs. It sends nothing else.';
+export const NOTICE = 'The app will connect to GitHub (api.github.com, github.com and release-assets.githubusercontent.com) to list and download packs. It uploads nothing.';
 
 export const fmtSize = (n: number): string => (n >= 1e9 ? `${(n / 1e9).toFixed(2)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(0, Math.round(n / 1e3))} kB`);
 export const fmtSpeed = (n: number): string => `${(n / 1e6).toFixed(1)} MB/s`;
@@ -97,7 +97,7 @@ export function initPacks(api: GgxrApi, root: HTMLElement, onMediaChanged: () =>
 
     const meta = h('div', 'pack-meta');
     if (s.installed) {
-      meta.append(h('span', 'mono', `v${s.installed.version}`), h('span', 'mono', fmtSize(s.installed.bytes)), h('span', '', SOURCE_TEXT[s.installed.source]));
+      meta.append(...(s.installed.version === 'unknown' ? [] : [h('span', 'mono', `v${s.installed.version}`)]), h('span', 'mono', fmtSize(s.installed.bytes)), h('span', '', SOURCE_TEXT[s.installed.source]));
     } else meta.append(h('span', '', 'Not installed'));
     el.append(meta);
     if (s.available && (!s.installed || s.state === 'update')) {

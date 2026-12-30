@@ -3,7 +3,7 @@
 // device plays it, and the help text. Used by the desktop Media popover and the Android Media tab.
 import './mymedia.css';
 import {
-  fmtSize, HDR_ADVICE, limitText, MY_MEDIA, PRIVACY_NOTE, RIGHTS_NOTE, SUPPORTED,
+  fmtSize, HDR_ADVICE, limitText, MY_MEDIA, PRIVACY_NOTE, rescanText, RIGHTS_NOTE, SUPPORTED,
   type CopyProgress, type MyMediaApi, type MyMediaEntry, type MyMediaState,
 } from '../media/mymedia';
 import { checkPlayable, describeProbe, pageDecodeEnv } from '../media/playability';
@@ -28,9 +28,9 @@ function helpBlock(state: MyMediaState): HTMLElement {
   d.hidden = true;
   const lines = [
     state.dir
-      ? `The folder: ${state.dir} (video\\ and music\\). Press "Add files" to copy files in, or drop them there and press "Rescan". "Remove" deletes the file after you confirm.`
-      : 'The files live in this app\'s private storage (my-media/video and my-media/music), which other apps and file managers can\'t open. Press "Add files" to copy them in; they stay after a restart and go when the app is uninstalled. "Remove" deletes after you confirm.',
-    `Formats: ${SUPPORTED}. The codec inside decides whether this device plays a file; nothing is converted.`,
+      ? `Your files are in ${state.dir}, in the video and music folders. "Add files" copies files in for you. If you copy files there yourself, press "Rescan" to list them. "Remove" asks first, then deletes the file.`
+      : '"Add files" copies files into the app\'s own storage, which other apps and file managers cannot open. Uninstalling the app deletes them. "Remove" asks first, then deletes the copy in the app.',
+    `Formats: ${SUPPORTED}. Files are played as they are, not converted, so some may not play on this device.`,
     `${limitText(state.limits)}${state.dir ? ' Files you drop into the folder yourself, and folders added below, have no limit.' : ''}`,
     HDR_ADVICE,
     PRIVACY_NOTE,
@@ -45,6 +45,7 @@ export function initMyMedia(api: MyMediaApi, root: HTMLElement, changed: () => v
   let busy = false;
   let helpOpen = false;
   let messages: string[] = [];
+  let notice = '';
   const env = pageDecodeEnv();
   root.classList.add('mm');
 
@@ -83,19 +84,23 @@ export function initMyMedia(api: MyMediaApi, root: HTMLElement, changed: () => v
     q.setAttribute('aria-expanded', String(helpOpen));
 
     const add = button('Add files', () => { void addFiles(); });
-    const rescan = button('Rescan', () => { void api.myMediaRescan().then((n) => { state = n; messages = []; render(); changed(); }); });
+    const rescan = button('Rescan', () => { void doRescan(); });
+    rescan.classList.add('mm-rescan');
     add.disabled = busy;
     rescan.disabled = busy;
     const bar2 = el('div', 'mm-buttons');
     bar2.append(add);
     if (api.myMediaOpenFolder && s.dir) bar2.append(button('Open folder', () => api.myMediaOpenFolder?.()));
-    bar2.append(rescan, q);
+    // Only where the user can put files in the folder themselves. On Android "Add files" is the only way in.
+    if (s.dir) bar2.append(rescan);
+    bar2.append(q);
 
     const out: HTMLElement[] = [
       bar2,
       el('p', 'mm-muted', `${limitText(s.limits)} In use: ${fmtSize(s.usedBytes)}.${s.dir ? '' : ` Files are kept in the app's own storage, so there is no folder to open.`}`),
       help, progress,
     ];
+    if (notice) { const n = el('p', 'mm-verdict', notice); n.setAttribute('role', 'status'); out.push(n); }
     for (const m of messages) out.push(el('p', 'mm-verdict mm-bad', m));
     if (s.entries.length === 0) out.push(el('p', 'mm-muted', `Nothing in ${MY_MEDIA} yet. ${RIGHTS_NOTE}`));
     else {
@@ -106,8 +111,29 @@ export function initMyMedia(api: MyMediaApi, root: HTMLElement, changed: () => v
     root.replaceChildren(...out);
   }
 
+  async function doRescan(): Promise<void> {
+    const before = state?.entries ?? [];
+    busy = true;
+    messages = [];
+    notice = 'Rescanning...';
+    render();
+    try {
+      const n = await api.myMediaRescan();
+      state = n;
+      notice = rescanText(before, n.entries);
+    } catch (err) {
+      notice = '';
+      messages = [`Rescan failed: ${String(err instanceof Error ? err.message : err)}`];
+    }
+    busy = false;
+    render();
+    root.querySelector<HTMLElement>('.mm-rescan')?.focus({ preventScroll: true }); // redrawn: keep the controller's place
+    changed();
+  }
+
   async function addFiles(): Promise<void> {
     busy = true;
+    notice = '';
     messages = [];
     render();
     try {

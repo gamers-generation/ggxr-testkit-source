@@ -239,7 +239,7 @@ describe('manifest', () => {
     expect(manifest.category).toBe('motion');
     expect(manifest.needs).toContain('motion');
     expect(manifest.needs).not.toContain('flash');
-    expect(manifest.description).toMatch(/NO browser API for VRR state/);
-    expect(manifest.description).toMatch(/not hidden/);
+    expect(manifest.spec).toMatch(/NO browser API for VRR state/);
+    expect(manifest.spec).toMatch(/not hidden/);
   });
 });

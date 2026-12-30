@@ -66,6 +66,7 @@ export function createMyMedia({ native, origin, storage, confirm }: Deps): MyMed
   }
 
   return {
+    // No Rescan button here: nothing but the picker can put files in this folder.
     myMediaState: state,
     myMediaRescan: state,
     myMediaAdd: () => native.pick(),

@@ -4,7 +4,7 @@
   "category": "motion",
   "flavor": "both",
   "summary": "Check the real refresh rate, skipped frames and judder.",
-  "description": "Measured refresh rate, the frame-skip grid for filming, 24p cadence and the VRR sweep. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "description": "The refresh rate meter, the frame-skip grid, 24p judder and the VRR sweep. Change view with Tab, the view tabs, or LB and RB on a controller.",
   "views": [
     "refresh-meter",
     "frame-skip-grid",

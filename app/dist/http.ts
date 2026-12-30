@@ -7,15 +7,9 @@ import https from 'node:https';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
 import { MAX_REDIRECTS } from './allowlist';
+import { DistError, type DistErrorKind, type JsonClient } from './errors';
 
-export type DistErrorKind = 'blocked' | 'http' | 'network' | 'timeout' | 'aborted' | 'invalid';
-
-export class DistError extends Error {
-  constructor(message: string, readonly kind: DistErrorKind, readonly status?: number) {
-    super(message);
-    this.name = 'DistError';
-  }
-}
+export { DistError, type DistErrorKind };
 
 export const isAbort = (e: unknown): boolean => e instanceof DistError && e.kind === 'aborted';
 
@@ -35,8 +29,7 @@ export interface DownloadOptions {
   expectedSize?: number;
 }
 
-export interface HttpClient {
-  getJson(url: string, opts?: { signal?: AbortSignal }): Promise<unknown>;
+export interface HttpClient extends JsonClient {
   /** Download to `dest`, resuming from its current size. Resolves with the final size of the file. */
   download(url: string, dest: string, opts?: DownloadOptions): Promise<{ size: number }>;
 }

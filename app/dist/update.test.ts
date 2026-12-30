@@ -99,9 +99,9 @@ describe('update check', () => {
     expect(plainNotes('x'.repeat(500))[0].length).toBe(240);
   });
 
-  it('throttles the start-up check to once per 24 h, a manual check always goes', async () => {
+  it('throttles the start-up check to once per 24 h, while up to date, a manual check always goes', async () => {
     srv.latest = rel();
-    const r = rig();
+    const r = rig({ version: '0.2.0' });
     await r.c.autoCheck();
     expect(srv.hits.length).toBe(1);
     expect(r.store.last).toBe(r.clock.t);
@@ -116,6 +116,16 @@ describe('update check', () => {
     expect(dueForAutoCheck(undefined, 5)).toBe(true);
     expect(dueForAutoCheck(10, 5)).toBe(true); // a clock set back never blocks checks
     expect(dueForAutoCheck(5, 5 + CHECK_INTERVAL_MS - 1)).toBe(false);
+  });
+
+  it('a found version or a failed check is looked at again at the next start', async () => {
+    srv.latest = rel();
+    const r = rig();
+    expect((await r.c.autoCheck()).status).toBe('available');
+    expect(dueForAutoCheck(r.store.last, r.clock.t)).toBe(true);
+    srv.latest = {};
+    expect((await r.c.autoCheck()).status).toBe('error');
+    expect(dueForAutoCheck(r.store.last, r.clock.t)).toBe(true);
   });
 
   it('opens only a validated release page, and never one the renderer supplies', async () => {

@@ -2,7 +2,7 @@
 // What both Touchscreen views share: a device-pixel canvas, the status box, the movable hold-to-close button, the plain
 // message for a display without touch, and the Android edge-swipe request.
 import type { TestContext } from '../../../types';
-import { ANDROID_TOUCH_NOTE, NO_TOUCH_MESSAGE } from '../../touch';
+import { NO_TOUCH_MESSAGE } from '../../touch';
 
 export const HOLD_MS = 1000;
 /** A finger that moves this far on Close is moving the button, not holding it. */
@@ -26,8 +26,9 @@ export interface Shell {
 interface Native { isNativePlatform?(): boolean; Plugins?: { DisplayModes?: { setEdgeExclusion?(o: { on: boolean }): Promise<unknown> } } }
 const win = (): { Capacitor?: Native; GGXROutput?: unknown } => window as unknown as { Capacitor?: Native; GGXROutput?: unknown };
 export const onAndroid = (): boolean => !!win().Capacitor?.isNativePlatform?.();
-/** Swap displays is refused on Android: the other screen has no touch. */
-export const SWAP_REASON = 'The Touchscreen test runs on this screen only';
+/** On an Android second screen: Android does not say whether it has touch. */
+export const SECOND_SCREEN_HINT = 'If nothing happens when you touch this screen, it has no touchscreen: swap displays or go back.';
+export const onSecondScreen = (): boolean => !!win().GGXROutput;
 function edgeExclusion(on: boolean): void {
   if (!onAndroid()) return;
   try { void win().Capacitor?.Plugins?.DisplayModes?.setEdgeExclusion?.({ on })?.catch(() => undefined); } catch { /* older shell */ }
@@ -85,7 +86,7 @@ export function mountShell(root: HTMLElement, ctx: TestContext): { shell: Shell 
   const button = closeButton(() => ctx.close?.());
   if (ctx.display.touch === false) {
     const msg = make('div', 'touch-message', 'position:fixed;left:8%;right:8%;top:40%;text-align:center;color:#eceef2;font:400 24px/1.5 system-ui,sans-serif;white-space:pre-line');
-    msg.textContent = `${NO_TOUCH_MESSAGE}\n${win().GGXROutput ? ANDROID_TOUCH_NOTE : 'Press Esc, or Y on a controller, to go back.'}`;
+    msg.textContent = `${NO_TOUCH_MESSAGE}\nPress Esc, or Y on a controller, to go back.`;
     root.appendChild(msg);
     root.appendChild(button.el);
     return { shell: null, remove: () => { button.stop(); msg.remove(); button.el.remove(); } };
@@ -102,8 +103,14 @@ export function mountShell(root: HTMLElement, ctx: TestContext): { shell: Shell 
   root.appendChild(canvas);
   root.appendChild(status);
   root.appendChild(button.el);
+  const hint = onSecondScreen() ? make('div', 'touch-hint', 'position:fixed;left:8%;right:8%;top:40%;z-index:4;pointer-events:none;text-align:center;color:#eceef2;font:400 18px/1.5 system-ui,sans-serif') : null;
+  if (hint) {
+    hint.textContent = SECOND_SCREEN_HINT;
+    root.appendChild(hint);
+    window.addEventListener('pointerdown', () => hint.remove(), { once: true, capture: true });
+  }
   edgeExclusion(true);
-  const remove = (): void => { button.stop(); edgeExclusion(false); canvas.remove(); status.remove(); button.el.remove(); };
+  const remove = (): void => { button.stop(); edgeExclusion(false); canvas.remove(); status.remove(); hint?.remove(); button.el.remove(); };
   return {
     remove,
     shell: {

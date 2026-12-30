@@ -30,6 +30,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(SystemDisplayPlugin::class.java)
         registerPlugin(PowerPlugin::class.java)
         registerPlugin(MyMediaPlugin::class.java)
+        registerPlugin(DistPlugin::class.java)
         super.onCreate(savedInstanceState)
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

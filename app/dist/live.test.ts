@@ -42,9 +42,9 @@ describe.skipIf(!LIVE)('live GitHub releases', () => {
     for (const h of hosts) expect(isAllowedUrl(`https://${h}/`, null)).toBe(true);
   }, 60_000);
 
-  it('reports 0.1.0 as up to date', async () => {
+  it('reports the newest version as up to date, and an old one as outdated', async () => {
     hops.length = 0;
-    expect(await fetchLatest(http, cfg, '0.1.0')).toBe('current');
+    expect(await fetchLatest(http, cfg, '99.0.0')).toBe('current');
     console.log(`[live] update check hops ${hops.map(host).join(' -> ')}`);
     const older = await fetchLatest(http, cfg, '0.0.9');
     expect(older).not.toBe('current');

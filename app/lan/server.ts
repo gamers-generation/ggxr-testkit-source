@@ -187,7 +187,7 @@ export class LanServer extends EventEmitter {
       this.page(res, req, 429, 'Locked', `<h1>Too many wrong PINs</h1><p class="m">Try again in ${locked} s.</p>`, { 'Retry-After': String(locked) });
       return;
     }
-    this.page(res, req, 401, 'HPDL LAN sync', `<h1>HPDL: enter the PIN</h1><form method="post" action="/pair"><input name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autofocus><button type="submit">Connect</button></form><p class="m">The 6-digit PIN is shown in the GGXR control panel (LAN sync).</p>`);
+    this.page(res, req, 401, 'HPDL LAN sync', `<h1>HPDL: enter the PIN</h1><form method="post" action="/pair"><input name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autofocus><button type="submit">Connect</button></form><p class="m">The 6-digit PIN is in the HPDL app on the PC, under LAN sync.</p>`);
   }
 
   private async readBody(req: http.IncomingMessage, max = 2048): Promise<string | null> {

@@ -236,12 +236,35 @@ describe('testEffects', () => {
 
 describe('panelEffects', () => {
   it('moves the focus, activates, goes back (B and Y), favourites, switches views, home, info, close', () => {
-    expect(panelEffects(['up', 'down', 'left', 'right', 'a', 'b', 'y', 'x', 'lb', 'rb', 'alt', 'start', 'select', 'close'])).toEqual([
+    expect(panelEffects(['up', 'down', 'left', 'right', 'ok', 'back', 'y', 'x', 'lb', 'rb', 'alt', 'start', 'select', 'close'])).toEqual([
       { kind: 'focus', dir: 'up' }, { kind: 'focus', dir: 'down' }, { kind: 'focus', dir: 'left' }, { kind: 'focus', dir: 'right' },
       { kind: 'activate' }, { kind: 'back' }, { kind: 'back' }, { kind: 'favourite' },
       { kind: 'view', delta: -1 }, { kind: 'view', delta: 1 },
       { kind: 'home' }, { kind: 'info' }, { kind: 'close' },
     ]);
+  });
+});
+
+describe('menu buttons', () => {
+  const press = (phys: number, over: Partial<typeof DEFAULT_CONFIG>) => {
+    const none = { buttons: Array(17).fill(false) as boolean[], axes: [0, 0, 0, 0] };
+    const cfg = { ...DEFAULT_CONFIG, ...over };
+    const first = stepPad(null, none, 0, cfg);
+    return stepPad(first.tracker, { ...none, buttons: none.buttons.map((_, i) => i === phys) }, 16, cfg).actions;
+  };
+  it('A and B give confirm and back in menus, and only the test roles in tests', () => {
+    expect([press(0, { menu: true }), press(1, { menu: true })]).toEqual([['ok'], ['back']]);
+    expect([press(0, {}), press(1, {})]).toEqual([['a'], ['b']]);
+  });
+  it('follow the Nintendo layout like the other face buttons', () => {
+    expect([press(1, { menu: true, nintendo: true }), press(0, { menu: true, nintendo: true })]).toEqual([['ok'], ['back']]);
+  });
+  it('win over another role on the same button in menus, and leave it alone in tests', () => {
+    const bindings = { ...DEFAULT_CONFIG.bindings, ok: 2 };
+    expect(press(2, { menu: true, bindings })).toEqual(['ok']);
+    expect(press(2, { bindings })).toEqual(['x']);
+    expect(press(0, { menu: true, bindings })).toEqual([]); // the old button does nothing in menus now
+    expect(press(3, { menu: true, bindings })).toEqual(['y']);
   });
 });
 

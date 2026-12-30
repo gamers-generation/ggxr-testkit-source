@@ -12,7 +12,7 @@ const g = (c: number) => [c, c, c];
 describe('gamma-check', () => {
   it('codes are exact and documented', () => {
     expect(GAMMAS.map(gammaCode)).toEqual([174, 180, 186, 191, 195]);
-    for (const c of [174, 180, 186, 191, 195]) expect(manifest.description).toContain(`(${c},${c},${c})`);
+    for (const c of [174, 180, 186, 191, 195]) expect(manifest.spec).toContain(`(${c},${c},${c})`);
     expect(manifest).not.toHaveProperty('needs');
     expect(manifest.params[0].default).toBe('all');
   });

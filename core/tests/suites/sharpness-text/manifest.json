@@ -4,7 +4,7 @@
   "category": "clarity",
   "flavor": "both",
   "summary": "Judge how sharp text and fine lines look, from the centre to the edges.",
-  "description": "The native chart, edge-to-edge sharpness, text clarity and 1 px lines. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "description": "The full test chart, centre against edges, small text and 1-pixel lines. Change view with Tab, the view tabs, or LB and RB on a controller.",
   "views": [
     "chart-native",
     "edge-sharpness",

@@ -21,7 +21,7 @@ android {
         applicationId "com.gamersgeneration.ggxr"
         minSdkVersion rootProject.ext.minSdkVersion
         // Literal so F-Droid's update checker can read it; scripts/android-build.mjs fails if it does not match package.json
-        versionCode 201
+        versionCode 300
         versionName ggxrPkg.version as String
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

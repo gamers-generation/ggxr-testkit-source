@@ -36,7 +36,7 @@ export function readSyncList(params: Record<string, unknown>): SyncEntry[] | nul
 }
 
 export const missingMessage = (title: string): string =>
-  `This device has no copy of "${title}".\n\nMy media files are not sent over the network: add the file to My media on this device (in the app, not a browser page).`;
+  `This device has no copy of "${title}".\n\nLAN sync does not send My media files. Add the file to My media in the app on this device; a browser page cannot hold one.`;
 
 /** Device side: this device's item for every entry of the host's list, in the host's order; a placeholder where it has none. */
 export function alignToHost(local: readonly MediaItem[], list: readonly SyncEntry[], kind: MediaKind): MediaItem[] {

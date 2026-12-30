@@ -114,6 +114,8 @@ kbd { display: inline-block; font-size: 12px; line-height: 16px; padding: 0 4px;
 .pack-actions button.primary { color: var(--on-gg); }
 
 /* about and updates */
+.menu-btn.has-update::before { content: ''; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--ok); }
+
 #about-box { display: flex; flex-direction: column; gap: 8px; }
 .about-head { display: flex; gap: 12px; align-items: baseline; }
 #about-box .row { margin-top: 0; }
@@ -409,7 +411,7 @@ table.peers th.num { font-family: var(--font-ui); }
 .pad-chip.on { color: var(--ok); }
 .pad-chip .ico, .pad-chip [data-icon] { display: inline-flex; }
 .pad-screen { display: flex; flex-direction: column; gap: 4px; min-width: min(720px, 100%); }
-.pad-screen .pad-h { margin: 16px 0 4px; font-size: 13px; font-weight: 500; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.pad-screen .pad-h { margin: 16px 0 4px; font-size: 13px; font-weight: 500; color: var(--text-2); }
 .pad-row { display: flex; align-items: center; gap: 12px; min-height: 40px; border-bottom: 1px solid var(--hairline); }
 .pad-row.waiting { background: var(--selected); box-shadow: inset 0 0 0 1px var(--selected-ring); }
 .pad-name { flex: 0 0 240px; color: var(--text); }

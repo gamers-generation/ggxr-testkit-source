@@ -12,16 +12,16 @@ describe('sync-track manifest', () => {
     expect(manifest.id).toBe('sync-track');
     expect(manifest.category).toBe('motion');
     expect(manifest.needs).toEqual(['motion']);
-    expect(manifest.description).toMatch(/camera on a slider|slider/);
-    expect(manifest.description).toMatch(/pursuit camera/i);
-    expect(manifest.description).toMatch(/stationary/);
+    expect(manifest.spec).toMatch(/camera on a slider|slider/);
+    expect(manifest.spec).toMatch(/pursuit camera/i);
+    expect(manifest.spec).toMatch(/stationary/);
     expect(JSON.stringify(manifest).toLowerCase()).not.toMatch(/ufo|saucer/);
   });
   it('uses exact documented codes', () => {
     expect(COLORS.background).toBe('#000000');
     expect(COLORS.tick).toBe('#ffffff');
     expect(COLORS.grid).toBe('#00ffff');
-    expect(manifest.description).toContain('(0,255,255)');
+    expect(manifest.spec).toContain('(0,255,255)');
     expect(CHECKER_CELL).toBe(8);
   });
   it('marker width derives from pitch', () => {

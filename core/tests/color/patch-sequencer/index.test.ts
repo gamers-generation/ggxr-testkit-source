@@ -37,8 +37,8 @@ describe('patch data', () => {
     expect(cc[23].rgb).toEqual({ r: 52, g: 52, b: 52 });
     for (const p of cc) for (const v of [p.rgb.r, p.rgb.g, p.rgb.b]) expect(Number.isInteger(v) && v >= 0 && v <= 255).toBe(true);
     // documented in the manifest
-    expect(manifest.description).toContain('115,82,68');
-    expect(manifest.description).toContain('243,243,242');
+    expect(manifest.spec).toContain('115,82,68');
+    expect(manifest.spec).toContain('243,243,242');
   });
   it('saturation sweeps interpolate from 75% grey to the 75% primary', () => {
     const s = saturationSweeps();
@@ -227,7 +227,7 @@ describe('module and manifest', () => {
     expect(manifest.category).toBe('color');
     expect(manifest).not.toHaveProperty('needs');
     expect(manifest.params.find((p) => p.key === 'dwell')!.min).toBeGreaterThanOrEqual(1);
-    expect(manifest.description).toContain('CSV');
+    expect(manifest.spec).toContain('CSV');
     expect(manifest.hotkeys).toHaveProperty('E');
   });
   it('gesture mapping', () => {

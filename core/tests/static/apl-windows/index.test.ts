@@ -18,7 +18,7 @@ function whiteCount(d: Uint8ClampedArray): number {
 describe('apl-windows', () => {
   it('manifest documents sizes and codes', () => {
     expect(manifest.params[0].options!.map((o) => o.value)).toEqual(SIZES_PCT.map(String));
-    expect(manifest.description).toContain('(64,64,64)');
+    expect(manifest.spec).toContain('(64,64,64)');
     expect(manifest).not.toHaveProperty('needs');
   });
   for (const [W, H] of SIZES) {

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { addToMyMedia, cleanParts, deleteFromMyMedia, ensureMyMedia, PART_SUFFIX, usedBytes } from './my-media';
 import { MediaState } from './media-state';
+import { rescanText } from '../core/media/mymedia';
 import { avcC, mp4 } from '../core/media/fixtures';
 
 let tmp = '';
@@ -87,8 +88,17 @@ describe('My media in the media state', () => {
     expect(ms.credits()).toEqual([]);
 
     fs.writeFileSync(path.join(dir, 'music', 'new.mp3'), 'x');
+    const ids = (): { id: string }[] => ms.myMedia()!.entries.map((e) => ({ id: e.item.id }));
+    const before = ids();
     ms.rescanMyMedia();
     await ms.ready();
     expect(ms.myMedia()!.entries.map((e) => e.item.title).sort()).toEqual(['new', 'walk']);
+    expect(rescanText(before, ids())).toBe('Rescan done: 1 file added. 2 files in My media.');
+    expect(rescanText(ids(), ids())).toBe('Rescan done: nothing new. 2 files in My media.');
+    fs.rmSync(path.join(dir, 'video', 'walk.mp4'));
+    const had = ids();
+    ms.rescanMyMedia();
+    await ms.ready();
+    expect(rescanText(had, ids())).toBe('Rescan done: 1 file no longer there. 1 file in My media.');
   });
 });

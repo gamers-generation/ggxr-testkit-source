@@ -3,7 +3,8 @@
   "title": "SPL log",
   "category": "audio",
   "flavor": "both",
-  "description": "Records SPL meter readings per device and signal. The form has device (prefilled from the display's EDID model), signal (pink -20 dBFS, sweep, music or custom), weighting A/C/Z, distance in cm, reading in dB and notes. Readings are saved in this app's local storage, listed in a table, and exported as CSV (formulas in text cells are neutralised). Tab moves between fields and Enter saves.",
+  "description": "Keeps your sound level meter readings for each device. Play a signal in Test signals, read your meter, then enter the reading here with the weighting and distance. Readings stay in the app and can be exported as a CSV file.",
+  "spec": "Records SPL meter readings per device and signal. The form has device (prefilled from the display's EDID model), signal (pink -20 dBFS, sweep, music or custom), weighting A/C/Z, distance in cm, reading in dB and notes. Readings are saved in this app's local storage, listed in a table, and exported as CSV (formulas in text cells are neutralised). Tab moves between fields and Enter saves.",
   "hotkeys": {
     "Tab": "Next field", "Enter": "Save reading"
   }

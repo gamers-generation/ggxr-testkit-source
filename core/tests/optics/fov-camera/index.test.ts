@@ -19,7 +19,7 @@ describe('fov-camera manifest and module', () => {
     expect(manifest.params.map((p) => p.key)).toEqual(['view', 'markerPct', 'cols', 'rows']);
     expect(manifest.params[0]).toMatchObject({ type: 'select', default: 'measure' });
     expect(Object.keys(manifest.hotkeys)).toEqual(['T']);
-    for (const w of ['#ffffff', '#000000', '#505050', 'camera', 'markers', 'calibration']) expect(manifest.description).toContain(w);
+    for (const w of ['#ffffff', '#000000', '#505050', 'camera', 'markers', 'calibration']) expect(manifest.spec).toContain(w);
   });
   it('T toggles the view and other keys are ignored', () => {
     expect(mod.key?.({ key: 'T' } as KeyboardEvent)).toBe(true);

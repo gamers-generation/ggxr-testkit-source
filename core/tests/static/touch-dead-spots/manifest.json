@@ -4,7 +4,8 @@
   "category": "pixel",
   "flavor": "both",
   "needs": ["touch"],
-  "description": "The screen is split into cells that reach every edge and corner. Cells no finger has reached are amber (217,164,65) and read as Not reached yet; reached cells are dark (22,23,26) with (60,64,72) lines. The status line shows the percentage reached and the cells left. The cells a straight stroke crosses between two touch readings are filled, so a fast swipe leaves no false gaps: sweep slowly over a place you suspect. An amber cell means no finger has been recorded there yet, not that the screen is faulty. Cell size is under More options and changing it clears the grid. The result saved to the scorecard is the percentage reached (observed).",
+  "description": "Sweep a finger over the whole screen, edges and corners included. Amber cells turn dark once a finger has reached them. A cell that stays amber after a slow pass may be a dead spot, so go over it again to be sure. The cell size is under More options, and changing it clears the grid. The scorecard saves the share of the screen you reached.",
+  "spec": "The screen is split into cells that reach every edge and corner. Cells no finger has reached are amber (217,164,65) and read as Not reached yet; reached cells are dark (22,23,26) with (60,64,72) lines. The status line shows the percentage reached and the cells left. The cells a straight stroke crosses between two touch readings are filled, so a fast swipe leaves no false gaps: sweep slowly over a place you suspect. An amber cell means no finger has been recorded there yet, not that the screen is faulty. Cell size is under More options and changing it clears the grid. The result saved to the scorecard is the percentage reached (observed).",
   "params": [
     {
       "key": "cell",

@@ -4,7 +4,7 @@
   "category": "color",
   "flavor": "both",
   "summary": "Check colour bars, smooth gradients, gamma and wide colour.",
-  "description": "Colour bars with skin tones, banding ramps, the gamma check and the wide colour swatches. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "description": "Colour bars with skin tones, smooth ramps, the gamma check and wide-colour swatches. Change view with Tab, the view tabs, or LB and RB on a controller.",
   "views": [
     "color-bars",
     "gradients",

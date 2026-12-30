@@ -20,7 +20,7 @@ function draw(W: number, H: number, mode: Mode, swap = false): FrameBuffer {
 describe('sbs-3d manifest', () => {
   it('documents codes', () => {
     expect(manifest.category).toBe('optics');
-    for (const c of ['#ff8000', '#00a0ff', '#808080', '#000000']) expect(manifest.description).toContain(c);
+    for (const c of ['#ff8000', '#00a0ff', '#808080', '#000000']) expect(manifest.spec).toContain(c);
     expect(manifest).not.toHaveProperty('needs');
     expect(mod.gesture?.('swipe-up')).toBe(false);
   });

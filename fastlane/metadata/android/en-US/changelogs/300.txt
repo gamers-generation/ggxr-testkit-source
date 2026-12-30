@@ -1,0 +1,6 @@
+Version 0.3.0.
+
+- Controller: A selects and B goes back in menus. Both can be changed under More, Controller.
+- Swap displays now works in every test, the touchscreen test included.
+- Media: download the full public media pack from GitHub (1.07 GB), or remove it again.
+- Updates: check for a new version by hand, or when the app starts if you turn it on.

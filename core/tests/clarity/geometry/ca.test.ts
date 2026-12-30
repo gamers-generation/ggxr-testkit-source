@@ -79,8 +79,8 @@ describe('chromatic-aberration pixel values', () => {
   it('is a pattern of Geometry with stepping handlers and documented codes', () => {
     expect(typeof mod.key).toBe('function');
     expect(typeof mod.gesture).toBe('function');
-    expect(manifest.description).toContain('#ffffff');
-    expect(manifest.description).toContain('#000000');
+    expect(manifest.spec).toContain('#ffffff');
+    expect(manifest.spec).toContain('#000000');
     expect(manifest.params.map((p) => p.key)).toEqual(['pattern', 'cell', 'spacing']);
   });
 });

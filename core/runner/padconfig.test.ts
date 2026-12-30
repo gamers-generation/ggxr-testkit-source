@@ -77,7 +77,7 @@ describe('persistence', () => {
     const st = mem();
     const s = { layout: 'nintendo' as const, bindings: rebind(DEFAULT_BINDINGS as never, 'a', 4), asked: true };
     saveSettings(st, s);
-    expect(JSON.parse(st.m.get(STORAGE_KEY)!)).toMatchObject({ v: 3, layout: 'nintendo' });
+    expect(JSON.parse(st.m.get(STORAGE_KEY)!)).toMatchObject({ v: 4, layout: 'nintendo' });
     expect(loadSettings(st)).toEqual(s);
   });
   it('missing, corrupt or hostile storage gives the defaults', () => {
@@ -137,7 +137,8 @@ describe('migration of saved bindings (version 1)', () => {
     expect(b.y).toBe(10);
     expect(b.alt).toBe(11);
     const none = migrateBindings({ ...full, a: 8, b: 9, x: 10, lb: 11 });
-    expect(new Set(Object.values(none).filter((v) => v !== null)).size).toBe(Object.values(none).filter((v) => v !== null).length);
+    const { ok: _ok, back: _back, ...tests } = none;
+    expect(new Set(Object.values(tests).filter((v) => v !== null)).size).toBe(Object.values(tests).filter((v) => v !== null).length);
   });
   it('is stable: loading and saving again changes nothing', () => {
     const st = mem();
@@ -152,7 +153,7 @@ describe('Select / RT trade (settings version 3)', () => {
   const load = (o: object) => { const st = mem(); st.setItem(STORAGE_KEY, JSON.stringify(o)); return loadSettings(st).bindings; };
   const v1 = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, start: 9, select: 8, swap: 7, close: 1 };
   const v2 = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, alt: 6, start: 9, select: 8, swap: 7 };
-  const unique = (b: object) => { const v = Object.values(b).filter((x) => x !== null); expect(new Set(v).size).toBe(v.length); };
+  const unique = (b: object) => { const v = Object.entries(b).filter(([r]) => r !== 'ok' && r !== 'back').map(([, x]) => x).filter((x) => x !== null); expect(new Set(v).size).toBe(v.length); };
   it('version 1 defaults move to Swap on Select, info on RT', () => {
     expect(load({ bindings: v1 })).toMatchObject({ swap: 8, select: 7 });
   });
@@ -172,13 +173,38 @@ describe('Select / RT trade (settings version 3)', () => {
   });
   it('version 2 custom bindings are kept as they are', () => {
     const custom = { ...v2, a: 4, lb: 0 };
-    expect(load({ v: 2, bindings: custom })).toEqual(custom);
-    expect(load({ v: 2, bindings: { ...v2, swap: null } })).toEqual({ ...v2, swap: null });
+    expect(load({ v: 2, bindings: custom })).toEqual({ ...custom, ok: 4, back: 1 });
+    expect(load({ v: 2, bindings: { ...v2, swap: null } })).toEqual({ ...v2, ok: 0, back: 1, swap: null });
   });
   it('a version 3 choice of Swap on RT stays', () => {
-    const st = mem();
-    saveSettings(st, { ...defaultSettings(), bindings: { ...v2 } as never });
-    expect(loadSettings(st).bindings).toEqual(v2);
+    expect(load({ v: 3, bindings: v2 })).toEqual({ ...v2, ok: 0, back: 1 });
+  });
+});
+
+describe('menu buttons (settings version 4)', () => {
+  const load = (o: object) => sanitizeSettings({ layout: 'auto', ...o }).bindings;
+  it('older settings keep the menu buttons where Select and Next were', () => {
+    expect(load({ v: 3, bindings: { ...DEFAULT_BINDINGS, a: 4, lb: 0 } })).toMatchObject({ ok: 4, back: 1, a: 4, b: 1 });
+    expect(load({ v: 3, bindings: { ...DEFAULT_BINDINGS, a: null, b: 0 } })).toMatchObject({ ok: 1, back: 0 });
+  });
+  it('trade buttons with each other only', () => {
+    const b = rebind(DEFAULT_BINDINGS, 'ok', 1);
+    expect(b).toEqual({ ...DEFAULT_BINDINGS, ok: 1, back: 0 });
+    expect(rebind(DEFAULT_BINDINGS, 'ok', 2)).toEqual({ ...DEFAULT_BINDINGS, ok: 2 }); // X keeps its job in tests
+    expect(rebind(DEFAULT_BINDINGS, 'a', 2)).toEqual({ ...DEFAULT_BINDINGS, a: 2, x: 0 }); // and the menus keep A
+  });
+  it('are never both unbound or the same, whatever was stored', () => {
+    for (const [ok, back] of [[null, null], [1, null], [null, 0], [5, 5]]) {
+      const b = load({ v: 4, bindings: { ...DEFAULT_BINDINGS, ok, back } });
+      expect(b.ok).not.toBeNull(); expect(b.back).not.toBeNull(); expect(b.ok).not.toBe(b.back);
+    }
+  });
+  it('the hints name them', () => {
+    const b = { ...DEFAULT_BINDINGS, ok: 2, back: 4 };
+    const hints = hintsFor('launcher', 'xbox', b, { kind: 'button', back: true });
+    expect(hints).toContainEqual({ key: 'X', label: 'Select', role: 'ok' });
+    expect(hints).toContainEqual({ key: 'LB', label: 'Back', role: 'back' });
+    expect(hints.some((h) => h.label === 'Tab')).toBe(false); // LB goes back now, so LB / RB is not hinted as tabs
   });
 });
 

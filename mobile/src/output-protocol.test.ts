@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, expect, it } from 'vitest';
-import { encodeMsg, parseFromOutput, parseToOutput, stepView } from './output-protocol';
+import { encodeMsg, endsRun, parseFromOutput, parseToOutput, stepView, type FromOutput } from './output-protocol';
 
 describe('phone -> output messages', () => {
   it('round-trips every message type', () => {
@@ -45,5 +45,16 @@ describe('stepView', () => {
     expect(stepView(['a', 'b', 'c'], undefined, 1)).toBe('b');
     expect(stepView(['a', 'b', 'c'], 'zz', 1)).toBe('a');
     expect(stepView(['a'], 'a', 1)).toBeNull();
+  });
+});
+
+describe('the end of a run', () => {
+  it('a state sent before the new test arrived does not end it', () => {
+    const st = (o: object) => parseFromOutput(JSON.stringify({ t: 'state', running: false, testId: null, ...o })) as Extract<FromOutput, { t: 'state' }>;
+    expect(endsRun(st({}), 1)).toBe(false);        // the output page has not run anything yet
+    expect(endsRun(st({ run: 1 }), 2)).toBe(false); // the previous test's end, late
+    expect(endsRun(st({ run: 2 }), 2)).toBe(true);
+    expect(endsRun(st({ run: 2, running: true, testId: 'pixels' }), 2)).toBe(false);
+    expect(parseToOutput(JSON.stringify({ t: 'run', testId: 'pixels', params: {}, run: 7 }))).toMatchObject({ run: 7 });
   });
 });

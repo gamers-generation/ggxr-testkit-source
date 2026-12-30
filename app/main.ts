@@ -1312,7 +1312,7 @@ if (!shotOpts && !timingOpts && !qaOpts && !instanceName && !app.requestSingleIn
     }
     createPanel();
     void refreshIdentities();
-    // Update check: only when the setting is on and at most once per 24 h (UpdateController.autoCheck).
+    // Update check: only when the setting is on and at most once per 24 h while up to date (UpdateController.autoCheck).
     setTimeout(() => { void updates.autoCheck(); }, 4000);
     // Dev/QA convenience: --open=<testId> opens that test on the default display at startup.
     const openArg = process.argv.find((a) => a.startsWith('--open='));

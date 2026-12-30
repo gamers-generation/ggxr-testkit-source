@@ -2,7 +2,7 @@
 // Controller screen in the panel: layout (auto / Xbox / Nintendo / PlayStation), press-to-bind remap per action, reset.
 // Settings persist through PadInput (localStorage key ggxr.input, shared with the test window).
 import type { PadInput } from '../runner/padinput';
-import { BIND_ROLES, DEFAULT_BINDINGS, type BindAction } from '../runner/gamepad';
+import { DEFAULT_BINDINGS, MENU_ROLES, TEST_ROLES, type BindAction } from '../runner/gamepad';
 import { bindingName, detectLayout, LAYOUT_LABEL, ROLE_LABEL, type LayoutChoice } from '../runner/padconfig';
 import { btn, h } from './dom';
 import { glyphKind } from './padhints';
@@ -10,7 +10,7 @@ import { glyphKind } from './padhints';
 export interface PadSettingsUi { open(): void; close(): void; isOpen(): boolean }
 
 const FIXED: [string, string][] = [
-  ['D-pad and left stick', 'Move the focus, or step through a test. A engages a slider or list, left and right change it'],
+  ['D-pad and left stick', 'Move the focus, or step through a test. Confirm engages a slider or list, left and right change it'],
   ['Right stick', 'Changes the focused value (up and down); left and right move to the next one'],
   ['In the players', 'Either stick: left and right seek 1 s, up and down seek 10 s; hold to repeat. D-pad left and right seek 1 s, up and down change the volume'],
   ['Select + Start', 'Close the test'],
@@ -58,9 +58,9 @@ export function createPadSettingsView(pad: PadInput, body: HTMLElement, onClose?
     layoutSel.addEventListener('change', () => { stop(); pad.setLayout(layoutSel.value as LayoutChoice); });
     const layoutRow = h('div', 'pad-row');
     layoutRow.append(h('span', 'pad-name', 'Layout'), layoutSel, h('span', 'muted small', pad.layout === 'nintendo' ? 'Nintendo: A and B, X and Y are swapped by position, so the buttons act as labelled.' : 'Buttons are used by position (south = A on Xbox, Cross on PlayStation, B on Nintendo).'));
-    body.append(status, layoutRow, h('h3', 'pad-h', 'Buttons'));
+    body.append(status, layoutRow);
 
-    for (const role of BIND_ROLES) {
+    const bindRow = (role: BindAction): void => {
       const row = h('div', 'pad-row' + (waiting === role ? ' waiting' : ''));
       const idx = s.bindings[role];
       const changed = idx !== DEFAULT_BINDINGS[role];
@@ -79,7 +79,11 @@ export function createPadSettingsView(pad: PadInput, body: HTMLElement, onClose?
         }, '', `Press-to-bind: then press a button on the controller`));
       }
       body.append(row);
-    }
+    };
+    body.append(h('h3', 'pad-h', 'In menus'));
+    MENU_ROLES.forEach(bindRow);
+    body.append(h('h3', 'pad-h', 'In tests'));
+    TEST_ROLES.forEach(bindRow);
     body.append(h('h3', 'pad-h', 'Fixed'));
     for (const [k, v] of FIXED) {
       const row = h('div', 'pad-row');

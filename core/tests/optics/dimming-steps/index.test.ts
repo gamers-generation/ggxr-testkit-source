@@ -11,7 +11,7 @@ describe('dimming-steps', () => {
   it('bar codes and manifest agree', () => {
     expect(BAR_CODES).toEqual([0, 26, 51, 77, 102, 128, 153, 179, 204, 230, 255]);
     expect(manifest.params.find((p) => p.key === 'steps')!.default).toBe(9);
-    for (const c of ['#1a1a1a', '#e6e6e6', '#ffffff', '#000000']) expect(manifest.description).toContain(c);
+    for (const c of ['#1a1a1a', '#e6e6e6', '#ffffff', '#000000']) expect(manifest.spec).toContain(c);
     expect(manifest).not.toHaveProperty('needs');
   });
   it('label and clamping', () => {

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Find the newest pack release and validate its pack-manifest.json.
 import { PACK_MANIFEST_ASSET, PACK_PART_MAX, type Flavor, type PackReleaseFile, type PackReleaseManifest } from '../../core/types';
-import { isSafeRelPath } from '../media-pack';
+import { isSafeRelPath } from '../rel-path';
 import { normalizeFlavor } from '../../core/flavor';
 import type { ResolvedDist } from './config';
-import { DistError, type HttpClient } from './http';
+import { DistError, type JsonClient } from './errors';
 
 export interface PackRelease {
   tag: string;
@@ -119,7 +119,7 @@ function parseReleases(raw: unknown): ReleaseInfo[] {
  * Newest release of `want` that carries a pack-manifest.json. A public build only ever asks for the public pack:
  * releases tagged or named "private" or "local" are not even opened, and a manifest that names a local-media pack is refused.
  */
-export async function findPackRelease(http: HttpClient, cfg: ResolvedDist, want: Flavor, buildFlavor: Flavor, signal?: AbortSignal): Promise<PackRelease | null> {
+export async function findPackRelease(http: JsonClient, cfg: ResolvedDist, want: Flavor, buildFlavor: Flavor, signal?: AbortSignal): Promise<PackRelease | null> {
   if (buildFlavor === 'public' && want !== 'public') throw new DistError('A public build only uses the public pack', 'blocked');
   if (!cfg.configured) throw new DistError('This build has no download source set', 'invalid');
   const url = `${cfg.apiBase}/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.packsRepo)}/releases`;

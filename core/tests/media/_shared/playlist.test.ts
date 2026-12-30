@@ -32,7 +32,7 @@ describe('pickVariant', () => {
     expect(p.variant).toBe(h264);
     expect(p.sdrFallback).toBe(true);
     expect(p.message).toBe(HDR_OFF_MESSAGE);
-    expect(HDR_OFF_MESSAGE).toBe('Windows HDR is off: playing SDR fallback');
+    expect(HDR_OFF_MESSAGE).toBe('HDR is off: playing the SDR version');
   });
   it('does not claim a fallback for an SDR-only clip', async () => {
     const p = await pickVariant(item([h264]), { hdrActive: false, supports: only('h264') });
@@ -44,7 +44,7 @@ describe('pickVariant', () => {
     const p = await pickVariant(item([hevcHdr]), { hdrActive: false, supports: only('hevc') });
     expect(p.variant).toBe(hevcHdr);
     expect(p.hdrOnlyWhileOff).toBe(true);
-    expect(p.message).toContain('no SDR fallback');
+    expect(p.message).toContain('no SDR version');
   });
   it('returns null when nothing is playable, and survives a throwing probe', async () => {
     const none = await pickVariant(item([hevcHdr, h264]), { hdrActive: true, supports: () => false });

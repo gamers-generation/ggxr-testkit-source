@@ -61,7 +61,7 @@ describe('line-pairs pixel values', () => {
     expect(VIEW_NAMES).toHaveLength(5);
     expect(typeof mod.key).toBe('function');
     expect(typeof mod.gesture).toBe('function');
-    for (const c of [W, K, RED, BLU, GRN, MAG]) expect(manifest.description).toContain(c);
+    for (const c of [W, K, RED, BLU, GRN, MAG]) expect(manifest.spec).toContain(c);
     expect(manifest).not.toHaveProperty('needs');
   });
 });

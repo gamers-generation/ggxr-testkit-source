@@ -4,7 +4,7 @@
 import type { Flavor } from '../../core/types';
 import type { UpdateState } from '../shared';
 import type { ResolvedDist } from './config';
-import { DistError, type HttpClient } from './http';
+import { DistError, type JsonClient } from './errors';
 
 export type UpdateMode = 'disabled' | 'zip' | 'nsis';
 
@@ -90,7 +90,7 @@ export interface LatestRelease { version: string; name: string; notes: string[];
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Returns the release when it is a newer stable one, 'current' when it is not, throws DistError on a bad reply. */
-export async function fetchLatest(http: HttpClient, cfg: ResolvedDist, current: string): Promise<LatestRelease | 'current'> {
+export async function fetchLatest(http: JsonClient, cfg: ResolvedDist, current: string): Promise<LatestRelease | 'current'> {
   const raw = await http.getJson(`${cfg.apiBase}/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.appRepo)}/releases/latest`);
   if (!isRec(raw) || typeof raw.tag_name !== 'string') throw new DistError("GitHub's release reply is not valid", 'invalid');
   if (raw.draft === true || raw.prerelease === true) return 'current';
@@ -115,7 +115,7 @@ export interface UpdateDeps {
   mode: UpdateMode;
   version: string;
   cfg: ResolvedDist;
-  http: HttpClient;
+  http: JsonClient;
   settings: { enabled(): boolean; noticeSeen(): boolean; setEnabled(on: boolean): void; last(): number | undefined; markChecked(ts: number): void };
   now?: () => number;
   openExternal(url: string): void;
@@ -172,6 +172,7 @@ export class UpdateController {
     this.status = 'checking'; this.error = undefined;
     this.push();
     const t = this.now();
+    const before = this.d.settings.last();
     this.d.settings.markChecked(t);
     this.lastChecked = t;
     try {
@@ -196,6 +197,8 @@ export class UpdateController {
       this.status = 'error';
       this.error = e instanceof DistError && e.status === 404 ? 'No release has been published yet' : e instanceof Error ? e.message : String(e);
     }
+    // Only "up to date" uses up the day: a found version or a failed check (offline) is looked at again at the next start.
+    if (this.status !== 'current') this.d.settings.markChecked(before !== undefined && dueForAutoCheck(before, t) ? before : 0);
     return this.push();
   }
 

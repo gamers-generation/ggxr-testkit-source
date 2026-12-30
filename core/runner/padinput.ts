@@ -7,8 +7,9 @@ import { NO_ANALOG, snapshotOf, stepPad, type Analog, type BindAction, type PadA
 
 export interface PadFrame { actions: PadAction[]; analog: Analog; connected: boolean }
 const EMPTY: PadFrame = { actions: [], analog: NO_ANALOG, connected: false };
-/** sticksAsDirs: false when something else uses the left stick. media: the player mapping (see stepPad). */
-export interface PollOpts { sticksAsDirs?: boolean; media?: boolean }
+/** sticksAsDirs: false when something else uses the left stick. media: the player mapping (see stepPad).
+ *  menu: a menu or dialog is up, so the menu buttons apply. */
+export interface PollOpts { sticksAsDirs?: boolean; media?: boolean; menu?: boolean }
 
 export interface PadInputDeps {
   getPads?: () => ArrayLike<PadLike>;
@@ -93,7 +94,7 @@ export class PadInput {
       }
       return { ...EMPTY, connected: !!snap };
     }
-    const r = stepPad(this.tracker, snap, now, configFor(this.settings, this.layout, opts.sticksAsDirs !== false, opts.media === true));
+    const r = stepPad(this.tracker, snap, now, configFor(this.settings, this.layout, opts.sticksAsDirs !== false, opts.media === true, opts.menu === true));
     this.tracker = r.tracker;
     return { actions: r.actions, analog: r.analog, connected: !!snap };
   }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Media pack discovery + manifest validation (pure: all file system access is injected, so it is unit-testable).
 import path from 'node:path';
+import { isSafeRelPath } from './rel-path';
 import { isLocalLicense, normalizeFlavor, packDirNames } from '../core/flavor';
 import type { Flavor, MediaItem, MediaKind, MediaPackManifest, MediaVariant } from '../core/types';
 
@@ -65,12 +66,7 @@ const KINDS: readonly MediaKind[] = ['video', 'audio', 'image'];
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 
-/** A pack-relative file path: forward/back slashes, no absolute path, no drive, no `..`, no NUL. */
-export function isSafeRelPath(p: unknown): p is string {
-  if (!nonEmpty(p) || p.includes('\0')) return false;
-  if (/^[a-zA-Z]:/.test(p) || p.startsWith('/') || p.startsWith('\\')) return false;
-  return !p.split(/[\\/]/).some((s) => s === '..' || s === '');
-}
+export { isSafeRelPath };
 
 function cleanVariant(v: unknown): MediaVariant | string {
   if (!isRec(v)) return 'variant is not an object';

@@ -4,7 +4,7 @@
   "category": "pixel",
   "flavor": "both",
   "summary": "Check how bright the screen gets as the white area grows, and how it handles HDR.",
-  "description": "White windows of set screen area (APL / ABL), and the HDR10 video patterns. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "description": "White windows of different sizes, and HDR10 video patterns. Change view with Tab, the view tabs, or LB and RB on a controller.",
   "views": [
     "apl-windows",
     "hdr-patterns"

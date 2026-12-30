@@ -4,7 +4,7 @@
   "category": "pixel",
   "flavor": "both",
   "summary": "See uneven greys, lost shadow or highlight detail, and image retention.",
-  "description": "Grey and tinted fields, near-black and white clipping steps, and image retention. Switch views with Tab or Shift+Tab, controller LB or RB, or the view tabs in the panel.",
+  "description": "Grey and tinted screens, near-black and near-white steps, and image retention. Change view with Tab, the view tabs, or LB and RB on a controller.",
   "views": [
     "uniformity",
     "near-black-white",

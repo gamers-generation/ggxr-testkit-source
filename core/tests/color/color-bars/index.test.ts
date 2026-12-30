@@ -19,10 +19,10 @@ describe('data', () => {
   });
   it('skin and near rows are documented in the manifest', () => {
     expect(SKIN_TONES).toHaveLength(8);
-    for (const s of SKIN_TONES) expect(manifest.description).toContain(`${s.rgb.r},${s.rgb.g},${s.rgb.b}`);
-    expect(manifest.description).toContain(NEAR_BLACK.join(','));
-    expect(manifest.description).toContain(NEAR_WHITE.join(','));
-    expect(manifest.description).toMatch(/APPROXIMATE/);
+    for (const s of SKIN_TONES) expect(manifest.spec).toContain(`${s.rgb.r},${s.rgb.g},${s.rgb.b}`);
+    expect(manifest.spec).toContain(NEAR_BLACK.join(','));
+    expect(manifest.spec).toContain(NEAR_WHITE.join(','));
+    expect(manifest.spec).toMatch(/APPROXIMATE/);
     expect(manifest).not.toHaveProperty('needs');
     expect(manifest.category).toBe('color');
   });

@@ -3,15 +3,16 @@
 // `ggxr` API that core/runner/host.ts needs, but driven by the on-device launcher instead of a LAN host.
 // - run/stop come from the launcher (mobile/src/main.ts), not a WebSocket.
 // - media items come from the small public subset bundled in the APK (www/media/public, see scripts/android-media.mjs)
-//   plus "My media": the user's files copied into the app's private storage (mobile/src/my-media.ts), never uploaded.
+//   plus the public media pack when the user downloaded it (mobile/src/dist.ts), plus "My media": the user's files copied into the app's private storage (mobile/src/my-media.ts), never uploaded.
 // - score:* events are filed into a localStorage scorecard (mobile/src/scores.ts).
-// Electron-only parts of the API (EDID, display picker, packs, updates, LAN host) are absent: calls are no-ops.
+// Electron-only parts of the API (EDID, display picker, desktop pack manager, LAN host) are absent: calls are no-ops.
 import type { DisplayDescriptor, GgxrApi, HzReport, RunTestPayload } from '../../app/shared';
 import type { Gesture, MediaItem } from '../../core/types';
 import type { SwapBlock } from '../../app/swap-logic';
 import { setMediaBase } from '../../core/runner/media';
 import { installNativePad } from './nativepad';
 import { savedMyMedia } from './my-media-store';
+import { mergeMedia, savedPack } from './pack-store';
 
 type Cb<T> = (v: T) => void;
 
@@ -107,7 +108,8 @@ async function loadBundled(): Promise<MediaItem[]> {
   return bundled;
 }
 
-export async function bundledMedia(): Promise<MediaItem[]> { return loadBundled(); }
+/** The app's own small set, plus the public media pack when it was downloaded. */
+export async function publicMedia(): Promise<MediaItem[]> { return mergeMedia(savedPack(), await loadBundled()); }
 /** Saved by the launcher and read fresh each time, so the external display's page (same origin) sees it too. */
 export const ownMedia = (): MediaItem[] => savedMyMedia();
 
@@ -138,7 +140,7 @@ const partial: Partial<GgxrApi> = {
   // Controller in a test on this screen: -1 / +1 = previous / next test, 0 = back to the launcher's test list.
   padNav: (delta) => { for (const f of padNavListeners) f(delta); },
   closeTest: () => stopTest(),
-  mediaItems: async () => [...(await loadBundled()), ...ownMedia()],
+  mediaItems: async () => [...(await publicMedia()), ...ownMedia()],
   syncReady: noop,
   syncRevealed: noop,
   getDisplayInfo: async () => display(),

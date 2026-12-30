@@ -21,10 +21,10 @@ describe('near-black-white', () => {
     expect(WHITE_CODES.length).toBe(26);
     expect(plugeBars(0)).toEqual([0, 2, 4]);
     expect(plugeBars(16)).toEqual([12, 14, 16, 18, 20]);
-    expect(manifest.description).toContain('codes 0,1,2,...,20');
-    expect(manifest.description).toContain('230,231,...,255');
-    expect(manifest.description).toContain('codes 0, 2, 4');
-    expect(manifest.description).toContain('12, 14, 16, 18, 20');
+    expect(manifest.spec).toContain('codes 0,1,2,...,20');
+    expect(manifest.spec).toContain('230,231,...,255');
+    expect(manifest.spec).toContain('codes 0, 2, 4');
+    expect(manifest.spec).toContain('12, 14, 16, 18, 20');
     expect(manifest).not.toHaveProperty('needs');
   });
   for (const [w, h] of SIZES) {

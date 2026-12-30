@@ -47,7 +47,7 @@ describe('fov maths', () => {
       'H 46.2°   V 27.0°   D 52.2°',
       `${r.ppd.toFixed(1)} PPD (centre ${r.ppdCentre.toFixed(1)})`,
       '≈ 154-inch screen at 4 m',
-      'Reported size: 15.5 x 8.7 cm (EDID, reported – not measured)',
+      'Reported size: 15.5 x 8.7 cm (EDID, reported, not measured)',
     ]);
     expect(resultLines(r)).toHaveLength(3);
   });
@@ -87,8 +87,8 @@ describe('fov maths', () => {
 describe('fov-overlay manifest and module', () => {
   it('is documented', () => {
     expect(manifest.category).toBe('optics');
-    expect(manifest.description).toContain('Reported size');
-    expect(manifest.description).toContain('atan');
+    expect(manifest.spec).toContain('Reported size');
+    expect(manifest.spec).toContain('atan');
     expect(manifest).not.toHaveProperty('needs');
     expect(manifest.params.map((p) => p.key)).toEqual(['distanceCm', 'markerWidthCm', 'markerHeightCm', 'viewDistM']);
     expect(mod.gesture?.('tap')).toBe(false);

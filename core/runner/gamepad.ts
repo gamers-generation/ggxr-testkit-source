@@ -8,11 +8,13 @@
 // info/HUD (RT by default), 'swap' = swap displays (Select by default). 'close' is not a button of its own: it is the
 // Select + Start chord. Which physical
 // button produces a role comes from PadConfig (default bindings, Nintendo A/B + X/Y swap, user remap).
-// One rule everywhere (P5.0 section 4): A does, Y goes back.
+// Menus have their own two roles, 'ok' (A) and 'back' (B), bound apart from the buttons used in tests: in menu mode
+// (PadConfig.menu) those two buttons give 'ok' and 'back' only, and the test roles 'a' and 'b' give nothing.
+// One rule everywhere (P5.0 section 4): A does, Y goes back (B too in menus).
 import type { Gesture } from '../types';
 
 export type PadDir = 'left' | 'right' | 'up' | 'down';
-export type PadButton = 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'alt' | 'start' | 'select' | 'swap';
+export type PadButton = 'ok' | 'back' | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'alt' | 'start' | 'select' | 'swap';
 export type PadAction = PadDir | PadButton | 'close';
 /** Roles the user can bind to a button. */
 export type BindAction = PadButton;
@@ -26,11 +28,15 @@ export const REPEAT_INTERVAL_MS = 120;
 /** Physical buttons of the Select + Start close chord. */
 export const CHORD: readonly [number, number] = [8, 9];
 
-export const BIND_ROLES: readonly BindAction[] = ['a', 'b', 'x', 'y', 'lb', 'rb', 'alt', 'start', 'select', 'swap'];
-export const DEFAULT_BINDINGS: Readonly<Bindings> = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, alt: 6, start: 9, select: 7, swap: 8 };
+/** The two menu buttons. They may share a button with the other roles, but not with each other. */
+export const MENU_ROLES: readonly BindAction[] = ['ok', 'back'];
+/** Everything else: used in tests, and (apart from a and b) in menus too. */
+export const TEST_ROLES: readonly BindAction[] = ['a', 'b', 'x', 'y', 'lb', 'rb', 'alt', 'start', 'select', 'swap'];
+export const BIND_ROLES: readonly BindAction[] = [...MENU_ROLES, ...TEST_ROLES];
+export const DEFAULT_BINDINGS: Readonly<Bindings> = { ok: 0, back: 1, a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, alt: 6, start: 9, select: 7, swap: 8 };
 
-/** media: a player is on screen, so the sticks seek (not D-pad moves) and D-pad left / right seek like the stick. */
-export interface PadConfig { bindings: Bindings; nintendo: boolean; sticksAsDirs: boolean; media?: boolean }
+/** menu: a menu or dialog is on screen (see MENU_ROLES). media: a player is on screen, so the sticks seek (not D-pad moves) and D-pad left / right seek like the stick. */
+export interface PadConfig { bindings: Bindings; nintendo: boolean; sticksAsDirs: boolean; media?: boolean; menu?: boolean }
 export const DEFAULT_CONFIG: PadConfig = { bindings: { ...DEFAULT_BINDINGS }, nintendo: false, sticksAsDirs: true };
 
 /** Nintendo layout: A/B and X/Y swap by position (0 <-> 1, 2 <-> 3). Self-inverse. */
@@ -103,6 +109,14 @@ export function physOf(cfg: PadConfig, role: BindAction): number {
   return i === null || i === undefined ? -1 : swapIdx(i, cfg.nintendo);
 }
 
+/** The roles a physical button gives right now. */
+export function rolesOf(cfg: PadConfig, phys: number): BindAction[] {
+  const on = (r: BindAction): boolean => physOf(cfg, r) === phys;
+  if (!cfg.menu) return TEST_ROLES.filter(on);
+  const m = MENU_ROLES.filter(on);
+  return m.length ? m : TEST_ROLES.filter((r) => r !== 'a' && r !== 'b' && on(r));
+}
+
 /** (previous state, current state, time) -> actions. Roles fire on press, except whatever role sits on the two close chord
  *  buttons (Select and Start, by default swap and menu): that fires once when released, if the press did not turn into a
  *  close. Directions fire on press and then repeat (400 ms,
@@ -132,7 +146,7 @@ export function stepPad(prev: PadTracker | null, cur: PadSnapshot | null, now: n
 
   const deferred = new Set<number>(CHORD);
 
-  const fire = (i: number): void => { for (const r of BIND_ROLES) if (physOf(cfg, r) === i) actions.push(r); };
+  const fire = (i: number): void => { actions.push(...rolesOf(cfg, i)); };
 
   for (let i = 0; i < NBTN; i++) {
     const down = !!cur.buttons[i];
@@ -200,7 +214,7 @@ export function testEffects(actions: readonly PadAction[], gateOpen: boolean, mo
   const out: TestEffect[] = [];
   for (const a of actions) {
     if (gateOpen) {
-      if (a === 'b' || a === 'y' || a === 'close') out.push({ kind: 'close' });
+      if (a === 'back' || a === 'b' || a === 'y' || a === 'close') out.push({ kind: 'close' });
       else if (a === 'swap') out.push({ kind: 'swap' });
       continue;
     }
@@ -244,8 +258,8 @@ export function panelEffects(actions: readonly PadAction[]): PanelEffect[] {
   for (const a of actions) {
     switch (a) {
       case 'up': case 'down': case 'left': case 'right': out.push({ kind: 'focus', dir: a }); break;
-      case 'a': out.push({ kind: 'activate' }); break;
-      case 'b': case 'y': out.push({ kind: 'back' }); break;
+      case 'ok': out.push({ kind: 'activate' }); break;
+      case 'back': case 'y': out.push({ kind: 'back' }); break;
       case 'x': out.push({ kind: 'favourite' }); break;
       case 'lb': out.push({ kind: 'view', delta: -1 }); break;
       case 'rb': out.push({ kind: 'view', delta: 1 }); break;

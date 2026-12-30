@@ -59,7 +59,7 @@ describe('rows', () => {
 describe('swatches and manifest', () => {
   it('swatch CSS values are the documented ones', () => {
     expect(SWATCHES.map((s) => s.css)).toEqual(['#ff0000', 'color(display-p3 1 0 0)', 'color(rec2020 1 0 0)']);
-    for (const s of SWATCHES) expect(manifest.description).toContain(s.css);
+    for (const s of SWATCHES) expect(manifest.spec).toContain(s.css);
   });
   it('the Android note does not blame the display; the Windows wording is unchanged', () => {
     expect(DISCLAIMER).toBe('Viewer, not a measurement. The three swatches are sRGB, Display P3 and Rec.2020 red. If the three reds look identical, the display or the colour pipeline is limited to sRGB (or the OS is clamping).');
@@ -69,7 +69,7 @@ describe('swatches and manifest', () => {
   it('manifest states it is a viewer', () => {
     expect(manifest.id).toBe('wide-colour');
     expect(manifest.category).toBe('color');
-    expect(manifest.description).toMatch(/NOT a measurement/);
+    expect(manifest.spec).toMatch(/NOT a measurement/);
     expect(typeof mod.mount).toBe('function');
   });
 });

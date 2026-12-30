@@ -4,7 +4,8 @@
   "category": "audio",
   "needs": ["audio", "pack"],
   "flavor": "both",
-  "description": "Plays the pack's music (tag 'music') and your own music (\"My media\") for speaker listening, with a level meter (RMS and peak in dBFS). It starts with a 1 s fade-in at the volume parameter. If the pack has no music, the screen shows 'No media pack found'. Controller: A plays and pauses, B next, X previous, Y back; either stick seeks (left and right 1 s, up and down 10 s, hold to repeat); D-pad left and right seek 1 s, up and down change the volume.",
+  "description": "Plays the music in the media pack and your own files from My media, with a level meter. Playback fades in over 1 second. With a controller: A plays and pauses, B is next, X is previous, Y goes back. Either stick seeks: left and right by 1 second, up and down by 10. The D-pad seeks by 1 second left and right, and changes the volume up and down.",
+  "spec": "Plays the pack's music (tag 'music') and your own music (\"My media\") for speaker listening, with a level meter (RMS and peak in dBFS). It starts with a 1 s fade-in at the volume parameter. If the pack has no music, the screen shows 'No media pack found'. Controller: A plays and pauses, B next, X previous, Y back; either stick seeks (left and right 1 s, up and down 10 s, hold to repeat); D-pad left and right seek 1 s, up and down change the volume.",
   "params": [
     { "key": "filter", "label": "Playlist", "type": "select", "default": "all", "options": [
       { "value": "all", "label": "All" }, { "value": "own", "label": "My media" } ] },

@@ -131,6 +131,9 @@ export const PAGE_LAYER = 'page';
  *  gets it, or null where nothing may be focused for the user (a Quick check question). */
 export interface PageFocus { screen: string; main: (() => HTMLElement | null) | null }
 const ENGAGED_CLASS = 'pad-engaged';
+/** On the focused control. The page's :focus style goes away while another window has the focus (on Android the test
+ *  window on the second screen takes it), but the controller still drives this page. */
+export const FOCUS_CLASS = 'pad-focus';
 
 /** Controller focus over the whole screen: spatial moves, engaging sliders and selects, and remembering where the focus
  *  was, so that it comes back after a dialog or menu closes and survives a re-render. Call sync() every frame. */
@@ -138,6 +141,7 @@ export class PadNav {
   private layerKey = PAGE_LAYER;
   private saved = new Map<string, { el: HTMLElement; box: Box }>();
   private engagedEl: HTMLElement | null = null;
+  private marked: HTMLElement | null = null;
 
   private screen: string | null = null;
   private pending = false;
@@ -175,6 +179,7 @@ export class PadNav {
     const cur = this.focused();
     if (cur) this.saved.set(key, { el: cur, box: boxOf(cur) });
     if (this.engagedEl && cur !== this.engagedEl) this.leave();
+    if (cur !== this.marked) { this.marked?.classList?.remove(FOCUS_CLASS); cur?.classList?.add(FOCUS_CLASS); this.marked = cur; }
   }
 
   /** A screen with nothing focused gets its main control. An existing focus and a text field are left alone. */

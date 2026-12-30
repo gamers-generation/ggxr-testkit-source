@@ -317,7 +317,7 @@ describe('scorecard', () => {
   it('claims no sampling rate or latency', () => {
     for (const id of ['touch-test', 'touch-dead-spots', 'touch-multi']) {
       const e = discoverTests('public').find((t) => t.manifest.id === id)!;
-      expect(e.manifest.description).not.toMatch(/\d\s*(Hz|ms)\b/);
+      expect(e.manifest.spec).not.toMatch(/\d\s*(Hz|ms)\b/);
     }
   });
 });

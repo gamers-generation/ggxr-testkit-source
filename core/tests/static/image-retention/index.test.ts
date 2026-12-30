@@ -46,8 +46,8 @@ describe('image-retention logic', () => {
     });
   });
   it('manifest documents method and keys', () => {
-    expect(manifest.description).toContain('observed result');
-    expect(manifest.description).toContain('not a light-meter measurement');
+    expect(manifest.spec).toContain('observed result');
+    expect(manifest.spec).toContain('not a light-meter measurement');
     expect(manifest.hotkeys['gesture:tap']).toBeTruthy();
     expect(manifest).not.toHaveProperty('needs');
     expect(DELTAS).toEqual([1, 2, 3, 4, 6, 8]);

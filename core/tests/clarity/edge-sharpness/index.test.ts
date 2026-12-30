@@ -80,7 +80,7 @@ describe('edge-sharpness zones', () => {
   it('manifest documents codes and the inset param', () => {
     expect(manifest.id).toBe('edge-sharpness');
     expect(manifest.params.map((p) => p.key)).toEqual(['inset', 'theme']);
-    expect(manifest.description).toContain('#ffffff');
-    expect(manifest.description).toContain('(128,128,128)');
+    expect(manifest.spec).toContain('#ffffff');
+    expect(manifest.spec).toContain('(128,128,128)');
   });
 });

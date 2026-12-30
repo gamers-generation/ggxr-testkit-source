@@ -250,7 +250,7 @@ export class ExtDisplayPanel {
       root.append(ul, h('div', { cls: 'row' }, button('Reset display', () => { void this.task('Resetting', () => this.reset()); }, 'btn danger')));
     }
 
-    if (this.busy) root.append(h('p', { cls: 'm busy' }, `${this.busy}…`));
+    if (this.busy) root.append(h('p', { cls: 'm busy' }, `${this.busy}...`));
     if (!caps?.wirelessDebuggingSupported) {
       root.append(h('p', { cls: 'na' }, 'Needs Android 11 or newer with Wireless debugging. The per-app settings above work on every phone.'));
       return;
@@ -302,7 +302,7 @@ export class ExtDisplayPanel {
     root.append(h('div', { cls: 'row' },
       h('span', { cls: 'lbl' }, `Helper running (uid ${this.caps?.helper?.uid ?? '?'}${this.caps?.connectPort ? `, port ${this.caps.connectPort}` : ''})`),
       button('Stop helper', () => { void this.task('Stopping', async () => { await SystemDisplay.stop(); this.running = false; this.probe = null; }); }, 'btn alt')));
-    if (!p) { root.append(h('p', { cls: 'm' }, 'Checking what this phone supports…')); return; }
+    if (!p) { root.append(h('p', { cls: 'm' }, 'Checking what this phone supports...')); return; }
 
     if (this.sysDisplay === null || !displays.some((x) => x.displayId === this.sysDisplay)) {
       this.sysDisplay = (displays.find((x) => !x.isDefault) ?? displays[0])?.displayId ?? 0;

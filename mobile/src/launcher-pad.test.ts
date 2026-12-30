@@ -7,7 +7,7 @@ import { stepView } from './output-protocol';
 
 describe('launcherEffects', () => {
   it('D-pad moves focus, A activates, B and Y go back, LB/RB change tab, Start and Select jump, X does nothing', () => {
-    expect(launcherEffects(['up', 'down', 'left', 'right', 'a', 'x', 'b', 'y', 'lb', 'rb', 'alt', 'start', 'select', 'close'])).toEqual([
+    expect(launcherEffects(['up', 'down', 'left', 'right', 'ok', 'x', 'back', 'y', 'lb', 'rb', 'alt', 'start', 'select', 'close'])).toEqual([
       { kind: 'focus', dir: 'up' }, { kind: 'focus', dir: 'down' }, { kind: 'focus', dir: 'left' }, { kind: 'focus', dir: 'right' },
       { kind: 'activate' }, { kind: 'back' }, { kind: 'back' }, { kind: 'tab', delta: -1 }, { kind: 'tab', delta: 1 },
       { kind: 'goto', tab: 'tests' }, { kind: 'goto', tab: 'more' }, { kind: 'goto', tab: 'tests' },

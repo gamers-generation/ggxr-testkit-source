@@ -40,7 +40,7 @@ export function createSyncSlate(): TestModule {
 
   function readParams(p: Record<string, unknown>): void {
     const text = typeof p.label === 'string' ? p.label.trim() : '';
-    label = text || ctx?.display.identity?.model || 'GGXR';
+    label = text || ctx?.display.identity?.model || 'HPDL';
     beepOn = p.beep !== false;
     beepDb = Math.min(-3, Math.max(-60, num(p.beepDb, -12)));
   }

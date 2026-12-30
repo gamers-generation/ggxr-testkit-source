@@ -4,7 +4,10 @@ import type { GgxrApi, UpdateState } from '../../app/shared';
 import { btn, h } from './dom';
 import { icon } from './icons';
 
-export const UPDATE_NOTICE = 'The app will contact GitHub (api.github.com) to look for a newer version. It sends nothing else.';
+export const UPDATE_NOTICE = 'The app will ask GitHub (api.github.com) for the newest version, now and when it starts. It uploads nothing.';
+
+/** The part of the API this section uses (the Android app has its own: mobile/src/dist.ts). */
+export type UpdatesApi = Pick<GgxrApi, 'updatesState' | 'updatesSetEnabled' | 'updatesCheck' | 'updatesDownload' | 'updatesInstall' | 'updatesOpenPage' | 'onUpdatesState'>;
 
 export interface UpdatesHandle { refresh(): Promise<void>; show(s: UpdateState): void }
 
@@ -13,7 +16,7 @@ const fmtAgo = (t: number): string => {
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 
-export function initUpdates(api: GgxrApi, root: HTMLElement): UpdatesHandle {
+export function initUpdates(api: UpdatesApi, root: HTMLElement): UpdatesHandle {
   let st: UpdateState | null = null;
   let askNotice = false;
 
@@ -37,12 +40,12 @@ export function initUpdates(api: GgxrApi, root: HTMLElement): UpdatesHandle {
 
     const top = h('div', 'row');
     if (!s.enabled) {
-      root.append(h('div', 'muted', 'Update checks are off, so the app sends nothing'));
+      root.append(h('div', 'muted', 'Update checks are off'));
       if (askNotice) {
         root.append(h('div', 'pack-notice', UPDATE_NOTICE));
         top.append(btn('Turn on update checks', () => { askNotice = false; void api.updatesSetEnabled(true).then((x) => { set(x); void check(); }); }), btn('Cancel', () => { askNotice = false; render(); }));
       } else {
-        top.append(btn('Check for app updates', () => {
+        top.append(btn('Check for updates', () => {
           if (s.noticeSeen) void api.updatesSetEnabled(true).then((x) => { set(x); void check(); });
           else { askNotice = true; render(); }
         }));
@@ -63,7 +66,7 @@ export function initUpdates(api: GgxrApi, root: HTMLElement): UpdatesHandle {
     (top.lastElementChild as HTMLButtonElement).disabled = busy;
     top.append(btn('Turn off', () => { void api.updatesSetEnabled(false).then(set); }, 'mini link'));
     if (s.lastChecked !== undefined) top.append(h('span', 'muted', `Checked ${fmtAgo(s.lastChecked)}`));
-    root.append(top);
+    root.append(top, h('div', 'muted', 'Also checks when the app starts'));
 
     if (s.status === 'current') root.append(h('div', 'pack-note ok', `Up to date: ${s.version} is the latest version`));
     if (s.status === 'error' && s.error) root.append(h('div', 'pack-err', s.error));

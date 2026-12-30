@@ -2,7 +2,7 @@
 // Touchscreen, Multi-touch view: a numbered marker under each finger.
 import type { TestContext, TestModule } from '../../../types';
 import { feedTouches, Touches } from '../touch-test/touches';
-import { mountShell, onAndroid, SWAP_REASON, type Shell } from '../touch-test/shell';
+import { mountShell, type Shell } from '../touch-test/shell';
 
 const BG = '#111214';
 const RING = '#8a9cf0';
@@ -90,7 +90,6 @@ export function createMultiTouch(): TestModule & { touches: Touches } {
       clear();
       return true;
     },
-    busy: () => (shell && onAndroid() ? SWAP_REASON : null),
     displayChanged: rebuild,
     closing: save,
     unmount() {

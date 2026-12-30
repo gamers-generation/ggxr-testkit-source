@@ -21,7 +21,7 @@ function post(m: FromOutput): void {
 let display: OutputDisplay | null = null;
 setDisplayProvider(() => {
   const d = defaultDescriptor();
-  const base = { ...d, internal: false, label: 'External display', touch: false };
+  const base = { ...d, internal: false, label: 'External display' };
   return display ? { ...base, label: display.label, pixels: { width: display.width, height: display.height }, refreshRate: Math.round(display.hz) || d.refreshRate } : base;
 });
 
@@ -29,9 +29,13 @@ const idle = document.getElementById('idle') as HTMLElement;
 (document.getElementById('idle-badge') as HTMLImageElement).src = badgeUrl;
 
 let lastHz = 0;
+/** Number of the last run message (the phone counts them); repeated in every state message. */
+let runNo: number | undefined;
+let lastState = '';
 onShimState((s) => {
   idle.hidden = s.running;
-  post({ t: 'state', running: s.running, testId: s.testId });
+  const key = `${s.running}|${s.testId}|${runNo}`; // this also fires for each new refresh rate reading
+  if (key !== lastState) { lastState = key; post({ t: 'state', running: s.running, testId: s.testId, ...(runNo !== undefined ? { run: runNo } : {}) }); }
   if (s.hz > 0 && Math.abs(s.hz - lastHz) >= 0.1) { lastHz = s.hz; post({ t: 'hz', hz: s.hz }); }
 });
 onTestLog((event, data, testId) => post({ t: 'log', event, data, testId }));
@@ -49,6 +53,7 @@ new MutationObserver(() => post({ t: 'gate', shown: !gate.hidden })).observe(gat
   switch (m.t) {
     case 'run':
       display = m.display ?? display;
+      runNo = m.run;
       runTest(m.testId, m.params, m.view, { ...(m.viewParams ? { viewParams: m.viewParams } : {}), ...(m.resume ? { resume: m.resume } : {}) });
       break;
     case 'stop': stopTest(); break;

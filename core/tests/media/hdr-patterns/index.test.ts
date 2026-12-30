@@ -94,7 +94,7 @@ describe('hdr-patterns with HDR off', () => {
       const v = env.created.find((e) => e.tag === 'video')!;
       expect(v.src).toBe('');
       expect(v.playCalls).toBe(0);
-      expect(env.el.text).toContain('Windows Settings > System > Display');
+      expect(env.el.text).toContain('open Settings > System > Display');
       expect(env.el.text).toContain('Use HDR');
       // Enter acknowledges: pattern with SDR fallback plays it
       expect(mod.key!(key('Enter'))).toBe(true);
@@ -105,7 +105,7 @@ describe('hdr-patterns with HDR off', () => {
       mod.key!(key('ArrowRight'));
       await settle();
       expect(v.src).toBe('');
-      expect(env.el.text).toContain('no SDR fallback');
+      expect(env.el.text).toContain('no SDR version');
       mod.unmount();
     } finally { env.restore(); }
   });

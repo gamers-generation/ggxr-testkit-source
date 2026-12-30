@@ -3,7 +3,7 @@
 import type { MediaItem, MediaVariant, TestContext } from '../../../types';
 
 export const EMPTY_PACK_MESSAGE = 'No media pack found. Choose the media pack folder in the panel';
-export const HDR_OFF_MESSAGE = 'Windows HDR is off: playing SDR fallback';
+export const HDR_OFF_MESSAGE = 'HDR is off: playing the SDR version';
 
 export const wrapIndex = (i: number, n: number): number => (n <= 0 ? 0 : ((i % n) + n) % n);
 
@@ -63,10 +63,10 @@ export async function pickVariant(item: MediaItem, env: PickEnv): Promise<Pick> 
   }
   if (hdrCandidate) {
     return { variant: hdrCandidate, sdrFallback: false, hdrOnlyWhileOff: true,
-      message: 'Windows HDR is off and this clip has no SDR fallback: colours will look wrong' };
+      message: 'HDR is off and this clip has no SDR version, so the colours will look wrong' };
   }
   return { variant: null, sdrFallback: false, hdrOnlyWhileOff: false,
-    message: 'No playable variant for this clip on this system' };
+    message: 'This device cannot play this clip' };
 }
 
 async function safe(fn: SupportFn, v: MediaVariant): Promise<boolean> {

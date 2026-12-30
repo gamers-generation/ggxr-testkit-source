@@ -153,6 +153,6 @@ export function resultLines(r: FovResult, reported?: { w: number; h: number }): 
     `${r.ppd.toFixed(1)} PPD (centre ${r.ppdCentre.toFixed(1)})`,
     `≈ ${Math.round(r.equivalent.diagIn)}-inch screen at ${r.equivalent.distM} m`,
   ];
-  if (reported) lines.push(`Reported size: ${fmtSize(reported)} (EDID, reported – not measured)`);
+  if (reported) lines.push(`Reported size: ${fmtSize(reported)} (EDID, reported, not measured)`);
   return lines;
 }

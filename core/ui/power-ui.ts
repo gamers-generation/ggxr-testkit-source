@@ -207,7 +207,7 @@ export function initPowerSection(host: PowerHost, timing?: RunTiming): PowerSect
     const focusId = act instanceof HTMLElement && el.contains(act) ? act.id : '';
     progress = null;
     el.replaceChildren(h('h2', 'sub-h', 'Estimated power'),
-      h('div', 'muted small', 'Worked out from sensors inside this device, so treat these as estimates. Nothing is read until you press a button.'));
+      h('div', 'muted small', 'These numbers come from sensors inside this device, so treat them as estimates. Nothing is read until you press a button.'));
     const r = run;
     const runBox = (): HTMLElement[] => { progress = status(r ? progressText(r) : ''); return [progress, buttons(button('pw-stop', 'Stop', cancel))]; };
 
